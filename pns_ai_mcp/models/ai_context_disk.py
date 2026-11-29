@@ -645,83 +645,91 @@ class AIContextDisk(models.Model):
                     if context_roles.is_discovery(_ctype):
                         vals.update(self._discovery_vals_from_metadata(metadata))
 
-                    existing = self.search([('code', '=', code)], limit=1)
+                    # One file, one savepoint: a row the database refuses is undone alone.
+                    # Without it the ``except`` below swallows the Python error and the
+                    # next query of the update dies with ``current transaction is aborted``.
+                    with self.env.cr.savepoint():
+                        # The code is unique among all rows, archived ones too: an archived
+                        # row is found here, gets the text of the file and stays archived.
+                        Stored = self.with_context(active_test=False)
+                        existing = self.browse(
+                            Stored.search([('code', '=', code)], limit=1).ids)
 
-                    if not existing:
-                        existing_by_path = self.search([
-                            ('rel_path', '=', rel_path_from_module),
-                            ('context_type', '=' if is_system else '!=', 'core'),
-                        ], limit=1)
-                        if existing_by_path:
-                            _logger.info('MCP: code rename detected for %s: %s → %s',
-                                         rel_path_from_module, existing_by_path.code, code)
-                            existing = existing_by_path
+                        if not existing:
+                            existing_by_path = Stored.search([
+                                ('rel_path', '=', rel_path_from_module),
+                                ('context_type', '=' if is_system else '!=', 'core'),
+                            ], limit=1)
+                            if existing_by_path:
+                                _logger.info('MCP: code rename detected for %s: %s → %s',
+                                             rel_path_from_module, existing_by_path.code, code)
+                                existing = self.browse(existing_by_path.ids)
 
-                    if existing:
-                        if not replace_existing:
-                            skipped_count += 1
-                            continue
-                        # User-created knowledge (owner_id set) is never overwritten
-                        # by module files — factory rows have empty owner.
-                        if existing.owner_id:
-                            skipped_count += 1
-                            _logger.info(
-                                'MCP: skip factory overwrite of user-owned '
-                                'context %s (owner=%s)',
-                                existing.code, existing.owner_id.login,
-                            )
-                            continue
-                        # One code → one owner. Incoming may take over only
-                        # when the current owner no longer ships that code.
-                        if (
-                            existing.source_module
-                            and existing.source_module != source_mod
-                        ):
-                            from ..utils.context_code_scan import (
-                                factory_row_blocks_incoming,
-                            )
-                            owner_ships = self._module_ships_context_code(
-                                existing.source_module, code,
-                            )
-                            if factory_row_blocks_incoming(
-                                existing.source_module, source_mod, owner_ships,
-                            ):
-                                _logger.warning(
-                                    'MCP: skip content write for context %s '
-                                    '(owner=%s, attempted=%s); linking only',
-                                    code, existing.source_module, source_mod,
-                                )
-                                self._link_context_after_import(
-                                    existing, agent_codes, source_mod=source_mod,
-                                )
+                        if existing:
+                            if not replace_existing:
                                 skipped_count += 1
                                 continue
-                            _logger.info(
-                                'MCP: factory context %s owner %s → %s '
-                                '(previous owner no longer ships it)',
-                                code, existing.source_module, source_mod,
+                            # User-created knowledge (owner_id set) is never overwritten
+                            # by module files — factory rows have empty owner.
+                            if existing.owner_id:
+                                skipped_count += 1
+                                _logger.info(
+                                    'MCP: skip factory overwrite of user-owned '
+                                    'context %s (owner=%s)',
+                                    existing.code, existing.owner_id.login,
+                                )
+                                continue
+                            # One code → one owner. Incoming may take over only
+                            # when the current owner no longer ships that code.
+                            if (
+                                existing.source_module
+                                and existing.source_module != source_mod
+                            ):
+                                from ..utils.context_code_scan import (
+                                    factory_row_blocks_incoming,
+                                )
+                                owner_ships = self._module_ships_context_code(
+                                    existing.source_module, code,
+                                )
+                                if factory_row_blocks_incoming(
+                                    existing.source_module, source_mod, owner_ships,
+                                ):
+                                    _logger.warning(
+                                        'MCP: skip content write for context %s '
+                                        '(owner=%s, attempted=%s); linking only',
+                                        code, existing.source_module, source_mod,
+                                    )
+                                    self._link_context_after_import(
+                                        existing, agent_codes, source_mod=source_mod,
+                                    )
+                                    skipped_count += 1
+                                    continue
+                                _logger.info(
+                                    'MCP: factory context %s owner %s → %s '
+                                    '(previous owner no longer ships it)',
+                                    code, existing.source_module, source_mod,
+                                )
+                            if existing.code != code:
+                                vals['code'] = code
+                            write_vals = dict(vals)
+                            write_vals.pop('active', None)
+                            existing.with_context(
+                                tracking_disable=True, skip_hardcoded_restrictions=True,
+                            ).write(write_vals)
+                            self._link_context_after_import(
+                                existing, agent_codes, source_mod=source_mod,
                             )
-                        if existing.code != code:
-                            vals['code'] = code
-                        write_vals = dict(vals)
-                        write_vals.pop('active', None)
-                        existing.with_context(
-                            tracking_disable=True, skip_hardcoded_restrictions=True,
-                        ).write(write_vals)
-                        self._link_context_after_import(
-                            existing, agent_codes, source_mod=source_mod,
-                        )
-                        updated_count += 1
-                        _logger.info('MCP: updated context %s from %s/%s',
-                                     code, source_mod, rel_path_from_contexts)
-                    else:
-                        record = self.with_context(tracking_disable=True).create(vals)
-                        self._link_context_after_import(
-                            record, agent_codes, source_mod=source_mod,
-                        )
-                        imported_count += 1
-                        _logger.info('MCP: imported context %s from %s/%s',
-                                     code, source_mod, rel_path_from_contexts)
+                            updated_count += 1
+                            _logger.info('MCP: updated context %s from %s/%s',
+                                         code, source_mod, rel_path_from_contexts)
+                        else:
+                            record = self.with_context(tracking_disable=True).create(vals)
+                            self._link_context_after_import(
+                                record, agent_codes, source_mod=source_mod,
+                            )
+                            imported_count += 1
+                            _logger.info('MCP: imported context %s from %s/%s',
+                                         code, source_mod, rel_path_from_contexts)
 
                 except Exception as e:
                     error_msg = f"{source_mod}/{rel_path_from_contexts}: {e}"
