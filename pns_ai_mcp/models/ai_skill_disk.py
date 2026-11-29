@@ -259,54 +259,61 @@ class AISkillDisk(models.Model):
                             vals['required_group_ids'] = [
                                 (6, 0, self._required_groups_from_meta(meta).ids),
                             ]
-                        rel_path = vals['rel_path']
-                        existing = self.search([
-                            ('source_module', '=', source_mod),
-                            ('rel_path', '=', rel_path),
-                        ], limit=1)
-                        if not existing:
-                            existing = self.search([
-                                '|', '|',
-                                ('code', '=', code),
-                                ('code', '=', invoke),
-                                ('command', '=', invoke),
+                        # One file, one savepoint: a row the database refuses is undone alone,
+                        # and the rest of the update goes on.
+                        with self.env.cr.savepoint():
+                            rel_path = vals['rel_path']
+                            # Code and command are unique among all rows, archived ones too: an
+                            # archived skill is found here, gets the file and stays archived.
+                            Stored = self.with_context(active_test=False)
+                            existing = Stored.search([
+                                ('source_module', '=', source_mod),
+                                ('rel_path', '=', rel_path),
                             ], limit=1)
-                        if existing:
-                            if not replace_existing:
-                                stats['skipped'] += 1
-                                continue
-                            # User-owned skills are never overwritten by module files.
-                            if existing.owner_id:
-                                stats['skipped'] += 1
-                                _logger.info(
-                                    'MCP: skip factory overwrite of user-owned '
-                                    'skill %s (owner=%s)',
-                                    existing.code, existing.owner_id.login,
-                                )
-                                continue
-                            if (
-                                existing.source_module
-                                and existing.source_module != source_mod
-                            ):
-                                stats['skipped'] += 1
-                                _logger.warning(
-                                    'MCP: skip skill %s (owner=%s, attempted=%s)',
-                                    code, existing.source_module, source_mod,
-                                )
-                                continue
-                            # Keep operator slash visibility and the instance
-                            # active flag across factory re-seed.
-                            write_vals = {
-                                k: v for k, v in vals.items()
-                                if k not in ('show_in_slash', 'active')
-                            }
-                            existing.write(write_vals)
-                            existing._apply_slash_hidden_from_icp()
-                            stats['updated'] += 1
-                        else:
-                            vals['code'] = code
-                            self.create(vals)
-                            stats['created'] += 1
+                            if not existing:
+                                existing = Stored.search([
+                                    '|', '|',
+                                    ('code', '=', code),
+                                    ('code', '=', invoke),
+                                    ('command', '=', invoke),
+                                ], limit=1)
+                            existing = self.browse(existing.ids)
+                            if existing:
+                                if not replace_existing:
+                                    stats['skipped'] += 1
+                                    continue
+                                # User-owned skills are never overwritten by module files.
+                                if existing.owner_id:
+                                    stats['skipped'] += 1
+                                    _logger.info(
+                                        'MCP: skip factory overwrite of user-owned '
+                                        'skill %s (owner=%s)',
+                                        existing.code, existing.owner_id.login,
+                                    )
+                                    continue
+                                if (
+                                    existing.source_module
+                                    and existing.source_module != source_mod
+                                ):
+                                    stats['skipped'] += 1
+                                    _logger.warning(
+                                        'MCP: skip skill %s (owner=%s, attempted=%s)',
+                                        code, existing.source_module, source_mod,
+                                    )
+                                    continue
+                                # Keep operator slash visibility and the instance
+                                # active flag across factory re-seed.
+                                write_vals = {
+                                    k: v for k, v in vals.items()
+                                    if k not in ('show_in_slash', 'active')
+                                }
+                                existing.write(write_vals)
+                                existing._apply_slash_hidden_from_icp()
+                                stats['updated'] += 1
+                            else:
+                                vals['code'] = code
+                                self.create(vals)
+                                stats['created'] += 1
                     except Exception as exc:
                         stats['errors'].append('%s: %s' % (filename, exc))
         # Re-apply ICP hides in case create defaulted True after a full re-seed.
