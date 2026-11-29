@@ -543,7 +543,7 @@ class AILog(models.Model):
     }
     _FLOW_LEGEND = [
         ('#1565c0', '#ffffff', 'Discovery', False, 'discovery'),
-        ('#00a09d', '#ffffff', 'AI Engine \u2192 LLM (request)', False,
+        ('#008694', '#ffffff', 'AI Engine \u2192 LLM (request)', False,
          'engine_to_llm_request'),
         ('#1e7e34', '#ffffff', 'LLM \u2192 AI Engine (response)', False,
          'llm_to_engine_response'),
