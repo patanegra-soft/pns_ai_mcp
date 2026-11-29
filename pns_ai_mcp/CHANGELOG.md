@@ -2,6 +2,11 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1002_owl2-3.1.1002_owl3-3.1.1002 (2026-11-29)
+
+- Updating a module no longer fails when one of its factory contexts or skills was archived. Before, the update created the row again and the database refused the duplicate code. The archived row gets the new text and stays archived. A file that fails no longer aborts the whole update.
+- Activity log: the AI Engine → LLM request is a darker teal, easier to tell apart from the other colors.
+
 ## owl1-3.1.1000_owl2-3.1.1000_owl3-3.1.1000 (2026-11-24)
 
 - Module tests: the MCP HTTP tests use their own test user's key, not the admin's. An interrupted run no longer leaves the admin with a random key.
