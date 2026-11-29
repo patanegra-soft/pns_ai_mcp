@@ -209,7 +209,7 @@
 /* in_llm: Odoo blue — call sent to the LLM */
 .o_mcp_log_tree .o_list_table tr.text-info td,
 .o_mcp_log_tree table tr.text-info td {
-    background-color: #00a09d !important;
+    background-color: #008694 !important;
     color: #ffffff !important;
     font-weight: 500;
 }
@@ -256,7 +256,7 @@
 .o_mcp_log_tree .o_list_table tr.text-danger td span { color: #ffebee !important; }
 
 /* Hover: darken the background slightly */
-.o_mcp_log_tree .o_list_table tr.text-info:hover td    { background-color: #007f7d !important; }
+.o_mcp_log_tree .o_list_table tr.text-info:hover td    { background-color: #006a75 !important; }
 .o_mcp_log_tree .o_list_table tr.text-success:hover td { background-color: #155724 !important; }
 .o_mcp_log_tree .o_list_table tr.text-warning:hover td { background-color: #b56200 !important; }
 .o_mcp_log_tree .o_list_table tr.text-muted:hover td   { background-color: #3d4f58 !important; }

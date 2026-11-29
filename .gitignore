@@ -19,3 +19,5 @@ docs/knowledge/*.zip
 docs/knowledge/*.json
 # Apps icons under common/static/description/ (*.png, *.svg) must stay tracked.
 # icon.svg = source matrix; icon.png = Apps/UI export. Never gitignore these.
+
+/*.xlsx

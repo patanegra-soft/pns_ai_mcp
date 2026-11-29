@@ -46,3 +46,43 @@ def test_found_codes_include_a_file_even_when_the_pack_is_retired():
     walk = _CTX.split('found_codes.append(code)', 1)[1].split(
         'if is_system:', 1)[0]
     assert 'is_retired_self_pack_code' in walk
+
+
+def test_the_row_of_a_file_is_looked_up_among_archived_rows_too():
+    """The code is unique among all rows. A lookup that skips the archived
+    ones creates the row again and the database refuses the duplicate."""
+    ctx = _CTX.split('def _import_contexts_from_dir', 1)[1].split(
+        'def _unlink_retired_from_module', 1)[0]
+    assert 'Stored = self.with_context(active_test=False)' in ctx
+    assert "Stored.search([('code', '=', code)], limit=1)" in ctx
+    assert 'existing_by_path = Stored.search([' in ctx
+    assert 'self.search(' not in ctx
+    # Found archived, it stays archived: the write still drops ``active``.
+    assert ctx.index('Stored.search(') < ctx.index("write_vals.pop('active', None)")
+    skill = _SKILL.split('def import_from_files', 1)[1].split(
+        '# Re-apply ICP hides', 1)[0]
+    assert 'Stored = self.with_context(active_test=False)' in skill
+    assert skill.count('existing = Stored.search([') == 2
+    assert 'existing = self.search(' not in skill
+    assert skill.index('Stored.search(') < skill.index(
+        "if k not in ('show_in_slash', 'active')")
+
+
+def test_each_factory_file_is_written_in_its_own_savepoint():
+    """A row the database refuses must not abort the update: the ``except``
+    only swallows the Python error, the transaction stays broken without this."""
+    ctx = _CTX.split('def _import_contexts_from_dir', 1)[1].split(
+        'def _unlink_retired_from_module', 1)[0]
+    assert ctx.count('with self.env.cr.savepoint():') == 1
+    inside = ctx.split('with self.env.cr.savepoint():', 1)[1].split(
+        'except Exception as e:', 1)[0]
+    for part in ('Stored.search(', ').write(write_vals)', '.create(vals)',
+                 '_link_context_after_import('):
+        assert part in inside, part
+    skill = _SKILL.split('def import_from_files', 1)[1].split(
+        '# Re-apply ICP hides', 1)[0]
+    assert skill.count('with self.env.cr.savepoint():') == 1
+    inside = skill.split('with self.env.cr.savepoint():', 1)[1].split(
+        'except Exception as exc:', 1)[0]
+    for part in ('Stored.search(', 'existing.write(write_vals)', 'self.create(vals)'):
+        assert part in inside, part
