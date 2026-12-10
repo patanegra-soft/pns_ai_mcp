@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
 """MCP protocol era detection and stateless (2026-07-28) helpers."""
+import re
 
 MCP_META_PROTOCOL_VERSION = 'io.modelcontextprotocol/protocolVersion'
 MCP_META_CLIENT_INFO = 'io.modelcontextprotocol/clientInfo'
@@ -31,10 +32,26 @@ MCP_LIST_METHODS = frozenset({'tools/list', 'prompts/list'})
 
 MCP_SERVER_INFO = {'name': 'pns_ai_mcp', 'version': '2.0.0'}
 
-MCP_SERVER_INSTRUCTIONS = (
-    'Use prompts/get(name="system_prompt") to load the system knowledge context '
-    'and start dialogue. Tools available via tools/list and tools/call.'
-)
+_WELCOME_RE = re.compile(r'<welcome>(.*?)</welcome>', re.DOTALL)
+
+
+def welcome_of_pack(content):
+    """The ``<welcome>`` of an identity pack, or '' when it has none."""
+    found = _WELCOME_RE.search(content or '')
+    return ' '.join(found.group(1).split()) if found else ''
+
+
+def server_instructions(odoo_series=None, welcome=''):
+    """The Odoo series (a fact) before the pack's welcome; None if neither.
+
+    Same text for every user: ``server/discover`` is cached as public.
+    """
+    parts = []
+    if odoo_series:
+        parts.append('Odoo %s.' % odoo_series)
+    if welcome:
+        parts.append(welcome)
+    return ' '.join(parts) or None
 
 
 def extract_params_meta(params):
@@ -112,8 +129,8 @@ def header_protocol_mismatch(headers, params):
     return None
 
 
-def discover_result():
-    return {
+def discover_result(instructions=None):
+    result = {
         'resultType': 'complete',
         'supportedVersions': list(MCP_SUPPORTED_VERSIONS),
         'capabilities': {
@@ -123,10 +140,12 @@ def discover_result():
         '_meta': {
             MCP_META_SERVER_INFO: dict(MCP_SERVER_INFO),
         },
-        'instructions': MCP_SERVER_INSTRUCTIONS,
         'ttlMs': 3600000,
         'cacheScope': 'public',
     }
+    if instructions:
+        result['instructions'] = instructions
+    return result
 
 
 def wrap_modern_result(result, method=None):

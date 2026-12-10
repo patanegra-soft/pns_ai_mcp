@@ -197,6 +197,17 @@ class MCPUser(models.Model):
         readonly=True,
         copy=False,
     )
+    mcp_url = fields.Char(
+        string='Connector address',
+        compute='_compute_mcp_url',
+        help='Paste it as the address of a custom connector (Claude, Cursor…). '
+             'Each person then signs in with their own Odoo user.',
+    )
+
+    def _compute_mcp_url(self):
+        base = (self.env['ir.config_parameter'].sudo().get_param('web.base.url') or '').rstrip('/')
+        for rec in self:
+            rec.mcp_url = base + '/mcp' if base else False
 
     def _register_mcp_client(self, label, remote_ip=None):
         """Persist external MCP client identity (survives worker restarts)."""

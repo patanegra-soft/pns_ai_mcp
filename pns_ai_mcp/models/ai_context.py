@@ -255,6 +255,23 @@ class AIContext(models.Model):
              'Derived deterministically from code + explicit locale.',
     )
 
+    expert_tags = fields.Char(
+        string='Expert',
+        compute='_compute_expert_tags',
+        store=True,
+        index=True,
+        help='Read from the header of the content (expert: ACL). A chat chip '
+             'with this name loads every context that carries it, and '
+             'discovery does not pick others.',
+    )
+
+    @api.depends('content')
+    def _compute_expert_tags(self):
+        from ..utils.expert_mode import expert_tags_from_content
+        for record in self:
+            tags = expert_tags_from_content(record.content)
+            record.expert_tags = ', '.join(tags) if tags else False
+
     @api.depends('code', 'locale')
     def _compute_base_code(self):
         for record in self:
@@ -542,13 +559,14 @@ class AIContext(models.Model):
         string='Times Consulted',
         default=0,
         readonly=True,
-        help='Number of times this context has been consulted via prompts/get or get_context'
+        help='Number of agent turns and prompts/get or get_context reads '
+             'that loaded this context'
     )
     
     last_used = fields.Datetime(
         string='Last Consulted',
         readonly=True,
-        help='Date and time when this context was last consulted'
+        help='Date and time of the last turn or read that loaded this context'
     )
 
     @api.model
@@ -561,13 +579,18 @@ class AIContext(models.Model):
 
 
     @api.model
-    def _record_context_usage(self, context_code):
+    def _record_context_usage(self, context_codes):
         """Increment usage_count on a short cursor (best-effort).
 
-        Must not write on the turn's ReAct REPEATABLE READ snapshot: other
-        MCP clients bump the same rows, and a late flush raises PG 40001.
+        ``context_codes`` is one code or several. Must not write on the
+        turn's ReAct REPEATABLE READ snapshot: other MCP clients bump the
+        same rows, and a late flush raises PG 40001. ``write_date`` stays:
+        the agent's prompt cache signature reads it.
         """
-        if not context_code or test_is_running(self.env):
+        if isinstance(context_codes, str):
+            context_codes = [context_codes]
+        codes = sorted({c for c in context_codes or () if c})
+        if not codes or test_is_running(self.env):
             return
         try:
             with self.env.registry.cursor() as cr:
@@ -576,17 +599,16 @@ class AIContext(models.Model):
                     """
                     UPDATE ai_context
                        SET usage_count = COALESCE(usage_count, 0) + 1,
-                           last_used = (now() at time zone 'UTC'),
-                           write_date = (now() at time zone 'UTC')
-                     WHERE code = %s
+                           last_used = (now() at time zone 'UTC')
+                     WHERE code IN %s
                     """,
-                    (context_code,),
+                    (tuple(codes),),
                 )
                 cr.commit()
         except Exception as e:
             _logger.warning(
-                "MCP: Error recording usage of context %s: %s",
-                context_code, str(e),
+                "MCP: Error recording usage of contexts %s: %s",
+                ', '.join(codes), str(e),
             )
     
     @api.model

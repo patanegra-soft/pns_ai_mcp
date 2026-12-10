@@ -212,9 +212,12 @@ def payload_has_tabular_rows(payload):
 # compose-agent same-turn stub (no cells). Errors stay intact.
 _LOCAL_STUB_MAX_COLUMNS = 12
 _LOCAL_STUB_TITLE_CHARS = 160
+_LOCAL_STUB_SAMPLE_ROWS = 3
+_LOCAL_STUB_SAMPLE_CHARS = 80
+_LOCAL_STUB_SAMPLE_ITEMS = 2
 LOCAL_TABULAR_STUB_NOTE = (
-    'Dataset is already shown to the user and cached as previous_result. '
-    'Do not reprint the rows. Write a short footer only if needed.'
+    'The user already sees every row. sample holds the first ones; '
+    'previous_result holds all. A reply adds only what the table does not show.'
 )
 COMPOSE_MODEL_OVERFLOW_HINT = (
     'compose-model could not format that list in the model. '
@@ -324,9 +327,33 @@ def _table_shapes(payload):
     return []
 
 
+def _sample_cell(value):
+    if value is None or isinstance(value, (bool, int, float)):
+        return value
+    if isinstance(value, (list, tuple)):
+        return [_sample_cell(v) for v in value[:_LOCAL_STUB_SAMPLE_ITEMS]]
+    text = str(value)
+    if len(text) > _LOCAL_STUB_SAMPLE_CHARS:
+        text = text[:_LOCAL_STUB_SAMPLE_CHARS] + '…'
+    return text
+
+
+def _tabular_sample(payload, columns):
+    """First rows, only the stub's columns, cells cut short."""
+    sample = []
+    for row in _first_tabular_row_list(payload):
+        if not isinstance(row, dict) or row.get('_tfoot'):
+            continue
+        sample.append({c: _sample_cell(row.get(c)) for c in columns})
+        if len(sample) >= _LOCAL_STUB_SAMPLE_ROWS:
+            break
+    return sample
+
+
 def local_tabular_stub_payload(payload):
-    """Structural stub: rows × columns, no cell values."""
+    """Structural stub: rows × columns and the first few rows."""
     shapes = _table_shapes(payload)
+    columns = _tabular_columns(payload)
     stub = {
         'on_screen': True,
         'previous_result': True,
@@ -335,12 +362,15 @@ def local_tabular_stub_payload(payload):
             sum(s['rows'] for s in shapes) if shapes
             else _tabular_row_count(payload)
         ),
-        'columns': _tabular_columns(payload),
+        'columns': columns,
+        'sample': _tabular_sample(payload, columns),
         'note': LOCAL_TABULAR_STUB_NOTE,
     }
     if shapes:
         stub['tables'] = shapes
     if isinstance(payload, dict):
+        if payload.get('__partial__'):
+            stub['__partial__'] = payload['__partial__']
         for key in ('summary', 'title'):
             val = payload.get(key)
             if isinstance(val, str) and val.strip():

@@ -45,15 +45,22 @@ except ImportError:
 # Deterministic hash to check the incoming API key against the stored hash.
 from ..utils.api_key import hash_api_key
 from ..utils.mcp_origin import ICP_MCP_ALLOWED_ORIGINS, origin_allowed
+from .mcp_oauth import www_authenticate
+from odoo.release import version_info as _odoo_version_info
 from ..utils.mcp_protocol import (
     client_info_from_params,
     detect_mcp_era,
     discover_result,
     header_protocol_mismatch,
     protocol_version_from_request,
+    server_instructions,
     validate_modern_protocol_version,
+    welcome_of_pack,
     wrap_modern_result,
 )
+from ..utils.agent_identity import own_self_pack_code
+
+ODOO_SERIES = '%s.%s' % tuple(_odoo_version_info[:2])
 
 # Import the decorator system and automatic registry
 from .mcp_decorators import (
@@ -338,7 +345,7 @@ class MCPServerController(http.Controller):
             mimetype='application/json',
         )
         response.headers['Access-Control-Allow-Origin'] = self._mcp_cors_origin()
-        response.headers['Access-Control-Expose-Headers'] = 'Mcp-Session-Id'
+        response.headers['Access-Control-Expose-Headers'] = 'Mcp-Session-Id, WWW-Authenticate'
         if extra_headers:
             for key, value in extra_headers.items():
                 response.headers[key] = value
@@ -375,6 +382,29 @@ class MCPServerController(http.Controller):
 
     def _get_mcp_agent_code(self):
         return getattr(request, 'mcp_agent_code', None) or ''
+
+    def _mcp_instructions(self):
+        """Odoo series + the ``<welcome>`` of this URL's identity pack.
+
+        Only a shared pack (no owner, no groups): ``server/discover`` is
+        cached as public.
+        """
+        welcome = ''
+        code = own_self_pack_code(self._get_mcp_agent_code())
+        if code:
+            try:
+                env = self._get_mcp_env()(su=True)
+                if 'ai.context' in env:
+                    pack = env['ai.context'].search([
+                        ('code', '=', code),
+                        ('active', '=', True),
+                        ('owner_id', '=', False),
+                        ('required_group_ids', '=', False),
+                    ], limit=1)
+                    welcome = welcome_of_pack(pack.content)
+            except Exception:
+                _logger.warning('MCP: welcome of %s not read', code, exc_info=True)
+        return server_instructions(ODOO_SERIES, welcome)
 
     def _mcp_conversational_denied(self, user):
         """English error if the bound agent is conversational and the user is not.
@@ -456,6 +486,15 @@ class MCPServerController(http.Controller):
                     api_key = auth_env[7:].strip()
         return api_key.strip() if api_key else None
 
+    def _user_for_credential(self, env, api_key):
+        """The user behind an API key or an Odoo sign-in token (empty if none)."""
+        mcp_user_record = env['ai.mcp.user'].search([
+            ('mcp_api_key_hash', '=', hash_api_key(api_key))
+        ], limit=1)
+        if mcp_user_record:
+            return mcp_user_record.user_id
+        return env['ai.mcp.oauth.token']._user_for_access(api_key)
+
     def _validate_api_key_sse(self):
         """
         Validate the API key for SSE. Returns (api_key, mcp_user_record) or (None, error_response).
@@ -464,10 +503,12 @@ class MCPServerController(http.Controller):
         api_key = self._extract_api_key()
 
         if not api_key:
-            return None, Response(
+            response = Response(
                 'data: {"jsonrpc":"2.0","error":{"code":-32000,"message":"API key required"},"id":null}\n\n',
                 mimetype='text/event-stream', status=401
             )
+            response.headers['WWW-Authenticate'] = www_authenticate()
+            return None, response
 
         try:
             env_temp = request.env(user=SUPERUSER_ID)
@@ -476,18 +517,18 @@ class MCPServerController(http.Controller):
                     'data: {"jsonrpc":"2.0","error":{"code":-32000,"message":"MCP user model not available"},"id":null}\n\n',
                     mimetype='text/event-stream', status=500
                 )
-            mcp_user_record = env_temp['ai.mcp.user'].search([
-                ('mcp_api_key_hash', '=', hash_api_key(api_key))
-            ], limit=1)
-            if not mcp_user_record or not mcp_user_record.user_id or not mcp_user_record.user_id.active:
-                return None, Response(
+            user = self._user_for_credential(env_temp, api_key)
+            if not user or not user.active:
+                response = Response(
                     'data: {"jsonrpc":"2.0","error":{"code":-32000,"message":"Invalid API key"},"id":null}\n\n',
                     mimetype='text/event-stream', status=401
                 )
-            denied = self._mcp_conversational_denied(mcp_user_record.user_id)
+                response.headers['WWW-Authenticate'] = www_authenticate()
+                return None, response
+            denied = self._mcp_conversational_denied(user)
             if denied:
                 return None, self._mcp_sse_jsonrpc_error(denied, 403)
-            return (api_key, mcp_user_record), None
+            return (api_key, user), None
         except Exception:
             _logger.exception('MCP: SSE API key validation failed')
             return None, Response(
@@ -543,11 +584,7 @@ class MCPServerController(http.Controller):
         if err_resp is not None:
             err_resp.headers['Access-Control-Allow-Origin'] = self._mcp_cors_origin()
             return err_resp
-        api_key, mcp_user_record = valid
-        user = mcp_user_record.user_id
-        denied = self._mcp_conversational_denied(user)
-        if denied:
-            return self._mcp_sse_jsonrpc_error(denied, 403)
+        api_key, user = valid
         request.mcp_user = user
         request.mcp_user_id = user.id
         base_url = self._get_mcp_base_url()
@@ -591,11 +628,7 @@ class MCPServerController(http.Controller):
             if err_resp is not None:
                 err_resp.headers['Access-Control-Allow-Origin'] = self._mcp_cors_origin()
                 return err_resp
-            api_key, mcp_user_record = valid
-            user = mcp_user_record.user_id
-            denied = self._mcp_conversational_denied(user)
-            if denied:
-                return self._mcp_sse_jsonrpc_error(denied, 403)
+            api_key, user = valid
             request.mcp_user = user
             request.mcp_user_id = user.id
             try:
@@ -694,10 +727,7 @@ class MCPServerController(http.Controller):
 
         # The stream may live for hours: a revoked key or a user switched off
         # stops here, on the next message, not when the stream ends.
-        mcp_rec = request.env(user=SUPERUSER_ID)['ai.mcp.user'].search([
-            ('mcp_api_key_hash', '=', hash_api_key(api_key))
-        ], limit=1)
-        user = mcp_rec.user_id
+        user = self._user_for_credential(request.env(user=SUPERUSER_ID), api_key)
         if (not user or not user.active or user.id != session.mcp_user_id
                 or self._mcp_conversational_denied(user)):
             store.close(session_id)
@@ -842,22 +872,13 @@ class MCPServerController(http.Controller):
                 if 'ai.mcp.user' not in env_temp:
                     raise MCPJSONRPCError(-32000, 'MCP user model not available', payload.get('id') if payload else None)
                 
-                mcp_user_record = env_temp['ai.mcp.user'].search([
-                    ('mcp_api_key_hash', '=', hash_api_key(api_key))
-                ], limit=1)
-                
-                # Check that a record was found and has an active user
-                if not mcp_user_record:
+                user = self._user_for_credential(env_temp, api_key)
+                if not user:
                     raise MCPJSONRPCError(-32000, 'Invalid API key', payload.get('id') if payload else None)
                 
-                if not mcp_user_record.user_id:
-                    raise MCPJSONRPCError(-32000, 'Invalid API key: user not found', payload.get('id') if payload else None)
-                
-                if not mcp_user_record.user_id.active:
+                if not user.active:
                     raise MCPJSONRPCError(-32000, 'Invalid API key: user inactive', payload.get('id') if payload else None)
                 
-                # Valid API key, assign the user
-                user = mcp_user_record.user_id
                 denied = self._mcp_conversational_denied(user)
                 if denied:
                     raise MCPJSONRPCError(
@@ -995,7 +1016,9 @@ class MCPServerController(http.Controller):
                 'jsonrpc': '2.0',
                 'id': e.request_id,
                 'error': {'code': e.error_code, 'message': e.error_message},
-            }, status=e.http_status)
+            }, status=e.http_status, extra_headers=(
+                {'WWW-Authenticate': www_authenticate()} if e.http_status == 401 else None
+            ))
         except (Unauthorized, BadRequest, InternalServerError):
             raise
 
@@ -1112,7 +1135,7 @@ class MCPServerController(http.Controller):
 
     def _mcp_server_discover(self, params):
         """Stateless discovery (MCP 2026-07-28)."""
-        result = discover_result()
+        result = discover_result(self._mcp_instructions())
         try:
             self._log_mcp_operation(
                 operation_type='read',
@@ -1148,8 +1171,10 @@ class MCPServerController(http.Controller):
                 'name': 'pns_ai_mcp',
                 'version': '2.0.0',
             },
-            'instructions': 'Use prompts/get(name="system_prompt") to load the system knowledge context and start dialogue. Tools available via tools/list and tools/call.'
         }
+        instructions = self._mcp_instructions()
+        if instructions:
+            result['instructions'] = instructions
         try:
             self._log_mcp_operation(
                 operation_type='read',
@@ -1211,11 +1236,14 @@ class MCPServerController(http.Controller):
         for tool_name, tool_data in registered_tools.items():
             if not tool_visible_to(tool_data, mcp_user):
                 continue
-            tools.append({
+            entry = {
                 'name': tool_data['name'],
                 'description': add_perm_info(tool_data['description'], tool_data['is_write']),
                 'inputSchema': tool_data['inputSchema']
-            })
+            }
+            if tool_data.get('annotations'):
+                entry['annotations'] = dict(tool_data['annotations'])
+            tools.append(entry)
 
         result = {
             'tools': tools

@@ -752,6 +752,8 @@ def discovery_step_summary(
         head = 'decision · choice=%s%s' % (choice or '', conf)
     elif route == 'decision' and declined:
         head = 'decision · declined'
+    elif route == 'expert':
+        head = 'expert · %s' % (choice or '')
     else:
         head = 'words'
     return '%s · %s · %.2f ms' % (head, domain_part, float(elapsed_ms or 0.0))

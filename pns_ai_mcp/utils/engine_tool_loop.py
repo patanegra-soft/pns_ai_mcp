@@ -26,6 +26,7 @@ class _TurnState:
         '_records_seen',
         '_render_ctx',
         '_steps_res',
+        'access_retried',
         'collected_records',
         'delivered_html',
         'delivered_marked',
@@ -44,12 +45,15 @@ class _TurnState:
         'last_tool_unmarked_probe',
         'links_off_turn',
         'local_footer_text',
+        'no_tool_bounce',
         'local_warm_footer',
         'primary_artifact',
         'remote_tabular_handoff',
         'stop_after_direct',
+        'stub_reply_bounced',
         'table_already_delivered',
         'turn_presentation_basket',
+        'turn_query_code',
         'turn_query_data',
         'turn_record_models',
         'turn_safe_plan_steps',
@@ -72,6 +76,16 @@ class _TurnState:
         self.export_meta_nudged = False
         self.export_meta_nudge_round = 0
         self.last_retry_error = None
+        # One AccessError per turn goes back to the model to answer
+        # without that model; the next one stops the turn.
+        self.access_retried = False
+        self.turn_query_code = None
+        # (round, index, text) of a finished reply sent back only because
+        # the sentence looked like work. Given back if the next round
+        # calls no tool either.
+        self.no_tool_bounce = None
+        # The model already answered once with a history note this turn.
+        self.stub_reply_bounced = False
         # External sources consulted: fetch_url domains and API servers.
         # Used both for PROPOSED steps (tool_args of safe_plan_request,
         # auto-confirmed) and for ALREADY EXECUTED steps recovered later with
@@ -201,6 +215,7 @@ class ToolLoopMixin:
             prior_query_data = None
             prior_query_code = None
             turn.turn_query_data = None
+        turn.turn_query_code = prior_query_code
         yield self._domain_codes_event()
 
         # 3. Load Tools
@@ -296,7 +311,7 @@ class ToolLoopMixin:
                     _turn_loop_from=_turn_loop_from,
                     config=config,
                     content_buffer=content_buffer,
-                    history=history,
+                    history=kept_history,
                     message=message,
                     messages=messages,
                     model_name=model_name,
