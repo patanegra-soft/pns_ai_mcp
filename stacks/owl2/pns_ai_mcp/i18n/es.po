@@ -2849,6 +2849,8 @@ msgid "stdio (local)"
 msgstr "stdio (local)"
 
 #. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
 #. odoo-javascript
 #: code:addons/pns_ai_mcp/static/src/js/skill_capture_wizard.js:0
 #: model:ir.actions.server,name:pns_ai_mcp.action_server_safe_operation_cancel
@@ -5009,6 +5011,7 @@ msgstr "Información de cambios"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_api_server_key__user_id
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_token__user_id
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_user__user_id
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__user_id
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_user__user_id
@@ -5080,6 +5083,7 @@ msgid "Valid from"
 msgstr "Válido desde"
 
 #. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_token__expires_at
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__valid_until
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_url_whitelist__valid_until
 msgid "Valid until"
@@ -5867,6 +5871,20 @@ msgstr "IP del último cliente MCP"
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_user__last_mcp_client_seen
 msgid "Last MCP Client Seen"
 msgstr "Última conexión cliente MCP"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_user__mcp_url
+msgid "Connector address"
+msgstr "Dirección del conector"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_user__mcp_url
+msgid ""
+"Paste it as the address of a custom connector (Claude, Cursor…). Each person "
+"then signs in with their own Odoo user."
+msgstr ""
+"Pégala como dirección de un conector personalizado (Claude, Cursor…). Luego "
+"cada persona entra con su propio usuario de Odoo."
 
 #. module: pns_ai_mcp
 #: model:ir.actions.act_window,name:pns_ai_mcp.action_ai_context_writer
@@ -7388,6 +7406,12 @@ msgstr ""
 "El proveedor de IA rechazó la petición. Si es HTTP 400, el prompt "
 "probablemente supera el tamaño de contexto con el que está cargado el "
 "modelo."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/utils/engine_turn_close.py:0
+msgid "The model did not answer this message. Please try again."
+msgstr "El modelo no ha respondido a este mensaje. Inténtalo de nuevo."
 
 #. module: pns_ai_mcp
 #. odoo-python
@@ -8956,6 +8980,24 @@ msgstr "Quitar el grupo %s al usuario %s"
 
 #. module: pns_ai_mcp
 #. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_system_action.py:0
+msgid "The user can still read, through other groups: %s."
+msgstr "El usuario aún puede leer, por otros grupos: %s."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_system_action.py:0
+msgid "%s and %d more"
+msgstr "%s y %d más"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_system_action.py:0
+msgid "every user"
+msgstr "todos los usuarios"
+
+#. module: pns_ai_mcp
+#. odoo-python
 #: code:addons/pns_ai_mcp/utils/agent_engine.py:0
 msgid "Confirm in Odoo to continue."
 msgstr "Confirma en Odoo para continuar."
@@ -9387,12 +9429,12 @@ msgstr ""
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_agent_provider__llm_round_timeout
 msgid ""
 "Maximum seconds for a SINGLE LLM round (one request/response) before cutting it off and failing over to the next provider. Local models are slow by nature, but this bounds the worst case so the cascade is not delayed for minutes.\n"
-"• Local providers: 60-90 s.\n"
+"• Local providers: 240-300 s. A long prompt the server has not cached yet (a new chat, the first turn after an update) can take two minutes before the first word.\n"
 "• Remote providers: 120-180 s.\n"
 "0 or -1 = use the system default (120 s)."
 msgstr ""
 "Segundos máximos de UNA ronda LLM (una petición/respuesta) antes de cortarla y pasar al siguiente proveedor. Los modelos locales son lentos por naturaleza, pero esto acota el peor caso para que la cascada no se retrase minutos.\n"
-"• Proveedores locales: 60-90 s.\n"
+"• Proveedores locales: 240-300 s. Un prompt largo que el servidor aún no tiene en caché (un chat nuevo, el primer turno tras una actualización) puede tardar dos minutos antes de la primera palabra.\n"
 "• Proveedores remotos: 120-180 s.\n"
 "0 o -1 = valor por defecto del sistema (120 s)."
 
@@ -9612,16 +9654,16 @@ msgstr ""
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_context__usage_count
 msgid ""
-"Number of times this context has been consulted via prompts/get or "
-"get_context"
+"Number of agent turns and prompts/get or get_context reads that loaded "
+"this context"
 msgstr ""
-"Número de veces que se ha consultado este contexto vía prompts/get o "
-"get_context"
+"Número de turnos de agente y lecturas por prompts/get o get_context que "
+"cargaron este contexto"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_context__last_used
-msgid "Date and time when this context was last consulted"
-msgstr "Fecha y hora de la última consulta de este contexto"
+msgid "Date and time of the last turn or read that loaded this context"
+msgstr "Fecha y hora del último turno o lectura que cargó este contexto"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_fx_source__url
@@ -11567,6 +11609,12 @@ msgstr "lat,lon (grados decimales)"
 #: code:addons/pns_ai_mcp/utils/relaxaicode_render.py:0
 msgid "Copy coordinates"
 msgstr "Copiar coordenadas"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/relaxaicode_outcome.py:0
+msgid "%s (User view)"
+msgstr "%s (Vista de usuario)"
 
 #. module: pns_ai_mcp
 #. odoo-python
@@ -14080,3 +14128,235 @@ msgstr ""
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_openapi_spec_generate_wizard__state__preview
 msgid "Preview"
 msgstr "Vista previa"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_context__expert_tags
+msgid "Expert"
+msgstr "Experto"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_context__expert_tags
+msgid ""
+"Read from the header of the content (expert: ACL). A chat chip with this "
+"name loads every context that carries it, and discovery does not pick "
+"others."
+msgstr ""
+"Se lee de la cabecera del contenido (expert: ACL). Un chip del chat con este"
+" nombre carga todos los contextos que lo llevan, y el descubrimiento no "
+"elige otros."
+
+#. module: pns_ai_mcp
+#: model:ir.model,name:pns_ai_mcp.model_ai_mcp_oauth_token
+msgid "MCP Connected App"
+msgstr "Aplicación conectada MCP"
+
+#. module: pns_ai_mcp
+#: model:ir.model,name:pns_ai_mcp.model_ai_mcp_oauth_client
+msgid "MCP Sign-in Client"
+msgstr "Cliente de inicio de sesión MCP"
+
+#. module: pns_ai_mcp
+#: model:ir.model,name:pns_ai_mcp.model_ai_mcp_oauth_code
+msgid "MCP Sign-in Code"
+msgstr "Código de inicio de sesión MCP"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_client__client_id
+msgid "Client ID"
+msgstr "ID de cliente"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_client__redirect_uris
+msgid "Redirect URIs"
+msgstr "URI de retorno"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_token__client_name
+msgid "Application"
+msgstr "Aplicación"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_token__last_used
+msgid "Last used"
+msgstr "Último uso"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_oauth_token__expires_at
+msgid "Empty: it keeps working until someone revokes it."
+msgstr "Vacío: sigue funcionando hasta que alguien lo revoque."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_res_config_settings__mcp_oauth_lifetime
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
+msgid "Odoo sign-in lasts"
+msgstr "El inicio de sesión con Odoo dura"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_res_config_settings__mcp_oauth_lifetime
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
+msgid "How long an AI client connected with the Odoo login keeps working. Empty or 0: until someone revokes it in Connected apps."
+msgstr "Cuánto tiempo sigue funcionando un cliente de IA conectado con el usuario de Odoo. Vacío o 0: hasta que alguien lo revoque en Aplicaciones conectadas."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_res_config_settings__mcp_oauth_lifetime_unit
+msgid "Sign-in unit"
+msgstr "Unidad del inicio de sesión"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__res_config_settings__mcp_oauth_lifetime_unit__days
+msgid "Days"
+msgstr "Días"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__res_config_settings__mcp_oauth_lifetime_unit__weeks
+msgid "Weeks"
+msgstr "Semanas"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__res_config_settings__mcp_oauth_lifetime_unit__months
+msgid "Months"
+msgstr "Meses"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__res_config_settings__mcp_oauth_lifetime_unit__years
+msgid "Years"
+msgstr "Años"
+
+#. module: pns_ai_mcp
+#: model:ir.actions.act_window,name:pns_ai_mcp.action_mcp_oauth_tokens
+#: model:ir.ui.menu,name:pns_ai_mcp.menu_mcp_oauth_tokens
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_tree
+msgid "Connected apps"
+msgstr "Aplicaciones conectadas"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_tree
+msgid "Connected on"
+msgstr "Conectada el"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_mcp_oauth_tokens
+msgid "No app is connected with an Odoo login"
+msgstr "Ninguna aplicación se ha conectado con un usuario de Odoo"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_mcp_oauth_tokens
+msgid "An MCP client (Claude, Cursor…) connects by opening <code>/mcp</code> on this address: Odoo asks the person to log in and press Allow. Delete a row to revoke that connection."
+msgstr "Un cliente MCP (Claude, Cursor…) se conecta abriendo <code>/mcp</code> en esta dirección: Odoo pide a la persona que inicie sesión y pulse Permitir. Borra una fila para revocar esa conexión."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "No access to the AI engine"
+msgstr "Sin acceso al motor de IA"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "Your Odoo user cannot connect AI clients yet. Ask an AI administrator to give you MCP access."
+msgstr "Tu usuario de Odoo aún no puede conectar clientes de IA. Pide a un administrador de IA que te dé acceso MCP."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "This sign-in link is not valid"
+msgstr "Este enlace de inicio de sesión no es válido"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "An AI client"
+msgstr "Un cliente de IA"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "Connect %s to Odoo"
+msgstr "Conectar %s con Odoo"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "%(client)s wants to use Odoo as %(user)s through the AI engine (MCP)."
+msgstr "%(client)s quiere usar Odoo como %(user)s a través del motor de IA (MCP)."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "It will read what you can read. Every change waits for a person to approve it."
+msgstr "Leerá lo que tú puedes leer. Cada cambio espera a que una persona lo apruebe."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "After you allow it, you go back to: %s"
+msgstr "Al permitirlo, vuelves a: %s"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid ""
+"The application gave itself that name. Allow it only if you started this "
+"connection from it and the address above is the one you expect."
+msgstr ""
+"Ese nombre se lo puso la propia aplicación. Permítelo solo si iniciaste tú "
+"esta conexión desde ella y la dirección de arriba es la que esperas."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "Allow"
+msgstr "Permitir"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+#, python-format
+msgid "Not %s? Sign in as someone else"
+msgstr "¿No eres %s? Entra con otro usuario"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "It keeps working until you revoke it in Connected apps."
+msgstr "Seguirá funcionando hasta que lo revoques en Aplicaciones conectadas."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "days"
+msgstr "días"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "weeks"
+msgstr "semanas"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "months"
+msgstr "meses"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "years"
+msgstr "años"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
+msgid "It keeps working for %(amount)s %(unit)s, or until you revoke it in Connected apps."
+msgstr "Seguirá funcionando durante %(amount)s %(unit)s, o hasta que lo revoques en Aplicaciones conectadas."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_client__client_name
+msgid "Client name"
+msgstr "Nombre del cliente"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_token__client_id
+msgid "Registered client"
+msgstr "Cliente registrado"

@@ -321,6 +321,7 @@
           <h3>An MCP server in the client's Odoo</h3>
           <ul>
             <li>Cursor and other MCP clients connect to <code>/mcp</code> with a personal key.</li>
+            <li>Claude and other clients that sign in with OAuth use the Odoo login instead: the person logs in and presses Allow.</li>
             <li>No admin password goes anywhere. Each key reads with its user's rights.</li>
             <li>The client's own model does the thinking; Odoo answers its tool calls. No provider needed for that.</li>
           </ul>
@@ -356,7 +357,7 @@
           <p><strong>AI Engine &rarr; Connections &rarr; Providers</strong>: protocol, endpoint, API key and model, with the <strong>Conversation</strong> role.</p>
         </li>
       </ol>
-      <p class="pb-tip"><b>Done.</b> Point Cursor (or any MCP client) at <code>https://&lt;your-odoo&gt;/mcp</code> with the key in the <code>X-MCP-API-Key</code> header.</p>
+      <p class="pb-tip"><b>Done.</b> Point Cursor (or any MCP client) at <code>https://&lt;your-odoo&gt;/mcp</code> with the key in the <code>X-MCP-API-Key</code> header. Claude and other OAuth clients take only the address.</p>
     </section>
 
     <section class="pb-sec">
@@ -470,6 +471,7 @@
           <h3>Un servidor MCP en el Odoo del cliente</h3>
           <ul>
             <li>Cursor y otros clientes MCP se conectan a <code>/mcp</code> con una clave personal.</li>
+            <li>Claude y otros clientes que entran con OAuth usan el usuario de Odoo: la persona inicia sesión y pulsa Permitir.</li>
             <li>Ninguna contraseña de administrador sale de Odoo. Cada clave lee con los permisos de su usuario.</li>
             <li>Piensa el modelo del propio cliente MCP; Odoo responde a sus llamadas. Para eso no hace falta proveedor.</li>
           </ul>
@@ -505,7 +507,7 @@
           <p><strong>Motor de IA &rarr; Conexiones &rarr; Proveedores</strong>: protocolo, dirección, clave API y modelo, con el rol <strong>Conversación</strong>.</p>
         </li>
       </ol>
-      <p class="pb-tip"><b>Listo.</b> Apunta Cursor (o cualquier cliente MCP) a <code>https://&lt;tu-odoo&gt;/mcp</code> con la clave en la cabecera <code>X-MCP-API-Key</code>.</p>
+      <p class="pb-tip"><b>Listo.</b> Apunta Cursor (o cualquier cliente MCP) a <code>https://&lt;tu-odoo&gt;/mcp</code> con la clave en la cabecera <code>X-MCP-API-Key</code>. Claude y otros clientes con OAuth solo piden la dirección.</p>
     </section>
 
     <section class="pb-sec">

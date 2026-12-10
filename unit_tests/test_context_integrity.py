@@ -95,3 +95,16 @@ def test_delivery_doc_matches_the_prompt():
     decision = _doc('decisions', 'retorno_directo.md')
     assert 'explicar / argumentar / recomendar / mail → `inspect_result`' not in decision
     assert 'report_outline' in decision
+
+
+def test_grouped_rows_say_which_record_they_are():
+    """The server infers the model only from recordsets the code read."""
+    prompt = _text('common', 'ai', 'contexts', 'core', 'system_prompt.xml')
+    assert "You do NOT need to add '__model' (the server infers it)" not in prompt
+    assert "carries that record's 'id' AND '__model' itself" in prompt
+    assert 'instead of grouping by a name string' in prompt
+
+
+def test_partial_note_is_not_added_twice():
+    outcome = _text('common', 'controllers', 'relaxaicode_outcome.py')
+    assert 'title.rstrip().endswith(note)' in outcome

@@ -7,11 +7,9 @@
 (no slash) fills none of its parameters, the engine releases the skill and
 the message goes to the normal turn, instead of painting the card again.
 """
-from pathlib import Path
+from _load_addon import engine_source
 
-_SRC = (
-    Path(__file__).resolve().parents[1] / 'common' / 'utils' / 'agent_engine.py'
-).read_text(encoding='utf-8')
+_SRC = engine_source()
 
 
 def _slash_body():

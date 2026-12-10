@@ -725,6 +725,31 @@ def test_sheets_from_aoa_and_icon_payload():
     assert raw[:2] == b'PK'
 
 
+def test_a_title_the_sheet_name_cuts_goes_whole_in_the_first_row():
+    title = 'Trial balance 2026 of every account (User view)'
+    sheets = ae.sheets_from_aoa_sections([{
+        'title': title,
+        'aoa': [['Account', 'Debit'], ['400000', 10]],
+    }])
+    assert len(sheets[0]['title']) <= 31
+    assert sheets[0]['caption'] == title
+    short = ae.sheets_from_aoa_sections([{
+        'title': 'Trial balance 2026',
+        'aoa': [['Account', 'Debit'], ['400000', 10]],
+    }])
+    assert short[0]['caption'] == ''
+    try:
+        from openpyxl import load_workbook
+    except ImportError:
+        pytest.skip('openpyxl not installed')
+    import io
+    raw = ae._as_xlsx([{'Account': '400000', 'Debit': 10}], title)
+    ws = load_workbook(io.BytesIO(raw)).active
+    assert ws['A1'].value == title
+    assert ws['A2'].value == 'Account'
+    assert ws['B3'].value == 10
+
+
 def test_xlsx_writes_numbers_not_strings():
     assert ae._excel_number(10) == 10
     assert ae._excel_number(10.5) == 10.5

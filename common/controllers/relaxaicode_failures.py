@@ -75,6 +75,31 @@ def _exec_error_response(controller, exec_error, code, safe_context, agent_llm,
         )
         return error_response
 
+    # The chat turn gets one more try without the model the user cannot
+    # read. A second denial in the same turn stops, like any other caller.
+    if (
+        isinstance(exec_error, AccessError)
+        and getattr(controller, 'access_retry_left', False)
+    ):
+        from odoo.addons.pns_ai_mcp.utils.error_ux import (
+            ACCESS_DENIED_RETRY_HINT,
+        )
+        error_response = _format_error_response(
+            -32603,
+            error_msg + ACCESS_DENIED_RETRY_HINT,
+            {'error_type': error_type},
+            retryable=True,
+        )
+        error_response['__access_denied__'] = True
+        _log_relaxaicode_execution(
+            controller, code, error_response,
+            f"{error_type}: {error_msg}",
+            operation_type='read', agent_llm=agent_llm,
+            context_data=context_data,
+            phase=phase, return_mode=return_mode,
+        )
+        return error_response
+
     # ACL / business denials are NOT code bugs — do not ReAct-retry;
     # show the (already translated) reason and stop.
     if isinstance(

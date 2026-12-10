@@ -451,3 +451,19 @@ def test_name_link_prefers_high_cardinality_over_bucket():
     assert '>DOC/1</a>' in html
     assert '>1 mes</a>' not in html
     assert '>2 meses</a>' not in html
+
+
+def test_rows_without_a_record_do_not_move_the_link():
+    """Unlinked rows repeat names and leave the tax id empty: the link
+    still goes on the name of the rows that are records."""
+    rows = [
+        {'id': 7, '__model': 'res.partner', 'Name': 'ACME SL', 'VAT': 'B12345674', 'N': 3},
+        {'id': 8, '__model': 'res.partner', 'Name': 'Ejemplo SA', 'VAT': 'A11111111', 'N': 2},
+        {'Name': 'Bar Pepe', 'VAT': '', 'N': 1},
+        {'Name': 'Bar Pepe', 'VAT': '', 'N': 1},
+        {'Name': '(sin nombre)', 'VAT': 'B22222222', 'N': 1},
+        {'Name': '(sin nombre)', 'VAT': '', 'N': 4},
+    ]
+    keys = ['id', 'Name', 'VAT', 'N']
+    numeric = {k for k in keys if render._column_is_numeric(rows, k)}
+    assert render._select_name_link_keys(keys, rows, numeric) == {'Name'}

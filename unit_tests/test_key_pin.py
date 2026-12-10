@@ -30,6 +30,8 @@ def test_one_past_the_budget_starts_the_block():
 def test_spaced_groups_are_the_same_pin():
     assert p.compact_pin('1234 5678', 8) == '12345678'
     assert p.compact_pin('12345678', 8) == '12345678'
+    assert p.compact_pin('1234\u00a05678', 8) == '12345678'
+    assert p.compact_pin('12 34\u202f56-78', 8) == '12345678'
     assert p.compact_pin('abcd-efgh-ijkl', 8) == 'abcd-efgh-ijkl'
 
 

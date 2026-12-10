@@ -171,8 +171,10 @@ def test_mcp_controller_checks_after_the_key():
     src = (_ROOT / 'common' / 'controllers' / 'main.py').read_text(
         encoding='utf-8',
     )
-    assert '_mcp_conversational_denied' in src
-    assert src.count('_mcp_conversational_denied') >= 5
+    # Every door that turns a credential into a user asks right after.
+    for door in ('def _validate_api_key_sse', 'def mcp_message_endpoint(', 'def mcp_endpoint('):
+        body = src.split(door, 1)[1].split('\n    def ', 1)[0]
+        assert '_mcp_conversational_denied' in body, door
 
 
 def test_manifests_load_the_stamp():

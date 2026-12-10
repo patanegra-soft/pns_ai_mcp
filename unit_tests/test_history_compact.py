@@ -175,7 +175,7 @@ def test_assistant_html_image_keeps_src_in_stub():
     assert 'kind=image' in out
     assert '/pns_ai_chatboo/static/description/icon.png' in out
     assert 'data:image' not in out
-    assert 'genuinely new query' in out
+    assert hc.STUB_FOOTER in out
     assert 'system://info' not in html
 
 
@@ -200,6 +200,33 @@ def test_stream_done_does_not_store_the_model_dict_as_the_user():
     assert "llm_message = piece.get('message')" in engine
     assert 'kept_history, _utterance' in engine
     assert "get('user_message')" in engine
+
+
+def test_prompt_history_never_shows_a_stub_as_an_assistant_turn():
+    stub = hc.format_stub({'kind': 'table', 'rows': 4, 'columns': ['A', 'B']})
+    stored = [
+        {'role': 'user', 'content': 'hi'},
+        {'role': 'assistant', 'content': 'Hello, how can I help?'},
+        {'role': 'user', 'content': 'overdue invoices'},
+        {'role': 'assistant', 'content': stub},
+    ]
+    out = hc.prompt_history(stored)
+    assert [m['role'] for m in out] == ['user', 'assistant', 'user', 'user']
+    assert out[1]['content'] == 'Hello, how can I help?'
+    assert out[3]['content'].startswith(hc.PROMPT_NOTE_LEAD)
+    assert stub in out[3]['content']
+    assert not any(
+        m['role'] == 'assistant' and hc.is_already_stub(m['content'])
+        for m in out
+    )
+    assert stored[3]['content'] == stub
+
+
+def test_engine_feeds_the_model_prompt_history_and_gates_on_what_it_saw():
+    engine = engine_source()
+    assert 'messages.extend(prompt_history(kept_history))' in engine
+    assert 'messages.extend(kept_history)' not in engine
+    assert 'history=kept_history' in engine
 
 
 def test_history_char_count_shrinks_on_fat_table():

@@ -113,6 +113,80 @@ def test_direct_turn_writes_its_side_spend_once():
     assert '_side_close_logged_turn' in close
 
 
+def _turn_contexts_log():
+    import ast
+
+    src = (_ROOT / 'common' / 'utils' / 'agent_engine.py').read_text(encoding='utf-8')
+    cls = next(
+        n for n in ast.parse(src).body
+        if isinstance(n, ast.ClassDef) and n.name == 'AgentEngine'
+    )
+    fn = next(
+        n for n in cls.body
+        if isinstance(n, ast.FunctionDef) and n.name == '_turn_contexts_log'
+    )
+    scope = {}
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), 'x', 'exec'), scope)
+    return scope['_turn_contexts_log']
+
+
+class _Contexts:
+    def __init__(self):
+        self.counted = []
+
+    def _record_context_usage(self, codes):
+        self.counted.append(list(codes))
+
+
+class _Engine:
+    def __init__(self, base, domains):
+        self.contexts = _Contexts()
+        self.env = {'ai.context': self.contexts}
+        self._base_context_codes = base
+        self._injected_domain_codes = domains
+        self._turn_contexts_counted = False
+
+
+def test_turn_close_names_the_contexts_and_counts_them_once():
+    log = _turn_contexts_log()
+    engine = _Engine(['core_rules', 'locale_es_ES'], ['geography'])
+    data = log(engine)
+    assert data == {'contexts': {
+        'base': ['core_rules', 'locale_es_ES'],
+        'domains': ['geography'],
+    }}
+    log(engine)
+    assert engine.contexts.counted == [['core_rules', 'locale_es_ES', 'geography']]
+
+
+def test_a_turn_without_a_prompt_names_no_contexts():
+    engine = _Engine(None, ['geography'])
+    assert _turn_contexts_log()(engine) is None
+    assert engine.contexts.counted == []
+
+
+def test_both_turn_closes_write_the_contexts():
+    close = (_ROOT / 'common' / 'utils' / 'engine_turn_close.py').read_text(encoding='utf-8')
+    row = close.split("tool_name='orchestration_summary'", 1)[1].split('\n        )', 1)[0]
+    assert 'prompt_data=self._turn_contexts_log()' in row
+    pres = (_ROOT / 'common' / 'utils' / 'engine_presentation.py').read_text(encoding='utf-8')
+    side = pres.split('def _log_side_usage_close(', 1)[1].split('\n    def ', 1)[0]
+    assert 'prompt_data=self._turn_contexts_log()' in side
+
+
+def test_discovery_rows_say_what_the_session_carried():
+    src = (_ROOT / 'common' / 'utils' / 'engine_discovery.py').read_text(encoding='utf-8')
+    assert src.count("'prior': prior") == 3
+
+
+def test_counting_usage_leaves_the_prompt_cache_alone():
+    src = (_ROOT / 'common' / 'models' / 'ai_context.py').read_text(encoding='utf-8')
+    body = src.split('def _record_context_usage(', 1)[1].split('\n    @api.model', 1)[0]
+    sql = body.split('"""')[3]
+    assert 'write_date' not in sql
+    assert 'code IN %s' in sql
+
+
 def test_skill_param_trace_row_carries_no_spend():
     src = (_ROOT / 'common' / 'utils' / 'engine_skills.py').read_text(encoding='utf-8')
     row = src.split("tool_name='skill_param_hybrid'", 1)[1].split('except Exception', 1)[0]

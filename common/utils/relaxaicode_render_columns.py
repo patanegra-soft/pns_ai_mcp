@@ -222,10 +222,14 @@ def _select_name_link_keys(keys, items, numeric_keys):
         if _column_is_textual(items, key):
             textual.append(key)
     if textual:
-        # Highest distinct-value ratio; stable tie-break = earlier column.
+        # Only rows that are records get the link, so only they measure it:
+        # repeated labels of rows without a record must not push the link
+        # onto another column. Highest distinct-value ratio; tie → earlier.
+        linked = [i for i in items if isinstance(i, dict) and _record_form_url(i)]
+        sample = linked or items
         best = max(
             textual,
-            key=lambda k: (_column_text_cardinality(items, k), -textual.index(k)),
+            key=lambda k: (_column_text_cardinality(sample, k), -textual.index(k)),
         )
         return {best}
     id_key = by_norm.get('id')

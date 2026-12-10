@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Patanegra Soft <https://patanegra.com>
 """PNS-54: confirm from the card token, not from a public RPC method."""
 from pathlib import Path
-from _load_addon import safe_plan_source
+from _load_addon import engine_source, safe_plan_source
 
 _ROOT = Path(__file__).resolve().parents[1]
 _COMMON = _ROOT / 'common'
@@ -11,7 +11,7 @@ _OP = (_COMMON / 'models' / 'safe_operation.py').read_text(encoding='utf-8')
 _UI = (_COMMON / 'controllers' / 'verification_ui.py').read_text(encoding='utf-8')
 _RUN = (_COMMON / 'utils' / 'engine_tool_run.py').read_text(encoding='utf-8')
 _PLAN = safe_plan_source()
-_ENGINE = (_COMMON / 'utils' / 'agent_engine.py').read_text(encoding='utf-8')
+_ENGINE = engine_source()
 _CONST = (_COMMON / 'constants.py').read_text(encoding='utf-8')
 _SIDE = (_COMMON / 'controllers' / 'validators_base.py').read_text(encoding='utf-8')
 

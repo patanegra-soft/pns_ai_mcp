@@ -241,19 +241,23 @@ def test_tool_result_json_for_llm_local_stubs_cells():
     off_json = payload.tool_result_json_for_llm(outer, False)
     off = json.loads(off_json)
     stub = json.loads(off['content'][0]['text'])
-    assert 'Ana-CELL-UNIQUE' not in off_json
+    assert '<table' not in off_json
+    assert off_json.count('Ana-CELL-UNIQUE') == 3
+    assert stub['sample'] == [
+        {'Empleado': 'Ana-CELL-UNIQUE', 'id': i} for i in range(3)
+    ]
     assert stub['rows'] == 80
     assert 'Empleado' in stub['columns']
     assert stub['previous_result'] is True
     assert stub['on_screen'] is True
     assert stub['data_rendered'] is True
-    assert 'already shown' in stub['note']
+    assert 'already sees' in stub['note']
     assert payload.local_owns_tabular_paint(False, inner) is True
     # Chat path: same payload still has the HTML (stub is only for the LLM).
     assert 'Ana-CELL-UNIQUE' in inner['formatted_text']
 
 
-def test_local_stub_counts_every_table_without_cells():
+def test_local_stub_counts_every_table_and_samples_the_first():
     inner = {
         'summary': 'Two groups',
         'tables': [
@@ -267,13 +271,29 @@ def test_local_stub_counts_every_table_without_cells():
         ],
         '__return_direct__': True,
     }
-    stub_json = payload.tool_result_json_for_llm(inner, False)
-    assert 'Ana-CELL-UNIQUE' not in stub_json
-    stub = json.loads(stub_json)
+    stub = json.loads(payload.tool_result_json_for_llm(inner, False))
     assert stub['tables'] == [
         {'title': 'Above', 'rows': 1}, {'title': 'Rest', 'rows': 2},
     ]
     assert stub['rows'] == 3
+    assert stub['sample'] == [{'Cliente': 'Ana-CELL-UNIQUE', 'id': 1}]
+
+
+def test_sample_cells_are_cut_short():
+    inner = {'data': [{'Nota': 'x' * 500, 'Tags': list(range(9))}] * 5}
+    stub = payload.local_tabular_stub_payload(inner)
+    assert len(stub['sample']) == 3
+    cell = stub['sample'][0]
+    assert len(cell['Nota']) == 81
+    assert cell['Tags'] == [0, 1]
+
+
+def test_the_stub_tells_the_model_which_models_a_rule_may_cut():
+    inner = {'data': [{'id': 1, 'name': 'A'}], '__partial__': ['account.move']}
+    assert payload.local_tabular_stub_payload(inner)['__partial__'] == ['account.move']
+    assert '__partial__' not in payload.local_tabular_stub_payload(
+        {'data': [{'id': 1, 'name': 'A'}]}
+    )
 
 
 def test_tool_result_json_for_llm_free_keeps_cells():
@@ -391,7 +411,8 @@ def test_local_tabular_paint_html_stays_off_the_llm():
     assert render.maybe_attach_formatted_text(inner, summary='Staff', force=True)
     assert 'Ana-CELL-UNIQUE' in inner['formatted_text']
     stub_json = payload.tool_result_json_for_llm(inner, False)
-    assert 'Ana-CELL-UNIQUE' not in stub_json
+    assert '<t' not in stub_json
+    assert stub_json.count('Ana-CELL-UNIQUE') == 3
 
 
 def test_compose_model_overflow_hint_honest():

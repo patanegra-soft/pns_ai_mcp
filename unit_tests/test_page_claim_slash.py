@@ -23,10 +23,23 @@ def _claim_body():
 
 def test_claim_scores_the_arguments_not_the_command():
     body = _claim_body()
-    assert 'self._parse_slash_command(message)' in body
-    assert 'command[1] if command else' in body
+    assert 'self._parse_slash_command(said)' in body
+    assert 'command[1] if command else said' in body
     call = body.split('match_domains(', 1)[1][:80]
     assert call.lstrip().startswith('sentence,')
+
+
+def test_claim_scores_what_the_person_wrote_not_the_host_notes():
+    """RJX5: «¿me redactas un prompt…?» became a page.
+
+    The host had appended its note on earlier attachments, which says
+    ``read_document(..., page=1) for a page``. Discovery read the sentence and
+    found no page; the early claim read the note and found «a page».
+    """
+    body = _claim_body()
+    said = body.split('said = ', 1)[1].split('\n', 1)[0]
+    assert said.startswith("(self.env.context or {}).get('user_message')")
+    assert said.rstrip().endswith('or message or \'\'')
 
 
 def test_slash_split_leaves_only_the_arguments():

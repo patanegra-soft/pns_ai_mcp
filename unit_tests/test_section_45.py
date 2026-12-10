@@ -40,9 +40,44 @@ def test_reusable_data_is_delimited_user_data():
     )[0]
     assert '"role": "system"' not in hint
     assert '"role": "user"' in hint
-    assert '[REUSABLE DATA]' in hint
-    assert '[REUSABLE QUERY]' in hint
+    assert '[Previous result]' in hint
+    assert '[Previous query]' in hint
     assert 'self._turn_untrusted = True' in hint
+
+
+def test_previous_result_names_the_models_it_read():
+    hint = _MESSAGES.split('def _tool_loop_reuse_hint', 1)[1].split(
+        'def _tool_loop_recall_images', 1,
+    )[0]
+    assert 'read from: %s' in hint
+    assert 'models_named(prior_query_code)' in hint
+    spec = importlib.util.spec_from_file_location(
+        'code_models_s45', _COMMON / 'utils' / 'code_models.py',
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    code = (
+        "T = env['sale.order']\nP = env [ \"res.partner\" ]\n"
+        "x = env['sale.order'].search([])\nM = env[name]\nmyenv['x.y']"
+    )
+    assert mod.models_named(code) == ['sale.order', 'res.partner']
+    assert mod.models_named(None) == []
+
+
+def test_one_reader_of_env_models():
+    for rel in (('utils', 'engine_turn_messages.py'), ('utils', 'engine_tool_run.py'),
+                ('controllers', 'relaxaicode_models.py')):
+        src = _COMMON.joinpath(*rel).read_text(encoding='utf-8')
+        assert '_ENV_MODEL_RE' not in src
+        assert 'models_named' in src
+
+
+def test_reuse_notes_state_facts_not_orders():
+    hint = _MESSAGES.split('def _tool_loop_reuse_hint', 1)[1].split(
+        'def _tool_loop_recall_images', 1,
+    )[0]
+    for shout in ('SCOPE GUARD', 'NEVER', 'IGNORE', 'DO NOT', 'USE IT ONLY'):
+        assert shout not in hint
 
 
 def test_confirming_open_fetch_does_not_grow_the_list():

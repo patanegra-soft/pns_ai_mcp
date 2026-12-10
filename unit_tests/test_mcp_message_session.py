@@ -18,14 +18,14 @@ def _message_endpoint():
 
 def test_a_message_never_falls_back_to_the_superuser():
     body = _message_endpoint()
-    assert 'SUPERUSER_ID)[' in body
+    assert '_user_for_credential(request.env(user=SUPERUSER_ID)' in body
     assert 'mcp_user_id or SUPERUSER_ID' not in body
     assert 'request.mcp_user_id = user.id' in body
 
 
 def test_a_revoked_key_or_inactive_user_closes_the_session():
     body = _message_endpoint()
-    check = body.index('hash_api_key(api_key)')
+    check = body.index('_user_for_credential(')
     assert 'not user.active' in body[check:]
     assert 'user.id != session.mcp_user_id' in body[check:]
     assert '_mcp_conversational_denied(user)' in body[check:]
