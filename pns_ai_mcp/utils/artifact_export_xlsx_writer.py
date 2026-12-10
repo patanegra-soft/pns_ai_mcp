@@ -114,6 +114,12 @@ def _xlsx_sheet_title(title):
     return name[:31]
 
 
+def title_beyond_sheet(title):
+    """The whole title when the sheet name would cut it, else ''."""
+    text = ' '.join(str(title or '').split())
+    return text if text and _xlsx_sheet_title(text) != text else ''
+
+
 def _unique_sheet_title(title, used):
     base = _xlsx_sheet_title(title)
     name = base

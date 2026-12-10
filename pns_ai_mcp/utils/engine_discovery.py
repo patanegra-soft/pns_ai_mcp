@@ -328,6 +328,7 @@ class DiscoveryMixin:
                 completion_tokens=usage.get('output_tokens'),
                 prompt_data={
                     'codes': [],
+                    'prior': prior,
                     'matched': word_codes,
                     'inject': False,
                     'route': route,
@@ -354,6 +355,10 @@ class DiscoveryMixin:
             self._injected_domain_codes = []
             self._injected_domain_ages = {}
             return ''
+        if getattr(self, '_expert_codes', None):
+            return self._expert_runtime_hint(
+                str(user_message), user_locale=user_locale,
+            )
         if not self._domain_index_inject_enabled():
             self._injected_domain_codes = []
             self._injected_domain_ages = {}
@@ -388,6 +393,7 @@ class DiscoveryMixin:
             msg, service_entries, max_packs=DEFAULT_MAX_SERVICES,
         )
         word_codes = list(result.get('codes') or [])
+        prior_in = list(getattr(self, '_prior_domain_codes', None) or [])
         topic = {
             'called': False,
             'accepted': False,
@@ -510,6 +516,7 @@ class DiscoveryMixin:
             prompt_data={
                 'codes': codes,
                 'ages': ages,
+                'prior': prior_in,
                 'matched': list(merged.get('matched') or []),
                 'carried': carried,
                 'service_codes': service_codes,
@@ -543,6 +550,86 @@ class DiscoveryMixin:
         if service_hint:
             parts.append(service_hint)
         return ''.join(parts)
+
+    def _codes_in_base_prompt(self):
+        """Codes the agent's cached prompt already carries (not sent twice)."""
+        if not self._agent_code or 'ai.agent' not in self.env:
+            return set()
+        agent = self.env['ai.agent'].sudo().search(
+            [('code', '=', self._agent_code)], limit=1,
+        )
+        if not agent:
+            return set()
+        linked = {
+            c.base_code or c.code for c in agent.context_ids.filtered('active')
+        }
+        return linked - set(agent._indexed_domain_codes_for_cache() or ())
+
+    def _expert_runtime_hint(self, message, user_locale=None):
+        """Chips on: the experts' contexts and nothing else.
+
+        No words, no Choice, no topic call. The packs of the previous turn
+        are dropped and none of these is remembered, so taking the chip off
+        leaves nothing behind. The base prompt is untouched.
+        """
+        import time
+        from .domain_index import (
+            discovery_step_summary,
+            format_inject_header,
+            hold_domain_codes,
+        )
+        from .expert_mode import EXPERT_MODE_NOTE
+        t0 = time.perf_counter()
+        experts = list(self._expert_codes)
+        codes = []
+        labels = []
+        if 'ai.context' in self.env:
+            Context = self.env['ai.context']
+            in_base = self._codes_in_base_prompt()
+            codes = [
+                c for c in Context.expert_context_codes(experts)
+                if c not in in_base
+            ]
+            catalog = {e['code']: e['label'] for e in Context.expert_catalog()}
+            labels = [catalog[k] for k in experts if k in catalog]
+        codes = hold_domain_codes(
+            codes, getattr(self, '_held_domain_codes', None),
+        )
+        body = (
+            self._domain_index_inject_bodies(codes, user_locale=user_locale)
+            if codes else ''
+        )
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        prior_in = list(getattr(self, '_prior_domain_codes', None) or [])
+        self._prior_domain_codes = []
+        self._prior_domain_ages = {}
+        self._injected_domain_codes = []
+        self._injected_domain_ages = {}
+        domain_part = 'Domains: %s' % (', '.join(codes) if codes else '(none)')
+        summary = discovery_step_summary(
+            'expert', domain_part, elapsed_ms, choice=', '.join(experts),
+        )
+        self._mcp_log(
+            operation_type='read',
+            tool_name='domain_index',
+            request_type='system',
+            user_prompt=(message or '')[:480],
+            prompt_data={
+                'codes': codes,
+                'prior': prior_in,
+                'experts': experts,
+                'inject': True,
+                'mode': 'inject_miss' if codes and not body else 'expert',
+                'body_chars': len(body or ''),
+                'route': 'expert',
+                'elapsed_ms': round(elapsed_ms, 3),
+            },
+            result_summary=summary[:480],
+        )
+        if not body:
+            return ''
+        note = EXPERT_MODE_NOTE % ', '.join(labels) if labels else ''
+        return note + format_inject_header(codes, elapsed_ms) + body
 
     def _skill_context_code_candidates(self, skill):
         """Codes declared on the skill (code + base_code). No catalog list."""

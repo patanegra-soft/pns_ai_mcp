@@ -48,6 +48,7 @@ from .artifact_export_excel_formulas import (
 
 from .artifact_export_xlsx_writer import (
     _as_xlsx_ooxml_book,
+    title_beyond_sheet,
     _unique_sheet_title,
     _xlsx_cell_number_format,
     xlsx_number_style,
@@ -435,7 +436,7 @@ def sheets_from_aoa_sections(sections):
                 'title': _unique_sheet_title(spec.get('title'), used),
                 'rows': rows,
                 'labels': labels,
-                'caption': (spec.get('caption') or '').strip(),
+                'caption': _sheet_caption(spec),
             }
             formulas = excel_formulas_from_section(spec)
             if formulas:
@@ -445,7 +446,7 @@ def sheets_from_aoa_sections(sections):
         aoa = spec.get('aoa')
         parsed = _sheet_from_aoa(aoa, spec.get('title'), used)
         if parsed:
-            parsed['caption'] = (spec.get('caption') or '').strip()
+            parsed['caption'] = _sheet_caption(spec)
             formulas = excel_formulas_from_section(spec)
             if formulas:
                 parsed['formulas'] = formulas
@@ -465,6 +466,14 @@ def icon_xlsx_payload(sections, filename=None, env=None):
         'mimetype': _XLSX_MIME,
         'datas': base64.b64encode(raw).decode('ascii'),
     }
+
+
+def _sheet_caption(spec):
+    """The caption asked for, else the title the sheet name cannot hold."""
+    return (
+        (spec.get('caption') or '').strip()
+        or title_beyond_sheet(spec.get('title'))
+    )
 
 
 def _sheet_from_aoa(aoa, title, used):
@@ -554,7 +563,7 @@ def _normalize_xlsx_sheets(sheets):
             'title': _unique_sheet_title(spec.get('title'), used),
             'rows': typed,
             'labels': labels,
-            'caption': (spec.get('caption') or '').strip(),
+            'caption': _sheet_caption(spec),
             'widths': widths,
             'keys': keys,
             'cfg': columns_config(typed or [{k: '' for k in keys}], labels),

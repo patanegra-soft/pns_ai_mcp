@@ -49,14 +49,10 @@ def _infer_id_model_map(namespace):
     return id_model
 
 
-_ENV_MODEL_RE = re.compile(r"""env\s*\[\s*['"]([a-zA-Z_][a-zA-Z0-9_.]*)['"]\s*\]""")
-
-
 def _models_from_code(code):
     """Every ``env['x']`` model referenced in the code."""
-    if not code or not isinstance(code, str):
-        return set()
-    return set(_ENV_MODEL_RE.findall(code))
+    from odoo.addons.pns_ai_mcp.utils.code_models import models_named
+    return set(models_named(code))
 
 
 def _related_models_from_code(code, env, base_models):

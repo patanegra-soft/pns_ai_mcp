@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo noupdate="1">
+<odoo noupdate="0">
     <!-- Purges expired entries from the short-lived api_call cache (Safe Plan).
          Stack owl2 (Odoo 15-19): no numbercall/doall (removed in 17+). -->
     <record id="ir_cron_ai_api_result_cache_gc" model="ir.cron">

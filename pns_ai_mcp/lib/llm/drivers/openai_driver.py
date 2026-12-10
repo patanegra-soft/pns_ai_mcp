@@ -10,7 +10,7 @@ import logging
 import struct
 import requests
 import uuid
-from .base import LLMDriver
+from .base import CACHE_MARK, LLMDriver, split_system
 from ..utils.timeouts import LLM_HTTP_DEFAULT, LLM_HTTP_RETRY  # noqa: F401 (LLM_HTTP_RETRY available for callers)
 
 _logger = logging.getLogger(__name__)
@@ -300,7 +300,11 @@ class OpenAIDriver(LLMDriver):
     The driver normalizes all shapes before raising ``RuntimeError``, so
     the orchestrator always gets a clean error message.
     """
-    
+
+    # Send ``cache_control`` marks (Anthropic-style). Off here: OpenAI
+    # caches by prefix on its own and a strict server may reject the key.
+    cache_marks = False
+
     def __init__(self):
         super().__init__()
         self.endpoint = ""
@@ -375,12 +379,44 @@ class OpenAIDriver(LLMDriver):
             return list(messages or [])
         return [{'role': 'system', 'content': '\n\n'.join(system_parts)}] + rest
 
-    def _with_images(self, messages, images):
+    @staticmethod
+    def _marked(messages):
+        """Same messages with cache marks: the stable system part and the
+        last user or tool turn. The gateway passes them on to a model that
+        caches and drops them for one that does not."""
+        stable, rest, others = split_system(messages)
+        out = []
+        if stable.strip():
+            parts = [{'type': 'text', 'text': stable,
+                      'cache_control': dict(CACHE_MARK)}]
+            if rest:
+                parts.append({'type': 'text', 'text': rest})
+            out.append({'role': 'system', 'content': parts})
+        elif rest:
+            out.append({'role': 'system', 'content': rest})
+        out.extend(others)
+        if others:
+            last = dict(out[-1])
+            content = last.get('content')
+            if last.get('role') in ('user', 'tool'):
+                if isinstance(content, str) and content.strip():
+                    last['content'] = [{'type': 'text', 'text': content,
+                                        'cache_control': dict(CACHE_MARK)}]
+                    out[-1] = last
+                elif isinstance(content, list) and content:
+                    tail = dict(content[-1])
+                    if tail.get('type') == 'text':
+                        tail['cache_control'] = dict(CACHE_MARK)
+                        last['content'] = list(content[:-1]) + [tail]
+                        out[-1] = last
+        return out
+
+    def _with_images(self, messages, images, marks=False):
         """Attach images to the last user message as image_url parts."""
         shots = [img for img in (images or []) if img]
         msgs = [dict(m) for m in (messages or [])]
         if not shots:
-            return self._coalesce_system(msgs)
+            return self._marked(msgs) if marks else self._coalesce_system(msgs)
         parts = []
         idx = None
         for i in range(len(msgs) - 1, -1, -1):
@@ -402,7 +438,7 @@ class OpenAIDriver(LLMDriver):
             )
             parts.append({'type': 'image_url', 'image_url': {'url': url}})
         msgs[idx] = dict(msgs[idx], content=parts)
-        return self._coalesce_system(msgs)
+        return self._marked(msgs) if marks else self._coalesce_system(msgs)
 
     def _stt_model(self):
         """The model on this provider. Nothing else is substituted."""
@@ -596,9 +632,10 @@ class OpenAIDriver(LLMDriver):
         # Ensure we don't have None values in headers
         headers = {k: v for k, v in headers.items() if v is not None}
         
+        marks = self.cache_marks
         payload = {
             "model": self.model_name,
-            "messages": self._with_images(messages, images),
+            "messages": self._with_images(messages, images, marks=marks),
             "temperature": temperature if temperature is not None else self.temperature,
         }
         self._apply_max_tokens(payload, max_tokens)
@@ -619,7 +656,16 @@ class OpenAIDriver(LLMDriver):
         response = requests.post(
             self.endpoint, headers=headers, json=payload, timeout=timeout,
         )
-        
+        if response.status_code == 400 and marks:
+            _logger.info(
+                "OpenAIDriver: %s refused cache marks; retrying without",
+                self.endpoint,
+            )
+            payload["messages"] = self._with_images(messages, images)
+            response = requests.post(
+                self.endpoint, headers=headers, json=payload, timeout=timeout,
+            )
+
         if response.status_code != 200:
             err_body = None
             try:
@@ -715,9 +761,12 @@ class OpenAIDriver(LLMDriver):
         }
         headers.update(self.extra_headers or {})
         headers = {k: v for k, v in headers.items() if v is not None}
+        marks = self.cache_marks
         payload = {
             'model': self.model_name,
-            'messages': self._with_images(messages, kwargs.get('images')),
+            'messages': self._with_images(
+                messages, kwargs.get('images'), marks=marks,
+            ),
             'temperature': temp if temp is not None else self.temperature,
             'stream': True,
             'stream_options': {'include_usage': True},
@@ -746,6 +795,16 @@ class OpenAIDriver(LLMDriver):
                 and payload.pop('stream_options', None) is not None
                 and 'stream_options' in err_text
             ):
+                continue
+            if response.status_code == 400 and marks:
+                marks = False
+                _logger.info(
+                    'OpenAIDriver: %s refused cache marks; retrying without',
+                    self.endpoint,
+                )
+                payload['messages'] = self._with_images(
+                    messages, kwargs.get('images'),
+                )
                 continue
             self._raise_http(response)
         text = ''

@@ -88,6 +88,21 @@ class ResConfigSettings(models.TransientModel):
         ),
     )
 
+    mcp_oauth_lifetime = fields.Integer(
+        string='Odoo sign-in lasts',
+        config_parameter='pns_ai_mcp.oauth_lifetime',
+        help=(
+            'How long an AI client connected with the Odoo login keeps '
+            'working. Empty or 0: until someone revokes it in Connected apps.'
+        ),
+    )
+    mcp_oauth_lifetime_unit = fields.Selection(
+        [('days', 'Days'), ('weeks', 'Weeks'), ('months', 'Months'), ('years', 'Years')],
+        string='Sign-in unit',
+        default='days',
+        config_parameter='pns_ai_mcp.oauth_lifetime_unit',
+    )
+
     domain_index_inject = fields.Boolean(
         string='Turn-scoped domain packs',
         default=True,

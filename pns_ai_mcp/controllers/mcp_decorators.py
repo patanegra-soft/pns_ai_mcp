@@ -215,6 +215,7 @@ def mcp_tool(
     input_schema: Optional[Dict[str, Any]] = None,
     expose_mcp: bool = True,
     groups: Optional[tuple] = None,
+    annotations: Optional[Dict[str, Any]] = None,
 ):
     """
     Decorator that registers a function as an MCP tool.
@@ -231,6 +232,9 @@ def mcp_tool(
         groups: group xmlids. If there are any, the model only sees the tool
             when the user has at least one (``tool_visible_to``). The
             tool still checks its permissions when it runs.
+        annotations: MCP tool annotations (readOnlyHint, destructiveHint…).
+            Clients such as Claude ask the person before every call of a
+            tool that does not say it is read-only.
     
     Example:
         @mcp_tool(
@@ -315,6 +319,7 @@ def mcp_tool(
             'is_write': is_write,
             'expose_mcp': bool(expose_mcp),
             'groups': tuple(groups or ()),
+            'annotations': dict(annotations or {}),
             'function': wrapper, # [FIX] Register wrapper, NOT func
             'validate_schema': validate_schema
         }
@@ -338,6 +343,7 @@ def get_registered_tools() -> Dict[str, Dict[str, Any]]:
             'is_write': tool_data['is_write'],
             'expose_mcp': tool_data.get('expose_mcp', True),
             'groups': tool_data.get('groups', ()),
+            'annotations': tool_data.get('annotations') or {},
         }
     return result
 
