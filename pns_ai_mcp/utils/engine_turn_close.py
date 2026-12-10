@@ -10,10 +10,13 @@ from .llm_usage import add_usage, advertise_cost, usage_since
 from .agent_stream_text import (
     NO_TOOL_FINAL_NUDGE,
     PROGRESS_FILLER_NUDGE,
+    STUB_REPLY_NUDGE,
+    is_finished_reply as _is_finished_reply,
     pretool_progress_status as _pretool_progress_status,
     recover_displaced_turn_body,
     should_block_no_tool_as_final as _should_block_no_tool_as_final,
     should_block_progress_as_final as _should_block_progress_as_final,
+    strip_think_blocks,
     user_visible_round_text as _user_visible_round_text,
 )
 
@@ -124,6 +127,11 @@ class TurnCloseMixin:
         """The model answered without tools; True = ask it again."""
         if not content_buffer.strip():
             self._tool_loop_raise_empty(config, model_name, sync_error)
+        _stub = yield from self._tool_loop_stub_as_reply(
+            turn, content_buffer, messages, round_n, MAX_ROUNDS, session_id,
+        )
+        if _stub:
+            return _stub == 'again'
         # After a retryable tool failure, progress chatter without tools
         # is NOT a final answer (R5YZ: announced a map regen, never called).
         if (yield from self._tool_loop_blocked_progress(
@@ -133,15 +141,22 @@ class TurnCloseMixin:
         # Round 1 with tools in the payload and zero tool_calls is not
         # a user answer (NTU0/THKM: announced a Safe Plan, never called).
         if (yield from self._tool_loop_blocked_no_tool(
-                content_buffer, messages, tools, history, _orig, message,
+                turn, content_buffer, messages, tools, history, _orig, message,
                 round_n, MAX_ROUNDS, session_id,
         )):
             return True
-        # Final answer: if we deferred tokens (round with tools in the payload),
-        # flush the buffer to the chat now.
-        _visible = _user_visible_round_text(content_buffer, has_tool_calls=False)
-        if _defer_user_tokens and _visible:
-            yield {"event": "token", "content": _visible}
+        _first = self._tool_loop_take_bounced_reply(turn, messages, round_n)
+        if _first:
+            content_buffer = _first
+            yield {"event": "replace", "content": _first}
+        else:
+            # Final answer: if we deferred tokens (round with tools in the
+            # payload), flush the buffer to the chat now.
+            _visible = _user_visible_round_text(
+                content_buffer, has_tool_calls=False,
+            )
+            if _defer_user_tokens and _visible:
+                yield {"event": "token", "content": _visible}
         messages.append({"role": "assistant", "content": content_buffer})
         # Structural lock: force table / linkify if the LLM narrated.
         _final = content_buffer or ''
@@ -169,6 +184,38 @@ class TurnCloseMixin:
         )
         turn.finished_with_answer = True
         return False
+
+    def _tool_loop_stub_as_reply(
+            self, turn, content_buffer, messages, round_n, MAX_ROUNDS, session_id,
+    ):
+        """The model wrote the engine's own history note instead of answering.
+
+        Asked once more (the note stays out of the conversation). A second
+        note ends the turn with a notice: the note never reaches the bubble.
+        Returns 'again', 'stop' or '' (not a note).
+        """
+        from .history_compact import is_already_stub
+
+        if not is_already_stub(strip_think_blocks(content_buffer)):
+            return ''
+        if not turn.stub_reply_bounced and round_n < MAX_ROUNDS:
+            turn.stub_reply_bounced = True
+            messages.append({"role": "user", "content": STUB_REPLY_NUDGE})
+            _logger.info(
+                'agent_engine: blocked history note as reply '
+                '(session=%s round=%s)', session_id, round_n,
+            )
+            return 'again'
+        _logger.warning(
+            'agent_engine: model kept answering with the history note '
+            '(session=%s round=%s)', session_id, round_n,
+        )
+        turn.finished_with_answer = True
+        yield {
+            "event": "replace",
+            "content": _('The model did not answer this message. Please try again.'),
+        }
+        return 'stop'
 
     def _tool_loop_raise_empty(self, config, model_name, sync_error):
         from ..models.ai_execution_engine import ProviderConnectionError
@@ -230,32 +277,58 @@ class TurnCloseMixin:
             return True
         return False
 
+    def _tool_loop_take_bounced_reply(self, turn, messages, round_n):
+        """The reply bounced last round, when this round called no tool either.
+
+        It was sent back only because the sentence looked like work. A
+        second round without a tool proves it was the answer: the bounce
+        and the nudge leave the conversation, so the next turn reads what
+        the person read.
+        """
+        bounced = turn.no_tool_bounce
+        turn.no_tool_bounce = None
+        if not bounced:
+            return ''
+        at_round, at, text = bounced
+        if round_n != at_round + 1 or len(messages) < at + 2:
+            return ''
+        del messages[at:at + 2]
+        _logger.info(
+            'agent_engine: second round without a tool, first reply kept '
+            '(round=%s)', round_n,
+        )
+        return text
+
     def _tool_loop_blocked_no_tool(
-            self, content_buffer, messages, tools, history, _orig, message,
+            self, turn, content_buffer, messages, tools, history, _orig, message,
             round_n, MAX_ROUNDS, session_id,
     ):
+        prior_assistant = [
+            (m.get('content') or '')
+            for m in (history or [])
+            if isinstance(m, dict)
+            and m.get('role') == 'assistant'
+            and (m.get('content') or '').strip()
+        ]
+        tool_names = [
+            ((tc.get('function') or {}).get('name') or '')
+            for tc in (tools or [])
+        ]
         if _should_block_no_tool_as_final(
             has_tool_calls=False,
             is_first_round=(round_n == 1),
             rounds_left=(round_n < MAX_ROUNDS),
             has_tools=bool(tools),
             content=content_buffer,
-            tool_names=[
-                ((tc.get('function') or {}).get('name') or '')
-                for tc in (tools or [])
-            ],
+            tool_names=tool_names,
             user_message=_orig or message,
-            prior_assistant=[
-                (m.get('content') or '')
-                for m in (history or [])
-                if isinstance(m, dict)
-                and m.get('role') == 'assistant'
-                and (m.get('content') or '').strip()
-            ],
+            prior_assistant=prior_assistant,
             inline_file_text=bool(
                 (self.env.context or {}).get('inline_file_text')
             ),
         ):
+            if _is_finished_reply(content_buffer, tool_names, prior_assistant):
+                turn.no_tool_bounce = (round_n, len(messages), content_buffer)
             messages.append({
                 "role": "assistant",
                 "content": content_buffer,
@@ -321,6 +394,7 @@ class TurnCloseMixin:
             request_type='LLM',
             agent_llm=model_name,
             result_summary='Turn completed · %s LLM round(s)' % round_n,
+            prompt_data=self._turn_contexts_log(),
             usage=usage_out or None,
             prompt_tokens=(usage_out or {}).get('prompt_tokens'),
             completion_tokens=(usage_out or {}).get('completion_tokens'),

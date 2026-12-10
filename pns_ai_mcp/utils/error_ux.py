@@ -47,6 +47,7 @@ def strip_tool_error_wrappers(raw):
     if not text:
         return ''
     text = _DETAILS_JSON_RE.sub('', text).strip()
+    text = text.split('\n[HINT]', 1)[0].strip()
     text = _ERROR_CODE_RE.sub('', text).strip()
     text = _EXEC_PREFIX_RE.sub('', text).strip()
     return text
@@ -91,6 +92,16 @@ def format_join_sequence_hint(error_msg):
         '[HINT] str.join needs strings. Rows in previous_result or raw_data '
         'are dicts. Do not join those rows. Return {\'data\': rows}.'
     ) % text
+
+
+ACCESS_DENIED_RETRY_HINT = (
+    "\n[HINT] This user may not read that model. That is Odoo's access, "
+    "not a bug in the code. Run the query once more without that model, "
+    "and do not reach it through another model or field. In the answer, "
+    "say in one sentence which part is missing because this user has no "
+    "access to it. If the question means nothing without that model, do "
+    "not call the tool again: say so in one sentence."
+)
 
 
 def is_permission_denied_message(raw):

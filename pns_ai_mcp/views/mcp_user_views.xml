@@ -81,6 +81,7 @@
                         <group>
                             <field name="mcp_api_key_state" readonly="1"/>
                             <field name="mcp_api_key_generated_date" readonly="1"/>
+                            <field name="mcp_url" widget="CopyClipboardChar"/>
                         </group>
                     </group>
                     <group string="Temporary key PIN">

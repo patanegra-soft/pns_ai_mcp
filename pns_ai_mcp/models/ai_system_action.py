@@ -11,7 +11,9 @@ import logging
 
 from odoo import _, api, models
 from odoo.exceptions import AccessError, UserError
-from odoo.addons.pns_base.utils.compat import user_add_group, user_remove_group
+from odoo.addons.pns_base.utils.compat import (
+    USER_GROUPS_FIELD, user_add_group, user_remove_group,
+)
 
 from ..utils.view_policy_arch import (
     MODIFIERS,
@@ -36,6 +38,7 @@ _MODULE_OPS = {
     'uninstall': 'button_immediate_uninstall',
 }
 _XMLID_MODULE = 'pns_ai_mcp'
+_STILL_READABLE_SHOWN = 8
 
 
 def _as_bool(value, default=True):
@@ -755,6 +758,42 @@ class AiSystemAction(models.AbstractModel):
             },
         }
 
+    def _still_readable_note(self, user, grp):
+        """What the user keeps reading, after losing *grp*, through other groups.
+
+        Removing a group hides its menus; a model it reads may still be
+        granted by another group the user keeps.
+        """
+        Access = self.env['ir.model.access'].sudo()
+        models = Access.search([
+            ('group_id', '=', grp.id), ('perm_read', '=', True),
+        ]).mapped('model_id')
+        if not models:
+            return ''
+        kept = user[USER_GROUPS_FIELD] - grp
+        others = Access.search([
+            ('model_id', 'in', models.ids), ('perm_read', '=', True),
+            '|', ('group_id', '=', False), ('group_id', 'in', kept.ids),
+        ])
+        by_group = {}
+        for acc in others:
+            label = acc.group_id.display_name if acc.group_id else _('every user')
+            by_group.setdefault(label, set()).add(acc.model_id.name)
+        if not by_group:
+            return ''
+        parts = []
+        for label in sorted(by_group):
+            names = sorted(by_group[label])
+            shown = ', '.join(names[:_STILL_READABLE_SHOWN])
+            if len(names) > _STILL_READABLE_SHOWN:
+                shown = _('%s and %d more') % (
+                    shown, len(names) - _STILL_READABLE_SHOWN,
+                )
+            parts.append('%s: %s' % (label, shown))
+        return ' ' + _(
+            'The user can still read, through other groups: %s.'
+        ) % '; '.join(parts)
+
     @api.model
     def _preview_user_remove_group(self, user_id=None, group=None, **_kw):
         user = self._resolve_user(user_id)
@@ -762,6 +801,7 @@ class AiSystemAction(models.AbstractModel):
         return (
             _('Remove group %s from user %s')
             % (grp.display_name, user.display_name)
+            + self._still_readable_note(user, grp)
             + self._acl_role_note()
         )
 

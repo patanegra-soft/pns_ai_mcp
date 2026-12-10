@@ -82,6 +82,13 @@
                                  help="Extra web origins allowed to call /mcp from a browser, one per line or comma separated. The address of this instance is always allowed. Desktop MCP clients send no Origin and are unaffected.">
                             <field name="mcp_allowed_origins"/>
                         </setting>
+                        <setting string="Odoo sign-in lasts"
+                                 help="How long an AI client connected with the Odoo login keeps working. Empty or 0: until someone revokes it in Connected apps.">
+                            <div class="d-flex gap-2">
+                                <field name="mcp_oauth_lifetime" class="oe_inline"/>
+                                <field name="mcp_oauth_lifetime_unit" class="oe_inline"/>
+                            </div>
+                        </setting>
                     </block>
                     <block title="Domain knowledge" name="mcp_domain_index">
                         <div class="text-muted mb-2">

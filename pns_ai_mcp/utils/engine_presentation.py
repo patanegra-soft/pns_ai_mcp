@@ -183,6 +183,7 @@ class PresentationMixin:
             provider_id=spender.id if spender is not None else None,
             agent_llm=model_name or None,
             result_summary='Turn completed · %s · side calls only' % label,
+            prompt_data=self._turn_contexts_log(),
             usage=usage,
             prompt_tokens=usage.get('prompt_tokens'),
             completion_tokens=usage.get('completion_tokens'),
@@ -196,9 +197,13 @@ class PresentationMixin:
         the turn as a page. The engine does not name those helpers.
         A slash command's own name is not a word of the sentence: only what
         follows it is scored.
+        Only what the person wrote is scored, the same sentence discovery
+        reads. ``message`` may carry the host's notes (earlier attachments,
+        marked rows), whose own words must not ask for a page.
         """
-        command = self._parse_slash_command(message)
-        sentence = command[1] if command else (message or '')
+        said = (self.env.context or {}).get('user_message') or message or ''
+        command = self._parse_slash_command(said)
+        sentence = command[1] if command else said
         try:
             from .domain_index import (
                 TARGET_KIND_DOMAIN, filter_entries_by_kind, match_domains,

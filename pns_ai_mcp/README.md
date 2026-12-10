@@ -55,6 +55,7 @@ client already runs. Here the agents live in plain Odoo modules.
 
 **An MCP server in the client's Odoo**
 - Cursor and other MCP clients connect to `/mcp` with a personal key.
+- Claude and other clients that sign in with OAuth use the Odoo login instead: the person logs in and presses Allow.
 - No admin password goes anywhere. Each key reads with its user's rights.
 - The client's own model does the thinking; Odoo answers its tool calls. No provider needed for that.
 
@@ -63,9 +64,9 @@ client already runs. Here the agents live in plain Odoo modules.
 - A plain Odoo module: no external server to run.
 - Same module at every client on a supported series.
 
-### Open-world AI for Odoo
+### A lightweight MCP in code mode
 
-An open-world AI sees the whole map of the system, including what nobody foresaw, and explores it by reading; to change anything, it proposes and a person approves. The opposite is a closed circuit: one tool per task, one fixed track for each question someone foresaw. In Odoo it takes three tools, a lightweight MCP server:
+Three tools, not one per task. The AI writes a short script and Odoo runs it (what is usually called *code mode*), so it can ask about anything in Odoo, including what nobody foresaw. To change anything, it proposes and a person approves. The three:
 
 - `relaxaicode` reads Odoo. The AI writes a short Python script; it runs in a read-only transaction, with the rights of the person who asked.
 - `safe_plan_request` proposes a change, as a plan.
@@ -205,7 +206,7 @@ For example: a large model for the conversation, a small one with only Parser, a
 
 ### Questions
 
-**Is it an MCP server?** It includes one, in the same module. `POST /mcp` speaks Streamable HTTP. `/mcp/sse` with `/mcp/message` is for clients that only speak SSE. `/mcp/<agent>` ties the call to one agent. Three tools: `relaxaicode`, `safe_plan_request` and `safe_plan_status` (what each one does and why only three, above in *Open-world AI for Odoo*).
+**Is it an MCP server?** It includes one, in the same module. `POST /mcp` speaks Streamable HTTP. `/mcp/sse` with `/mcp/message` is for clients that only speak SSE. `/mcp/<agent>` ties the call to one agent. Three tools: `relaxaicode`, `safe_plan_request` and `safe_plan_status` (what each one does and why only three, above in *A lightweight MCP in code mode*).
 
 **Where do the client's data go?** To the providers you set up, and to the outside addresses and API servers you allow. When Cursor or another MCP client connects, its own model sees what the tools return.
 
@@ -221,7 +222,7 @@ For example: a large model for the conversation, a small one with only Parser, a
 4. **Add a provider.** *AI Engine → Connections → Providers*: protocol, endpoint, API key and model, with the **Conversation** role.
    Or start from a ready one: `static/examples/providers/` has OpenRouter, OVH, OpenAI, Anthropic and Lemonade, with no key. *Settings → AI Engine → Import configuration*, pick the file, then type your key in each provider.
 
-**Done.** Point Cursor (or any MCP client) at `https://<your-odoo>/mcp` with the key in the `X-MCP-API-Key` header. Example below, in *Connecting an MCP client*.
+**Done.** Point Cursor (or any MCP client) at `https://<your-odoo>/mcp` with the key in the `X-MCP-API-Key` header. Example below, in *Connecting an MCP client*. Claude and other OAuth clients take only the address: see *Signing in with the Odoo login*.
 
 ### For IT staff
 
@@ -246,6 +247,30 @@ things: the URL and the header.
 
 The key is the one from step 3 and reads with that user's rights. One key
 per person; do not commit the file with the key in it.
+
+#### Signing in with the Odoo login (OAuth)
+
+Clients that speak OAuth, such as Claude, take only the address: add
+`https://<your-odoo>/mcp` as a custom connector. The client opens an Odoo
+page; the person logs in as usual and presses **Allow**. The client never
+sees the password or the API key.
+
+- Only a user with an MCP API key (step 3) can allow it. Without one, the page
+  says to ask an AI administrator. Removing the key ends that user's
+  connections too.
+- It reads with that user's rights, like the key. Every change still waits for
+  a person to approve it.
+- *AI Engine → Security → Connected apps* lists each connection. Delete a row
+  to revoke it.
+- *Settings → AI Engine → Odoo sign-in lasts* sets how long a connection works.
+  Empty or 0: until someone revokes it.
+- Claude.ai connects from the internet: Odoo must answer on a public https
+  address.
+- Client registration is open, as the standard asks. Cap it per IP in the
+  reverse proxy, not in Odoo: with nginx, a `limit_req` on
+  `/mcp/oauth/register` (for example 10 a minute).
+- Underneath: OAuth 2.1 with discovery (RFC 9728, RFC 8414), open client
+  registration (RFC 7591) and PKCE S256.
 
 #### Repository layout
 
@@ -359,6 +384,7 @@ cliente ya tiene. Aquí los agentes viven en módulos normales de Odoo.
 
 **Un servidor MCP en el Odoo del cliente**
 - Cursor y otros clientes MCP se conectan a `/mcp` con una clave personal.
+- Claude y otros clientes que entran con OAuth usan el usuario de Odoo: la persona inicia sesión y pulsa Permitir.
 - Ninguna contraseña de administrador sale de Odoo. Cada clave lee con los permisos de su usuario.
 - Piensa el modelo del propio cliente MCP; Odoo responde a sus llamadas. Para eso no hace falta proveedor.
 
@@ -367,9 +393,9 @@ cliente ya tiene. Aquí los agentes viven en módulos normales de Odoo.
 - Un módulo de Odoo normal: sin servidor externo que mantener.
 - El mismo módulo en todos los clientes de una versión soportada.
 
-### IA de mundo abierto para Odoo
+### Un MCP ligero en code mode
 
-Una IA de mundo abierto ve el mapa entero del sistema, incluido lo que nadie previó, y lo recorre leyendo; para cambiar algo, propone y una persona aprueba. Lo contrario es el circuito cerrado: una herramienta por tarea, una pista fija para cada pregunta que alguien previó. En Odoo son tres herramientas, un servidor MCP ligero:
+Tres herramientas, no una por tarea. La IA escribe un script corto y Odoo lo ejecuta (lo que suele llamarse *code mode*), así que puede preguntar por cualquier cosa de Odoo, también por lo que nadie previó. Para cambiar algo, propone y una persona aprueba. Las tres:
 
 - `relaxaicode` lee Odoo. La IA escribe un script corto de Python; corre en una transacción de solo lectura, con los permisos de quien preguntó.
 - `safe_plan_request` propone un cambio, como un plan.
@@ -509,7 +535,7 @@ Por ejemplo: un modelo grande para la conversación, uno pequeño solo con Parse
 
 ### Preguntas
 
-**¿Es un servidor MCP?** Lo incluye, en el mismo módulo. `POST /mcp` habla Streamable HTTP. `/mcp/sse` con `/mcp/message` es para clientes que solo hablan SSE. `/mcp/<agente>` ata la llamada a un agente. Tres herramientas: `relaxaicode`, `safe_plan_request` y `safe_plan_status` (qué hace cada una y por qué solo tres, arriba en *IA de mundo abierto para Odoo*).
+**¿Es un servidor MCP?** Lo incluye, en el mismo módulo. `POST /mcp` habla Streamable HTTP. `/mcp/sse` con `/mcp/message` es para clientes que solo hablan SSE. `/mcp/<agente>` ata la llamada a un agente. Tres herramientas: `relaxaicode`, `safe_plan_request` y `safe_plan_status` (qué hace cada una y por qué solo tres, arriba en *Un MCP ligero en code mode*).
 
 **¿Adónde van los datos del cliente?** A los proveedores que configures, y a las direcciones de fuera y servidores de API que permitas. Cuando se conecta Cursor u otro cliente MCP, su propio modelo ve lo que devuelven las herramientas.
 
@@ -525,7 +551,7 @@ Por ejemplo: un modelo grande para la conversación, uno pequeño solo con Parse
 4. **Pon un proveedor.** *Motor de IA → Conexiones → Proveedores*: protocolo, dirección, clave API y modelo, con el rol **Conversación**.
    O parte de uno hecho: en `static/examples/providers/` están OpenRouter, OVH, OpenAI, Anthropic y Lemonade, sin clave. *Ajustes → Motor de IA → Importar configuración*, eliges el fichero y escribes tu clave en cada proveedor.
 
-**Listo.** Apunta Cursor (o cualquier cliente MCP) a `https://<tu-odoo>/mcp` con la clave en la cabecera `X-MCP-API-Key`. Ejemplo más abajo, en *Conectar un cliente MCP*.
+**Listo.** Apunta Cursor (o cualquier cliente MCP) a `https://<tu-odoo>/mcp` con la clave en la cabecera `X-MCP-API-Key`. Ejemplo más abajo, en *Conectar un cliente MCP*. Claude y otros clientes con OAuth solo piden la dirección: ver *Entrar con el usuario de Odoo*.
 
 ### Para el equipo de IT
 
@@ -550,6 +576,30 @@ dirección y la cabecera.
 
 La clave es la del paso 3 y lee con los permisos de ese usuario. Una clave
 por persona; no subas a git el fichero con la clave dentro.
+
+#### Entrar con el usuario de Odoo (OAuth)
+
+Los clientes que hablan OAuth, como Claude, solo piden la dirección: añade
+`https://<tu-odoo>/mcp` como conector personalizado. El cliente abre una
+página de Odoo; la persona inicia sesión como siempre y pulsa **Permitir**.
+El cliente nunca ve la contraseña ni la clave API.
+
+- Solo puede permitirlo un usuario con clave API de MCP (paso 3). Sin ella, la
+  página dice que lo pida a un administrador de IA. Quitar la clave corta
+  también las conexiones de ese usuario.
+- Lee con los permisos de ese usuario, como la clave. Todo cambio sigue
+  esperando a que una persona lo apruebe.
+- *Motor de IA → Seguridad → Aplicaciones conectadas* lista cada conexión.
+  Borra una fila para revocarla.
+- *Ajustes → Motor de IA → El inicio de sesión con Odoo dura* fija cuánto
+  funciona una conexión. Vacío o 0: hasta que alguien la revoque.
+- Claude.ai se conecta desde internet: Odoo tiene que responder en una
+  dirección https pública.
+- El registro de clientes es abierto, como pide el estándar. Ponle tope por IP
+  en el proxy, no en Odoo: con nginx, un `limit_req` sobre
+  `/mcp/oauth/register` (por ejemplo 10 por minuto).
+- Por debajo: OAuth 2.1 con descubrimiento (RFC 9728, RFC 8414), registro
+  abierto de clientes (RFC 7591) y PKCE S256.
 
 #### Estructura del repositorio
 

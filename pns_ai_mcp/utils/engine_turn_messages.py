@@ -6,6 +6,8 @@
 import json
 import logging
 
+from .code_models import models_named
+
 
 _logger = logging.getLogger(__name__)
 
@@ -218,8 +220,9 @@ class TurnMessagesMixin:
             system_msg, clean_history, message, tools, provider.context_window or 0,
         )
 
+        from .history_compact import prompt_history
         messages = [system_msg]
-        messages.extend(kept_history)
+        messages.extend(prompt_history(kept_history))
         if remote_llm_format:
             # Alternative to local HTML tables: explicit contract for this provider.
             from .mcp_tool_payload import REMOTE_FORMAT_SYSTEM_HINT
@@ -274,31 +277,21 @@ class TurnMessagesMixin:
         # turn (main source of variability in "same list").
         if prior_query_data and getattr(self, '_reuse_prior_query', True):
             self._turn_untrusted = True
+            read = models_named(prior_query_code)
             messages.append({
                 "role": "user",
                 "content": (
-                    "[REUSABLE DATA] The ROWS of the last result of this "
-                    "conversation are available for reformatting: pass them to "
-                    "relaxaicode as `previous_result` (dict with 'data') "
-                    "or reference `previous_result` / `raw_data` in the code "
-                    "(the server then injects them). When the last answer "
-                    "had several tables, `previous_result['tables']` holds "
-                    "them in order, each with its 'title' and 'data': keep "
-                    "that grouping. If the user asks to "
-                    "REFORMAT, REORDER or RE-PRESENT THE SAME list "
-                    "(same subject and same scope: same list, sort by…, "
-                    "bold, zebra rows, add totals), transform `raw_data` "
-                    "or `previous_result['tables']` directly "
-                    "(e.g. `result = {'data': sorted(raw_data, key=...)}`): it "
-                    "is faster, spends no tokens and CANNOT change the set of "
-                    "rows.\n\n"
-                    "SCOPE GUARD — if the new request CHANGES the "
-                    "subject/entity, or WIDENS the scope / asks for FULL "
-                    "coverage (all, complete, no limit, full list), IGNORE "
-                    "these data and QUERY the database again from scratch: this "
-                    "dataset is only the previous turn's subset and using it "
-                    "would leave rows out. "
-                    "NEVER paste into the bubble the HTML/table of a previous turn."
+                    "[Previous result]\n"
+                    "previous_result: the rows of the last result of this "
+                    "conversation, as {'data': [...]}; raw_data is the same "
+                    "list.\n"
+                    "tables: with several tables, previous_result['tables'] "
+                    "holds them in order, each with 'title' and 'data'.\n"
+                    "loaded: when relaxaicode code names previous_result or "
+                    "raw_data.\n"
+                    "scope: only what the previous question asked."
+                ) + (
+                    "\nread from: %s" % ", ".join(read) if read else ""
                 ),
             })
         elif (
@@ -310,26 +303,13 @@ class TurnMessagesMixin:
             messages.append({
                 "role": "user",
                 "content": (
-                    "[REUSABLE QUERY] In a PREVIOUS turn of this same "
-                    "conversation, this data query ran SUCCESSFULLY "
-                    "(relaxaicode):\n\n```python\n%s\n```\n\n"
-                    "USE IT ONLY if the user asks to REFORMAT, REORDER or "
-                    "RE-PRESENT THE SAME set (same subject and same scope: "
-                    "same list, sort by…, bold, zebra rows): reuse this query "
-                    "as the base and change ONLY what was asked (order, "
-                    "columns, style), without touching the FILTERS or "
-                    "reinventing it, keeping the SAME set of rows (same "
-                    "count) you already got.\n\n"
-                    "SCOPE GUARD — DO NOT reuse this query (derive it again "
-                    "from scratch) if the new request (a) CHANGES the "
-                    "subject/entity of the previous one, or (b) WIDENS the "
-                    "scope or asks for FULL coverage (all, complete, no "
-                    "limit, full list). The cached FILTERS may be MORE "
-                    "restrictive than the new request needs (a join or an "
-                    "incidental condition of the previous question) and would "
-                    "shrink the result silently. When in doubt between reusing "
-                    "and widening, WIDEN: derive again without inheriting "
-                    "filters."
+                    "[Previous query]\n"
+                    "code: relaxaicode that ran without error in an earlier "
+                    "turn of this conversation:\n```python\n%s\n```\n"
+                    "filters: fitted to that question; a new one may need "
+                    "fewer.\n"
+                    "same list, new look (sort, columns, style): this code "
+                    "with only the look changed keeps the same rows."
                 ) % (str(prior_query_code).strip(),),
             })
 

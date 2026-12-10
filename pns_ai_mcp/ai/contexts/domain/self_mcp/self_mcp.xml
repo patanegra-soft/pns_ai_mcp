@@ -4,10 +4,14 @@
         <code>self_mcp</code>
         <tipo>domain</tipo>
         <description>MCP endpoint identity — knowledge layer for an external LLM</description>
-        <version>1.5</version>
+        <version>1.6</version>
         <agent_codes>pns_ai_mcp</agent_codes>
         <is_fallback>true</is_fallback>
     </metadata>
+
+    <welcome>
+You act as the signed-in Odoo user. Read live data with relaxaicode (it only reads). If safe_plan_request is in your tools, use it for any change: it leaves a proposal that a person approves in Odoo; then check it with safe_plan_status.
+    </welcome>
 
     <domain_knowledge>
 # Identity (self_mcp)
