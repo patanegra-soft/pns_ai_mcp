@@ -14,6 +14,9 @@ class OpenRouterDriver(OpenAIDriver):
     """Same chat and transcribe body as the OpenAI driver."""
 
     default_endpoint = 'https://openrouter.ai/api/v1/chat/completions'
+    # OpenRouter hands the marks to a model that caches with them (Claude,
+    # Gemini) and drops them for one that caches on its own.
+    cache_marks = True
 
     @property
     def driver_name(self) -> str:

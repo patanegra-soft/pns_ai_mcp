@@ -130,6 +130,7 @@
           <h3 style="font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.02em; margin: 0 0 12px; font-size: 19px">An MCP server in the client's Odoo</h3>
           <ul style="margin: 0; padding-left: 1.1em">
             <li style="margin: 0 0 8px">Cursor and other MCP clients connect to <code style="font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.88em; background-color: #ebe7e4; padding: 1px 6px; border-radius: 5px">/mcp</code> with a personal key.</li>
+            <li style="margin: 0 0 8px">Claude and other clients that sign in with OAuth use the Odoo login instead: the person logs in and presses Allow.</li>
             <li style="margin: 0 0 8px">No admin password goes anywhere. Each key reads with its user's rights.</li>
             <li style="margin: 0 0 8px">The client's own model does the thinking; Odoo answers its tool calls. No provider needed for that.</li>
           </ul>
@@ -165,7 +166,7 @@
           <p style="margin: 0; color: #4a4643"><strong>AI Engine &rarr; Connections &rarr; Providers</strong>: protocol, endpoint, API key and model, with the <strong>Conversation</strong> role.</p>
         </li>
       </ol>
-      <p class="pb-tip" style="margin: 14px 0 0; padding: 14px 18px; border-radius: 14px; background-color: #1A1A1A; color: #e6e2e0"><b style="color: #F7E112">Done.</b> Point Cursor (or any MCP client) at <code style="font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.88em; background-color: #ebe7e4; padding: 1px 6px; border-radius: 5px">https://&lt;your-odoo&gt;/mcp</code> with the key in the <code style="font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.88em; background-color: #ebe7e4; padding: 1px 6px; border-radius: 5px">X-MCP-API-Key</code> header.</p>
+      <p class="pb-tip" style="margin: 14px 0 0; padding: 14px 18px; border-radius: 14px; background-color: #1A1A1A; color: #e6e2e0"><b style="color: #F7E112">Done.</b> Point Cursor (or any MCP client) at <code style="font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.88em; background-color: #ebe7e4; padding: 1px 6px; border-radius: 5px">https://&lt;your-odoo&gt;/mcp</code> with the key in the <code style="font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.88em; background-color: #ebe7e4; padding: 1px 6px; border-radius: 5px">X-MCP-API-Key</code> header. Claude and other OAuth clients take only the address.</p>
     </section>
 
     <section class="pb-sec" style="padding: 36px 24px 0">
@@ -279,6 +280,7 @@
           <h3 style="font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif; letter-spacing: -0.02em; margin: 0 0 12px; font-size: 19px">Un servidor MCP en el Odoo del cliente</h3>
           <ul style="margin: 0; padding-left: 1.1em">
             <li style="margin: 0 0 8px">Cursor y otros clientes MCP se conectan a <code style="font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.88em; background-color: #ebe7e4; padding: 1px 6px; border-radius: 5px">/mcp</code> con una clave personal.</li>
+            <li style="margin: 0 0 8px">Claude y otros clientes que entran con OAuth usan el usuario de Odoo: la persona inicia sesi&#243;n y pulsa Permitir.</li>
             <li style="margin: 0 0 8px">Ninguna contrase&#241;a de administrador sale de Odoo. Cada clave lee con los permisos de su usuario.</li>
             <li style="margin: 0 0 8px">Piensa el modelo del propio cliente MCP; Odoo responde a sus llamadas. Para eso no hace falta proveedor.</li>
           </ul>
@@ -314,7 +316,7 @@
           <p style="margin: 0; color: #4a4643"><strong>Motor de IA &rarr; Conexiones &rarr; Proveedores</strong>: protocolo, direcci&#243;n, clave API y modelo, con el rol <strong>Conversaci&#243;n</strong>.</p>
         </li>
       </ol>
-      <p class="pb-tip" style="margin: 14px 0 0; padding: 14px 18px; border-radius: 14px; background-color: #1A1A1A; color: #e6e2e0"><b style="color: #F7E112">Listo.</b> Apunta Cursor (o cualquier cliente MCP) a <code style="font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.88em; background-color: #ebe7e4; padding: 1px 6px; border-radius: 5px">https://&lt;tu-odoo&gt;/mcp</code> con la clave en la cabecera <code style="font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.88em; background-color: #ebe7e4; padding: 1px 6px; border-radius: 5px">X-MCP-API-Key</code>.</p>
+      <p class="pb-tip" style="margin: 14px 0 0; padding: 14px 18px; border-radius: 14px; background-color: #1A1A1A; color: #e6e2e0"><b style="color: #F7E112">Listo.</b> Apunta Cursor (o cualquier cliente MCP) a <code style="font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.88em; background-color: #ebe7e4; padding: 1px 6px; border-radius: 5px">https://&lt;tu-odoo&gt;/mcp</code> con la clave en la cabecera <code style="font-family: ui-monospace, Consolas, Menlo, monospace; font-size: 0.88em; background-color: #ebe7e4; padding: 1px 6px; border-radius: 5px">X-MCP-API-Key</code>. Claude y otros clientes con OAuth solo piden la direcci&#243;n.</p>
     </section>
 
     <section class="pb-sec" style="padding: 36px 24px 0">

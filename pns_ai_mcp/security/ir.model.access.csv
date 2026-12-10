@@ -83,3 +83,7 @@ access_ai_schema_fossil_admin,AI Schema Fossil Admin,model_ai_schema_fossil,grou
 access_ai_key_pin_block_admin,Temporary key PIN block,model_ai_key_pin_block,group_ai_admin,1,1,1,1
 access_ai_key_pin_desk_admin,Temporary key PIN desk,model_ai_key_pin_desk,group_ai_admin,1,1,1,1
 access_ai_key_pin_ask_admin,Temporary key PIN ask,model_ai_key_pin_ask,group_ai_admin,1,1,1,1
+access_ai_mcp_oauth_token_user,MCP Connected App User,model_ai_mcp_oauth_token,base.group_user,1,0,0,1
+access_ai_mcp_oauth_token_admin,MCP Connected App Admin,model_ai_mcp_oauth_token,group_ai_admin,1,0,0,1
+access_ai_mcp_oauth_client_admin,MCP Sign-in Client Admin,model_ai_mcp_oauth_client,group_ai_admin,1,0,0,1
+access_ai_mcp_oauth_code_admin,MCP Sign-in Code Admin,model_ai_mcp_oauth_code,group_ai_admin,1,0,0,0

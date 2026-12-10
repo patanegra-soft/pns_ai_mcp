@@ -56,6 +56,36 @@ def ids_in(value):
     return found
 
 
+def ids_after(held, value):
+    """The ids a relational field holds after *value* is written over *held*."""
+    held = set(held)
+    one = _as_id(value)
+    if one is not None:
+        return {one}
+    if value is False or value is None:
+        return set()
+    if not isinstance(value, (list, tuple)):
+        return held
+    for item in value:
+        one = _as_id(item)
+        if one is not None:
+            held.add(one)
+            continue
+        if not isinstance(item, (list, tuple)) or not item:
+            continue
+        code = _as_id(item[0])
+        rid = _as_id(item[1]) if len(item) > 1 else None
+        if code == 4 and rid is not None:
+            held.add(rid)
+        elif code in (2, 3) and rid is not None:
+            held.discard(rid)
+        elif code == 5:
+            held = set()
+        elif code == 6 and len(item) > 2:
+            held = ids_in(list(item[2] or []))
+    return held
+
+
 def writes_user_groups(model_fields, values):
     """Field names in *values* that change which groups a user has."""
     hit = []
@@ -87,6 +117,28 @@ def cusp_groups(env):
     return cusp
 
 
+def cusp_holders(env):
+    """(user, group) pairs of the maximum-privilege roles, as stored now.
+
+    A plan compares them before and after it runs. A role, a role line or an
+    automation may hand a group to a user without naming it.
+    """
+    from odoo.addons.pns_base.utils.compat import USER_GROUPS_FIELD
+    cusp = cusp_groups(env)
+    if not cusp:
+        return set()
+    if hasattr(env, 'flush_all'):
+        env.flush_all()
+    else:
+        env['base'].flush()
+    Users = env['res.users'].sudo().with_context(active_test=False)
+    pairs = set()
+    for user in Users.search([(USER_GROUPS_FIELD, 'in', cusp.ids)]):
+        for group in user[USER_GROUPS_FIELD] & cusp:
+            pairs.add((user.id, group.id))
+    return pairs
+
+
 def _targets(env, model, step):
     Model = env[model].sudo().with_context(active_test=False)
     if step.get('ids') is not None:
@@ -99,8 +151,12 @@ def _targets(env, model, step):
 
 
 def crud_cusp_error(env, model, op, step, records=None):
-    """LLM-facing reason a CRUD step touches the cusp, or ``None``."""
-    if env is None or model not in ('res.users', 'res.groups'):
+    """LLM-facing reason a CRUD step touches the cusp, or ``None``.
+
+    Any model counts: a field that points at res.groups (a role, a profile)
+    may hand its groups to users later.
+    """
+    if env is None or model not in env:
         return None
     values = step.get('overrides') if op == 'copy' else step.get('values')
     values = values if isinstance(values, dict) else {}
@@ -114,11 +170,24 @@ def crud_cusp_error(env, model, op, step, records=None):
                 "reach of a plan." % (op, ', '.join(sorted(touched)))
             )
         return None
+    fields = env[model]._fields
+    held = [
+        name for name, field in fields.items()
+        if getattr(field, 'comodel_name', None) == 'res.groups'
+        and getattr(field, 'store', False)
+    ]
+    # A write replaces or clears the field without naming the group; an
+    # unlink takes every group the record held.
+    changed = held if op == 'unlink' else [name for name in held if name in values]
+    if model != 'res.groups' and not changed:
+        return None
     cusp = cusp_groups(env)
     if not cusp:
         return None
+    targets = None
     if op in ('write', 'unlink', 'copy'):
         targets = records if records is not None else _targets(env, model, step)
+    if model == 'res.groups' and targets is not None:
         hit = targets & cusp
         if hit:
             return (
@@ -126,14 +195,22 @@ def crud_cusp_error(env, model, op, step, records=None):
                 "It is changed by hand in Settings → Users & Companies → Groups."
                 % (', '.join(hit.mapped('display_name')), op)
             )
-    group_fields = env['res.groups']._fields
-    for name, value in values.items():
-        field = group_fields.get(name)
-        if field is None or getattr(field, 'comodel_name', None) != 'res.groups':
-            continue
-        if ids_in(value) & set(cusp.ids):
+    cusp_ids = set(cusp.ids)
+    for name in changed:
+        if targets is None or op == 'copy':
+            moved = ids_in(values.get(name)) & cusp_ids
+        else:
+            moved = set()
+            for rec in targets.sudo():
+                before = set(rec.mapped(name).ids) & cusp_ids
+                after = set() if op == 'unlink' else ids_after(
+                    rec.mapped(name).ids, values.get(name),
+                ) & cusp_ids
+                moved |= before ^ after
+        if moved:
             return (
-                "res.groups.%s would link a maximum-privilege role "
-                "(Settings, Access Rights); a plan cannot do that." % name
+                "%s.%s would give or take a maximum-privilege role "
+                "(Settings, Access Rights); a plan cannot do that. It is "
+                "changed by hand." % (model, name)
             )
     return None
