@@ -2,6 +2,13 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1036_owl2-3.1.1036_owl3-3.1.1036 (2026-12-10)
+
+- Claude and other MCP clients that sign in with OAuth need only the address: the person logs in to Odoo and presses Allow. AI Engine → Security → Connected apps lists and revokes them; Settings say how long they last.
+- The AI's code reads records only through Odoo's ORM; a method a module adds to a model is refused. A plan can no longer give or take Settings or Access rights through a role or any field that points to groups.
+- When a record rule hides rows from the user, the table and the exported file say it is the user's view. A figure without that note is the whole figure.
+- MCP clients learn the Odoo series of the instance and which tools only read, so Claude stops asking before every query.
+
 ## owl1-3.1.1002_owl2-3.1.1002_owl3-3.1.1002 (2026-11-29)
 
 - Updating a module no longer fails when one of its factory contexts or skills was archived. Before, the update created the row again and the database refused the duplicate code. The archived row gets the new text and stays archived. A file that fails no longer aborts the whole update.

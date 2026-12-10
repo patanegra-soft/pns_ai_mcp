@@ -162,6 +162,51 @@ class GuardedSandboxEnv(object):
         return '<GuardedSandboxEnv %r>' % (self._env,)
 
 
+# A record answers only Odoo's own ORM: the public methods of BaseModel, read
+# from Odoo itself, so each series brings its own. A method a module adds may
+# sudo(), run raw SQL or open its own cursor, and no name list keeps up with
+# the next one. The screens read with these same verbs: the sandbox sees what
+# the user sees there, and nothing more.
+try:  # pragma: no cover - Odoo runtime path
+    from odoo.models import BaseModel as _OdooBaseModel
+except Exception:  # pragma: no cover
+    try:
+        from odoo.orm.models import BaseModel as _OdooBaseModel
+    except Exception:  # unit test / standalone path
+        _OdooBaseModel = None
+
+
+def orm_verbs(base):
+    """Public method names defined on ``base`` (Odoo's ``BaseModel``)."""
+    if base is None:
+        return frozenset()
+    return frozenset(
+        name for name in dir(base)
+        if not name.startswith('_') and callable(getattr(base, name, None))
+    )
+
+
+_ORM_VERBS = orm_verbs(_OdooBaseModel)
+
+_BUSINESS_METHOD_HINT = (
+    "RelaxAICode reads records with Odoo's ORM only (search, search_read, "
+    "read, read_group, search_count, fields_get, mapped, filtered, "
+    "sorted…). %r is a method a module adds to that model and may skip "
+    "the user's access: read the fields instead, or propose the action "
+    "with safe_plan_request."
+)
+
+
+def is_business_method(obj, name, value, base=None, verbs=None):
+    """True when ``value`` is a record method that is not one of the ORM's."""
+    base = _OdooBaseModel if base is None else base
+    if base is None or not isinstance(obj, base):
+        return False
+    if not isinstance(value, _types.MethodType):
+        return False
+    return name not in (_ORM_VERBS if verbs is None else verbs)
+
+
 # Live database handles. Holding one is raw SQL and transaction control: a
 # ROLLBACK ends box A's READ ONLY transaction and the next one can write.
 # Matched by class over the MRO, so the attribute that led there does not
@@ -264,6 +309,8 @@ def _read_attr(obj, name, default):
         )
     if is_db_handle(value):
         raise AttributeError(_DB_HANDLE_HINT % (name,))
+    if is_business_method(obj, name, value):
+        raise AttributeError(_BUSINESS_METHOD_HINT % (name,))
     return value
 
 
@@ -999,5 +1046,10 @@ def build_safe_context(controller, operation_type='read', previous_result=None, 
             safe_context.update(module_helpers)
     except Exception:
         pass
+
+    # Records handed to the code (the user, the company) are not records it read.
+    safe_context['__preloaded__'] = {
+        key: val for key, val in safe_context.items() if hasattr(val, '_ids')
+    }
 
     return safe_context

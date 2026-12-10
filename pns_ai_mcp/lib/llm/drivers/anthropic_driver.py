@@ -7,7 +7,7 @@ import json
 import logging
 import requests
 import uuid
-from .base import LLMDriver
+from .base import CACHE_MARK, LLMDriver, split_system
 from ..utils.timeouts import LLM_HTTP_DEFAULT, LLM_HTTP_RETRY  # noqa: F401 (LLM_HTTP_RETRY available for callers)
 
 _logger = logging.getLogger(__name__)
@@ -380,13 +380,12 @@ class AnthropicDriver(LLMDriver):
         headers.update(self.extra_headers)
         headers = {k: v for k, v in headers.items() if v is not None}
         
-        # Anthropic separates system prompt
-        system_prompt = ""
+        # Anthropic separates system prompt (built below with split_system)
         anthropic_messages = []
         for msg in messages:
             role = msg.get("role")
             if role == "system":
-                system_prompt += msg.get("content", "") + "\n"
+                continue
             elif role == "user":
                 content = msg.get("content", "")
                 blocks = self._user_blocks(content)
@@ -482,15 +481,25 @@ class AnthropicDriver(LLMDriver):
         }
         if getattr(self, "send_temperature", True):
             payload["temperature"] = temperature if temperature is not None else self.temperature
-        if system_prompt:
-            payload["system"] = [
-                {
-                    "type": "text",
-                    "text": system_prompt.strip(),
-                    "cache_control": {"type": "ephemeral"}
-                }
-            ]
-            
+        stable, rest, _others = split_system(messages)
+        system_blocks = []
+        if stable.strip():
+            system_blocks.append({
+                "type": "text",
+                "text": stable,
+                "cache_control": dict(CACHE_MARK),
+            })
+        if rest.strip():
+            system_blocks.append({"type": "text", "text": rest.strip()})
+            if len(system_blocks) == 1:
+                system_blocks[0]["cache_control"] = dict(CACHE_MARK)
+        if system_blocks:
+            payload["system"] = system_blocks
+        if anthropic_messages and anthropic_messages[-1]["role"] == "user":
+            last = anthropic_messages[-1]["content"]
+            if last and last[-1].get("type") in ("text", "tool_result"):
+                last[-1] = dict(last[-1], cache_control=dict(CACHE_MARK))
+
         if tools:
             anthropic_tools = []
             for t in tools:

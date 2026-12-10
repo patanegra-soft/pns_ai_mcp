@@ -88,6 +88,18 @@ def execute_safe_plan(env, steps):
         _ctx['file_label_by_id'] = labels
     env = env(context=_ctx)
 
+    from ..utils.privilege_cusp import cusp_holders
+    cusp_before = cusp_holders(env)
+    results = _run_steps(env, steps, labels)
+    if cusp_holders(env) != cusp_before:
+        raise PermissionError(
+            'This plan would give or take a maximum-privilege role (Settings, '
+            'Access Rights) to a user. Nothing was changed; it is done by hand.'
+        )
+    return results
+
+
+def _run_steps(env, steps, labels):
     ref_map = {}
     results = []
     journal_seq = 0

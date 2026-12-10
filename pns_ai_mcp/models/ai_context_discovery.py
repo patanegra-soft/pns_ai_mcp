@@ -133,6 +133,55 @@ class AIContextDiscovery(models.Model):
         return indexed_codes_from_entries(self.get_discovery_entries(user_locale))
 
     @api.model
+    def _expert_rows(self):
+        """Active contexts with an expert tag that this user may use.
+
+        Experts are for AI administrators only until there is a way to
+        share them; anyone else gets none.
+        """
+        if not self.env.user.has_group('pns_ai_mcp.group_ai_admin'):
+            return self.browse()
+        rows = self.search(self.ownership_read_domain() + [
+            ('active', '=', True),
+            ('expert_tags', '!=', False),
+            ('context_type', '!=', context_roles.DISCOVERY),
+        ], order='code')
+        return self.filter_visible_for_user(rows)
+
+    @api.model
+    def expert_catalog(self):
+        """Experts this user can pick: ``[{'code', 'label'}]``.
+
+        Read as the caller: a context the user cannot see adds no chip.
+        """
+        from ..utils.expert_mode import expert_key, split_tags
+        found = {}
+        for rec in self._expert_rows():
+            for tag in split_tags(rec.expert_tags):
+                found.setdefault(expert_key(tag), tag)
+        return [
+            {'code': key, 'label': found[key]}
+            for key in sorted(found, key=lambda k: found[k].lower())
+        ]
+
+    @api.model
+    def expert_context_codes(self, keys):
+        """Base codes of the contexts that carry any of ``keys``, as the caller sees them."""
+        from ..utils.expert_mode import expert_key, parse_expert_codes, split_tags
+        wanted = set(parse_expert_codes(keys))
+        if not wanted:
+            return []
+        codes = []
+        for rec in self._expert_rows():
+            mine = {expert_key(t) for t in split_tags(rec.expert_tags)}
+            if not mine & wanted:
+                continue
+            code = rec.base_code or rec.code
+            if code and code not in codes:
+                codes.append(code)
+        return codes
+
+    @api.model
     def get_canonical_contexts_for_agent(self, agent=None):
         """One library record per base_code; prefer the neutral one (locale empty).
 

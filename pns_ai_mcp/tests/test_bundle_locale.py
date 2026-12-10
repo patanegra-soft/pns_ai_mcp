@@ -79,6 +79,35 @@ class TestAgentLocale(TransactionCase):
         self.assertIn('demo_balance_es_ES', content)
         self.assertNotIn('demo_balance_de_DE', content)
 
+    def test_assembled_codes_name_the_parts(self):
+        generic = self._create_context('demo_terms', context_type='locale')
+        es = self._create_context('demo_terms_es_ES', context_type='locale')
+        de = self._create_context('demo_terms_de_DE', context_type='locale')
+        contexts = generic | es | de
+        codes = self.Context.assembled_context_codes(contexts, user_locale='es_ES')
+        parts = self.Context.assemble_context_parts(contexts, user_locale='es_ES')
+        self.assertEqual(codes, ['demo_terms_es_ES'])
+        self.assertEqual(len(codes), len(parts))
+
+    def test_agent_loaded_codes_are_what_its_prompt_has(self):
+        generic = self._create_context('demo_ledger', context_type='domain')
+        es = self._create_context('demo_ledger_es_ES', context_type='domain')
+        de = self._create_context('demo_ledger_de_DE', context_type='domain')
+        agent = create_test_agent(
+            self.env, 'test_agent_loaded_codes',
+            context_ids=[(6, 0, (generic | es | de).ids)],
+        )
+        codes = agent.loaded_context_codes(user_locale='es_ES')
+        self.assertIn('demo_ledger_es_ES', codes)
+        self.assertNotIn('demo_ledger', codes)
+        self.assertNotIn('demo_ledger_de_DE', codes)
+        shared = self.Context.assembled_context_codes(
+            agent._shared_contexts_for_cache(), user_locale='es_ES',
+        )
+        self.assertEqual(codes[:len(shared)], shared)
+        content = agent._build_shared_content(user_locale='es_ES')
+        self.assertIn('Contexts=%d\n' % len(shared), content)
+
     def test_get_canonical_contexts_for_agent_one_per_base(self):
         self._create_context('demo_canon', context_type='domain')
         self._create_context('demo_canon_es_ES', context_type='domain')
