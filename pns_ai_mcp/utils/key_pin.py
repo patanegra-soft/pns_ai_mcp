@@ -50,15 +50,16 @@ def clamp_positive(value, default):
 def compact_pin(raw, length):
     """Digits of a PIN typed with or without spaces between groups of four.
 
-    Anything that is not only digits and separators is left as it was,
-    so an API key is not stripped.
+    Any space counts (a copied PIN can bring a no-break one). Anything that
+    is not only digits and separators is left as it was, so an API key is
+    not stripped.
     """
     text = (raw or '').strip()
     if not text:
         return text
     number = _as_int(length) or DEFAULT_PIN_LENGTH
     for ch in text:
-        if ch not in '0123456789 -':
+        if ch not in '0123456789-' and not ch.isspace():
             return text
     digits = ''.join(ch for ch in text if ch.isdigit())
     if len(digits) == number:

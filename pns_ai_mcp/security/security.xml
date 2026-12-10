@@ -245,6 +245,28 @@
             <field name="perm_unlink" eval="True"/>
         </record>
 
+        <!-- Apps connected with the Odoo login: each person sees and revokes their own -->
+        <record id="ai_mcp_oauth_token_own_rule" model="ir.rule">
+            <field name="name">MCP Connected App: own connections</field>
+            <field name="model_id" ref="pns_ai_mcp.model_ai_mcp_oauth_token"/>
+            <field name="domain_force">[('user_id', '=', user.id)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+        <record id="ai_mcp_oauth_token_admin_rule" model="ir.rule">
+            <field name="name">MCP Connected App: admins see all</field>
+            <field name="model_id" ref="pns_ai_mcp.model_ai_mcp_oauth_token"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[(4, ref('group_ai_admin'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
         <!-- ============================================================
              SEQUENCE — supervised operation IDs
              ============================================================ -->

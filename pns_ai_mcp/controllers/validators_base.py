@@ -368,12 +368,12 @@ def _context_inspect_error():
     return format_ast_error(
         'CONTEXT_CATALOGUE',
         "RelaxAICode cannot inspect ai.context "
-        "(knowledge catalogue). Do not retry with relaxaicode — "
-        "list packs with get_context(context_name='contexts_index_core'); "
-        "load one pack with get_context(context_name='<code>'). "
-        "Always-on packs are already in the agent bundle; do not dump "
-        "pack XML. Creating discovery rows is safe_plan_request, "
-        "not a sandbox search.",
+        "(knowledge catalogue). Do not retry with relaxaicode. "
+        "Only if get_context is among your tools: list packs with "
+        "get_context(context_name='contexts_index_core') and load one with "
+        "get_context(context_name='<code>'). Otherwise answer from live "
+        "data. Do not dump pack XML. Creating discovery rows is "
+        "safe_plan_request, not a sandbox search.",
     )
 
 

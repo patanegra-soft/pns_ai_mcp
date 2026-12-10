@@ -135,6 +135,60 @@ def _stamp_record_rows(controller, result, safe_context, code, env):
     return single_model
 
 
+def _reused_models(safe_context, code):
+    """Models the query behind ``previous_result`` read, when the code reuses it."""
+    from odoo.addons.pns_ai_mcp.utils.response_anti_echo import (
+        code_references_reuse_names,
+    )
+    prior = safe_context.get('previous_result')
+    if not (isinstance(prior, dict) and code_references_reuse_names(code)):
+        return []
+    read = prior.get('__read_from__')
+    return [m for m in read if isinstance(m, str)] if isinstance(read, list) else []
+
+
+def mark_partial(result, safe_context, code, summary, env):
+    """Tag the title when a record rule may leave rows out; returns the summary.
+
+    The title travels to the table and to the exported file, where the
+    chat's sentence does not. The model never writes this tag itself.
+    """
+    if not isinstance(result, dict) or env is None:
+        return summary
+    from odoo.addons.pns_ai_mcp.utils.record_rule_scope import partial_models
+    from odoo.addons.pns_ai_mcp.utils.relaxaicode_render_base import _t
+    preloaded = safe_context.get('__preloaded__') or {}
+    read = {
+        key: val for key, val in safe_context.items()
+        if preloaded.get(key) is not val
+    }
+    models = set(_models_from_code(code))
+    models |= set(_infer_id_model_map(read).values())
+    models |= set(_reused_models(safe_context, code))
+    try:
+        hidden = partial_models(env, models)
+    except Exception as err:
+        _logger.debug('record rule scope: %s (no-op)', err)
+        return summary
+    if not hidden:
+        return summary
+    result['__partial__'] = hidden
+
+    note = (_t('%s (User view)', env) % '').strip()
+
+    def _partial(title):
+        if note and title.rstrip().endswith(note):
+            return title
+        return _t('%s (User view)', env) % title
+
+    for key in ('summary', '__title__'):
+        if isinstance(result.get(key), str) and result[key].strip():
+            result[key] = _partial(result[key])
+    if isinstance(summary, str) and summary.strip():
+        return _partial(summary)
+    return summary
+
+
 def stamp_skill_rows(result, safe_context, code, env):
     """A slash skill's rows get the same model stamp and record refs as relaxaicode."""
     if not isinstance(result, dict):

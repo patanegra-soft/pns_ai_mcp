@@ -6,6 +6,7 @@ from odoo import api
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged, TransactionCase
 from odoo.tools import mute_logger
+from odoo.addons.pns_base.utils.compat import user_add_group
 from odoo.addons.pns_ai_mcp.tests._helpers import make_user, one_cursor
 
 from odoo.addons.pns_ai_mcp.controllers.safe_plan import (
@@ -489,6 +490,35 @@ class TestSystemTrustedActions(TransactionCase):
         with self.assertRaises(PermissionError):
             trusted._apply(user_id=user.id, group='base.group_system')
         self.assertFalse(user.has_group('base.group_system'))
+
+    def test_remove_group_preview_names_what_other_groups_still_read(self):
+        """Removing a group hides its menus; another group may still read its models."""
+        partner_model = self.env['ir.model']._get('res.partner')
+        removed = self.env['res.groups'].create({'name': 'pns test removed reader'})
+        kept = self.env['res.groups'].create({'name': 'pns test kept reader'})
+        for grp in (removed, kept):
+            self.env['ir.model.access'].create({
+                'name': 'pns test read %s' % grp.id,
+                'model_id': partner_model.id,
+                'group_id': grp.id,
+                'perm_read': True,
+            })
+        target = make_user(self.env, 'pns_still_reads', groups='base.group_user')
+        user_add_group(target, removed)
+        user_add_group(target, kept)
+        preview = self.env['ai.system.action']._preview_user_remove_group(
+            user_id=target.id, group=removed.id,
+        )
+        self.assertIn('can still read', preview)
+        self.assertIn(kept.display_name, preview)
+        self.assertNotIn(removed.display_name + ':', preview)
+
+        lonely = self.env['res.groups'].create({'name': 'pns test lonely group'})
+        user_add_group(target, lonely)
+        preview = self.env['ai.system.action']._preview_user_remove_group(
+            user_id=target.id, group=lonely.id,
+        )
+        self.assertNotIn('can still read', preview)
 
     def test_paap_i7_cusp_roles_out_of_reach_of_an_ai_admin(self):
         """PAAP I7: not even an AI Administrator gets a plan that touches Settings / Access Rights."""

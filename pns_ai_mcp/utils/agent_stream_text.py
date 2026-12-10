@@ -123,6 +123,13 @@ NO_TOOL_FINAL_NUDGE = (
     "add a policy line."
 )
 
+STUB_REPLY_NUDGE = (
+    "STOP: an '[On-screen artifact ...]' line is an internal note about what "
+    "is already on screen, never a reply, and nothing was shown for this "
+    "message. Answer the user's last message now: if it needs data or an "
+    "action, call a tool; otherwise write the reply in prose."
+)
+
 # International file-type tokens (not locale words). Same family as export.
 _WORK_FILE_RE = re.compile(
     r'(?i)(?<![a-z0-9])(?:pdf|xlsx|xls|csv|docx|doc)(?![a-z0-9])',
@@ -270,6 +277,22 @@ def announced_tool_names(content, tool_names):
         if token and token in s:
             return True
     return False
+
+
+def is_finished_reply(content, tool_names=(), prior_assistant=()):
+    """True when a no-tool reply is finished prose, not a tease.
+
+    Shape only: it names no tool, is not a progress line and does not
+    repeat an earlier bubble.
+    """
+    text = strip_think_blocks(content or '').strip()
+    if not text:
+        return False
+    if announced_tool_names(text, tool_names):
+        return False
+    if pretool_progress_status(text) is not None:
+        return False
+    return not is_prior_prose_echo(text, prior_assistant)
 
 
 def should_block_no_tool_as_final(

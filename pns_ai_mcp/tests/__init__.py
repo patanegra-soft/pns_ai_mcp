@@ -23,6 +23,7 @@ from . import test_relaxaicode_imports
 from . import test_relaxaicode_sandbox_escapes_e2e
 from . import test_skill_box_a
 from . import test_sandbox_live_handles
+from . import test_sandbox_orm_only
 from . import test_required_fields_live
 from . import test_safe_plan_atomicity
 from . import test_paap_core
@@ -39,3 +40,5 @@ from . import test_sandbox_secret_read
 from . import test_one_company_live
 from . import test_key_of_settings_admin
 from . import test_model_discovery_live
+from . import test_record_rule_scope_live
+from . import test_mcp_oauth

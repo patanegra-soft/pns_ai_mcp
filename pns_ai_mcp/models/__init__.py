@@ -4,6 +4,7 @@
 """Odoo models for the AI engine (agents, skills, contexts, providers, logs)."""
 
 from . import mcp_user
+from . import mcp_oauth
 from . import key_pin_block
 from . import key_pin_desk
 from . import mcp_api_key_wizard

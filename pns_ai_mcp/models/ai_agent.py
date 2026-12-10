@@ -578,6 +578,20 @@ class AIAgent(models.Model):
             return ''
         return '---\n## User knowledge\n' + '\n\n'.join(parts)
 
+    def loaded_context_codes(self, user_locale=None, active_user=None):
+        """Codes of the contexts ``get_content`` puts in this user's prompt."""
+        self.ensure_one()
+        user_locale = self._resolve_locale(user_locale)
+        Context = self.env['ai.context']
+        codes = Context.assembled_context_codes(
+            self._shared_contexts_for_cache(), user_locale=user_locale,
+        )
+        codes += Context.assembled_context_codes(
+            self._user_owned_contexts_for_user(active_user=active_user),
+            user_locale=user_locale,
+        )
+        return codes
+
     # ── Context resolution ────────────────────────────────────────────
 
     @api.model
@@ -1626,7 +1640,9 @@ class AIAgentProvider(models.Model):
              "before cutting it off and failing over to the next provider. "
              "Local models are slow by nature, but this bounds the worst case "
              "so the cascade is not delayed for minutes.\n"
-             "• Local providers: 60-90 s.\n"
+             "• Local providers: 240-300 s. A long prompt the server has not "
+             "cached yet (a new chat, the first turn after an update) can take "
+             "two minutes before the first word.\n"
              "• Remote providers: 120-180 s.\n"
              "0 or -1 = use the system default (120 s).",
     )
