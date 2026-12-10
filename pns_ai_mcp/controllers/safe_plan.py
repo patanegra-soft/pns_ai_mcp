@@ -367,6 +367,8 @@ def request_safe_plan(env, steps, title='Supervised operation',
     validate_schema=False,
     input_schema=_PROPOSE_SCHEMA,
     groups=_PLAN_GROUPS,
+    # It leaves a proposal; the change itself waits for a person in Odoo.
+    annotations={'readOnlyHint': False, 'destructiveHint': False, 'openWorldHint': True},
 )
 def tool_safe_plan_request(controller, arguments):
     """Create a supervised operation with the declarative plan and notify the human by toast."""
@@ -532,6 +534,7 @@ def tool_safe_plan_request(controller, arguments):
     is_write=False,
     validate_schema=False,
     groups=_PLAN_GROUPS,
+    annotations={'readOnlyHint': True, 'openWorldHint': False},
     input_schema={
         'type': 'object',
         'properties': {'verification_id': {'type': 'string'}},

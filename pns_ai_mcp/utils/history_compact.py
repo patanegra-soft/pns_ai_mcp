@@ -20,12 +20,11 @@ import re
 
 STUB_PREFIX = '[On-screen artifact'
 STUB_FOOTER = (
-    'The full document is already visible to the user. Do not reprint the '
-    'rows. previous_result is only the latest dataset in this session. If a '
-    'later turn replaced this answer, do not reformat this artifact. If the '
-    'user asks about this artifact or its image, answer from this stub '
-    '(including any [image: …] refs). Use tools only for a genuinely new query.'
+    'on_screen: whole artifact, as the user sees it.\n'
+    'previous_result: the latest dataset of this session, maybe of a later turn.'
 )
+
+PROMPT_NOTE_LEAD = '[Server note] Your earlier answer, already on screen:'
 
 USER_MAX_CHARS = 4000
 ASSISTANT_KEEP_CHARS = 1500
@@ -83,6 +82,30 @@ def compact_history_for_llm(history):
             })
     while out and out[0].get('role') != 'user':
         out.pop(0)
+    return out
+
+
+def prompt_history(compacted):
+    """Compacted history as the model reads it.
+
+    A stub stays a stub in the stored history, but it never reaches the model
+    as an assistant turn: a model that sees its past answers as stubs writes
+    a stub instead of calling a tool. It goes as a user-role context note.
+    """
+    out = []
+    for msg in compacted or []:
+        if (
+            isinstance(msg, dict)
+            and msg.get('role') == 'assistant'
+            and not msg.get('tool_calls')
+            and is_already_stub(_message_text(msg))
+        ):
+            out.append({
+                'role': 'user',
+                'content': PROMPT_NOTE_LEAD + '\n' + _message_text(msg).strip(),
+            })
+            continue
+        out.append(msg)
     return out
 
 

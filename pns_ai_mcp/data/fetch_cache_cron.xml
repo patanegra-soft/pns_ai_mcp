@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo noupdate="1">
+<odoo noupdate="0">
     <!-- Purge expired entries of the immutable fetch_url cache.
          Reads already skip expired entries; this only keeps the table from growing.
          Stack owl1 (Odoo 13/14): uses numbercall/doall (they exist in this version). -->

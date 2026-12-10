@@ -148,6 +148,16 @@ class ToolRunMixin:
                     tool_args['previous_result'] = previous_result_envelope(
                         turn.turn_query_data,
                     )
+                self._stamp_read_from(turn, tool_args.get('previous_result'))
+
+    @staticmethod
+    def _stamp_read_from(turn, prior):
+        """The previous rows say which models the query that made them read."""
+        from .code_models import models_named
+
+        read = models_named(getattr(turn, 'turn_query_code', None))
+        if read and isinstance(prior, dict):
+            prior['__read_from__'] = read
 
     def _tool_loop_run_tool(
             self,
@@ -373,6 +383,7 @@ class ToolRunMixin:
         _ctl.turn_record_models = known_models(
             turn.turn_record_models,
         )
+        _ctl.access_retry_left = not turn.access_retried
 
         def _run():
             result = tool_func(_ctl, tool_args)
@@ -417,6 +428,8 @@ class ToolRunMixin:
                 pass
             # A sibling asking for a retry beats the resource stop.
             turn.stop_after_direct = False
+            if result.get('__access_denied__'):
+                turn.access_retried = True
         elif (
             tool_name == 'relaxaicode'
             and isinstance(result, dict)
@@ -454,9 +467,21 @@ class ToolRunMixin:
             turn.links_off_turn = True
 
     def _tool_loop_keep_rows(self, turn, result, tool_args, _try_session_export):
-        """Publish the query and keep its rows for the next step and turn."""
+        """Publish the query and keep its rows for the next step and turn.
+
+        Code that only reshapes the previous rows is not a query: the code
+        that read Odoo stays the session's query, so the next turn still
+        knows which models the rows came from.
+        """
+        from .code_models import models_named
+        from .response_anti_echo import code_references_reuse_names
+
         _qc = tool_args.get('code')
-        if isinstance(_qc, str) and _qc.strip():
+        if (
+            isinstance(_qc, str) and _qc.strip()
+            and (models_named(_qc) or not code_references_reuse_names(_qc))
+        ):
+            turn.turn_query_code = _qc
             yield {"event": "query_code", "code": _qc}
         # Keep the turn's tabular payload (lock 1a).
         try:

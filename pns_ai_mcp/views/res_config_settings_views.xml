@@ -121,6 +121,18 @@
                         </div>
                         <div class="col-12 col-lg-6 o_setting_box">
                             <div class="o_setting_right_pane">
+                                <div class="o_form_label">Odoo sign-in lasts</div>
+                                <div class="text-muted">
+                                    How long an AI client connected with the Odoo login keeps working. Empty or 0: until someone revokes it in Connected apps.
+                                </div>
+                                <div class="mt8">
+                                    <field name="mcp_oauth_lifetime" class="oe_inline"/>
+                                    <field name="mcp_oauth_lifetime_unit" class="oe_inline"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
                                 <div class="o_form_label">Quote sources</div>
                                 <div class="text-muted">
                                     HTTPS JSON feeds with a USD-based rates map. First success wins; the next is failover.

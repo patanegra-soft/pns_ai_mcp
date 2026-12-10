@@ -271,26 +271,30 @@ class AIContextComposition(models.Model):
         return None
 
     @api.model
+    def _resolved_variants(self, virtual_map, user_locale):
+        """The winning context of each base_code, in prompt order."""
+        for ctype in ('core', 'locale', 'domain'):
+            bases_in_type = sorted(
+                ((base, data) for base, data in virtual_map.items()
+                 if data['context_type'] == ctype),
+                key=lambda item: item[0],
+            )
+            for _base_code, data in bases_in_type:
+                target_ctx = self._pick_resolved_variant(data, user_locale)
+                if target_ctx:
+                    yield target_ctx
+
+    @api.model
     def _resolve_parts_from_virtual_map(self, virtual_map, user_locale):
         """Pick one stripped content part per base_code (locale-aware)."""
         from odoo.addons.pns_ai_mcp.utils.context_utils import strip_xml_metadata
 
         context_parts = []
-        type_priority = ['core', 'locale', 'domain']
-        for ctype in type_priority:
-            bases_in_type = [
-                (base, data) for base, data in virtual_map.items()
-                if data['context_type'] == ctype
-            ]
-            bases_in_type.sort(key=lambda item: item[0])
-            for base_code, data in bases_in_type:
-                target_ctx = self._pick_resolved_variant(data, user_locale)
-                if not target_ctx:
-                    continue
-                try:
-                    context_parts.append(strip_xml_metadata(target_ctx.content))
-                except Exception:
-                    continue
+        for target_ctx in self._resolved_variants(virtual_map, user_locale):
+            try:
+                context_parts.append(strip_xml_metadata(target_ctx.content))
+            except Exception:
+                continue
         return context_parts
 
     @api.model
@@ -350,3 +354,14 @@ class AIContextComposition(models.Model):
         virtual_map = self._virtual_map_from_contexts(contexts)
         self._lazy_load_locale_variants(virtual_map, user_locale)
         return self._resolve_parts_from_virtual_map(virtual_map, user_locale)
+
+    @api.model
+    def assembled_context_codes(self, contexts, user_locale=None):
+        """Codes of the variants ``assemble_context_parts`` puts in the text."""
+        user_locale = self._normalize_user_locale(user_locale)
+        virtual_map = self._virtual_map_from_contexts(contexts)
+        self._lazy_load_locale_variants(virtual_map, user_locale)
+        return [
+            ctx.code
+            for ctx in self._resolved_variants(virtual_map, user_locale)
+        ]

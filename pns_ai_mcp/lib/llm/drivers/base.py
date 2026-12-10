@@ -492,3 +492,31 @@ class LLMDriver(ABC):
         if api_key:
             headers['Authorization'] = 'Bearer %s' % api_key
         return headers
+
+
+CACHE_MARK = {'type': 'ephemeral'}
+
+
+def split_system(messages):
+    """``(stable, rest, others)`` from the system messages.
+
+    ``stable`` is the first system text up to its ``cache_prefix_chars``;
+    ``rest`` is everything else the system says, in order; ``others`` are
+    the non-system messages. Without the key, all of it is ``rest``.
+    """
+    stable = ''
+    pieces = []
+    others = []
+    for msg in messages or []:
+        if msg.get('role') != 'system':
+            others.append(msg)
+            continue
+        text = msg.get('content') or ''
+        if not isinstance(text, str):
+            text = str(text)
+        cut = msg.get('cache_prefix_chars') or 0
+        if not stable and not pieces and 0 < cut <= len(text):
+            stable, text = text[:cut], text[cut:]
+        if text.strip():
+            pieces.append(text)
+    return stable, '\n\n'.join(p.strip('\n') for p in pieces), others
