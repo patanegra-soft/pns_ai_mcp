@@ -52,6 +52,25 @@ def _exec_error_response(controller, exec_error, code, safe_context, agent_llm,
         )
         return error_response
 
+    from odoo.addons.pns_ai_mcp.utils.sandbox_timeout import (
+        STATEMENT_TIMEOUT_HINT, is_statement_timeout,
+    )
+    if is_statement_timeout(exec_error):
+        error_response = _format_error_response(
+            -32603,
+            error_msg.strip() + STATEMENT_TIMEOUT_HINT,
+            {'error_type': error_type, 'statement_timeout': True},
+            retryable=True,
+        )
+        _log_relaxaicode_execution(
+            controller, code, error_response,
+            f"{error_type}: {error_msg}",
+            operation_type='read', agent_llm=agent_llm,
+            context_data=context_data,
+            phase=phase, return_mode=return_mode,
+        )
+        return error_response
+
     # The sandbox guard on a secret column (or parameter) is a code fix,
     # not a permission: the row stays readable without that column. Hand
     # it back to the model with the hint so it names the columns and runs

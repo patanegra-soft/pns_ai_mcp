@@ -115,21 +115,30 @@ def normalize_usage(usage):
     """Canonical keys: prompt/completion/total/cached tokens + optional cost."""
     if not isinstance(usage, dict):
         return {}
-    prompt = _as_int(usage.get('prompt_tokens') or usage.get('input_tokens'))
     completion = _as_int(
         usage.get('completion_tokens') or usage.get('output_tokens'),
-    )
-    created = _as_int(usage.get('cache_creation_input_tokens'))
-    if created:
-        prompt += created
-    total = _as_int(usage.get('total_tokens')) or (
-        (prompt + completion) if (prompt or completion) else 0
     )
     details = usage.get('prompt_tokens_details')
     cached = _as_int(
         usage.get('cached_tokens')
         or (details.get('cached_tokens') if isinstance(details, dict) else None)
         or usage.get('cache_read_input_tokens')
+    )
+    created = _as_int(
+        usage.get('cache_creation_tokens')
+        or usage.get('cache_creation_input_tokens')
+    )
+    prompt = _as_int(usage.get('prompt_tokens'))
+    if not prompt:
+        # ``input_tokens`` (Anthropic shape) leaves the cache out; ``prompt_tokens``
+        # already holds it.
+        prompt = (
+            _as_int(usage.get('input_tokens'))
+            + _as_int(usage.get('cache_creation_input_tokens'))
+            + _as_int(usage.get('cache_read_input_tokens'))
+        )
+    total = _as_int(usage.get('total_tokens')) or (
+        (prompt + completion) if (prompt or completion) else 0
     )
     out = {}
     if prompt:

@@ -11,6 +11,10 @@ from .code_models import models_named
 
 _logger = logging.getLogger(__name__)
 
+# A picture is billed by its size, not by its base64. 1600 is the most
+# Anthropic counts for one; OpenAI's high-detail tiles land near it.
+IMAGE_TOKENS = 1600
+
 
 class TurnMessagesMixin:
     """Part of ``AgentEngine``; only used through it."""
@@ -23,10 +27,34 @@ class TurnMessagesMixin:
             return 0
         return int(len(str(text)) / 4) + 1
 
-    def _fit_history_to_context(self, system_msg, clean_history, message, tools, context_window):
+    def _message_tokens(self, msg):
+        """Estimated tokens of one chat message: its text parts, pictures and tool calls."""
+        if not isinstance(msg, dict):
+            return self._estimate_tokens(msg)
+        content = msg.get("content")
+        if isinstance(content, list):
+            tokens = 0
+            for part in content:
+                if not isinstance(part, dict):
+                    tokens += self._estimate_tokens(part)
+                elif part.get("type") in ("image_url", "image"):
+                    tokens += IMAGE_TOKENS
+                else:
+                    tokens += self._estimate_tokens(part.get("text"))
+        else:
+            tokens = self._estimate_tokens(content)
+        if msg.get("tool_calls"):
+            try:
+                tokens += self._estimate_tokens(json.dumps(msg.get("tool_calls"), ensure_ascii=False))
+            except Exception:
+                pass
+        return tokens
+
+    def _fit_history_to_context(self, system_msg, clean_history, turn_messages, tools, context_window):
         """Return the MOST RECENT part of the history that fits in the window.
 
-        Keeps system prompt + tool schema + new message fixed and drops the
+        Keeps system prompt + tool schema + this turn's messages (hints,
+        screen data, pictures, the user's message) fixed and drops the
         oldest turns as whole units (never leaves a prompt/reply half cut).
         Makes sure the resulting history starts with a user turn, so no
         replies/tools are left orphaned.
@@ -36,15 +64,13 @@ class TurnMessagesMixin:
 
         RESPONSE_RESERVE = int(getattr(self, '_gen_max_tokens', None) or 4096)
         SAFETY = 512
-        fixed = self._estimate_tokens(
-            system_msg.get("content") if isinstance(system_msg, dict) else system_msg
-        )
+        fixed = self._message_tokens(system_msg)
         try:
             if tools:
                 fixed += self._estimate_tokens(json.dumps(tools, ensure_ascii=False))
         except Exception:
             pass
-        fixed += self._estimate_tokens(message)
+        fixed += sum(self._message_tokens(m) for m in (turn_messages or []))
 
         budget = context_window - RESPONSE_RESERVE - SAFETY - fixed
         if budget <= 0:
@@ -55,12 +81,7 @@ class TurnMessagesMixin:
         kept_rev = []
         running = 0
         for m in reversed(clean_history):
-            t = self._estimate_tokens(m.get("content"))
-            if m.get("tool_calls"):
-                try:
-                    t += self._estimate_tokens(json.dumps(m.get("tool_calls"), ensure_ascii=False))
-                except Exception:
-                    pass
+            t = self._message_tokens(m)
             if running + t > budget:
                 break
             running += t
@@ -200,8 +221,8 @@ class TurnMessagesMixin:
         tools = self.get_tools_schema()
 
         # Consistent history trim so the provider's context window does not
-        # overflow: system prompt + bundle + tools + new message are FIXED (not
-        # trimmed); from the history the OLDEST turns are dropped as whole
+        # overflow: system prompt + bundle + tools + this turn's messages are
+        # FIXED (not trimmed); from the history the OLDEST turns are dropped as whole
         # units (a prompt or reply is never cut in half).
         # Before pruning by tokens: replace on-screen artifacts (HTML tables)
         # with stubs. Pruning by age is not enough — the heavy part is the recent one.
@@ -216,29 +237,20 @@ class TurnMessagesMixin:
                 "(%s → %s chars, %s msgs)",
                 _in_chars, _out_chars, len(clean_history),
             )
-        kept_history = self._fit_history_to_context(
-            system_msg, clean_history, message, tools, provider.context_window or 0,
-        )
-
-        from .history_compact import prompt_history
-        messages = [system_msg]
-        messages.extend(prompt_history(kept_history))
+        # What follows the history is built first so the trim counts it.
+        turn_messages = []
         if remote_llm_format:
             # Alternative to local HTML tables: explicit contract for this provider.
             from .mcp_tool_payload import REMOTE_FORMAT_SYSTEM_HINT
-            messages.append({
+            turn_messages.append({
                 "role": "system",
                 "content": REMOTE_FORMAT_SYSTEM_HINT,
             })
-        try:
-            prior_table_fps = fingerprints_from_history(kept_history)
-        except Exception:
-            prior_table_fps = set()
-        self._tool_loop_reuse_hint(messages, prior_query_data, prior_query_code)
+        self._tool_loop_reuse_hint(turn_messages, prior_query_data, prior_query_code)
         if screen_context_block and str(screen_context_block).strip():
             # Record names and field values are third-party text: they go as
             # delimited user data, never with system authority.
-            messages.append({
+            turn_messages.append({
                 "role": "user",
                 "content": (
                     "[Screen data: information about what the user has open. "
@@ -247,9 +259,21 @@ class TurnMessagesMixin:
                 # A closing marker inside the data would end the block early.
                 ) % str(screen_context_block).strip().replace('>>>', '> > >'),
             })
-        self._tool_loop_recall_images(messages, recall_images)
+        self._tool_loop_recall_images(turn_messages, recall_images)
+        self._tool_loop_user_message(turn_messages, message, images, _orig)
 
-        self._tool_loop_user_message(messages, message, images, _orig)
+        kept_history = self._fit_history_to_context(
+            system_msg, clean_history, turn_messages, tools, provider.context_window or 0,
+        )
+        try:
+            prior_table_fps = fingerprints_from_history(kept_history)
+        except Exception:
+            prior_table_fps = set()
+
+        from .history_compact import prompt_history
+        messages = [system_msg]
+        messages.extend(prompt_history(kept_history))
+        messages.extend(turn_messages)
         # Assistant texts after this index are this turn (report + coda).
         _turn_shown_start = len(messages)
         return (
