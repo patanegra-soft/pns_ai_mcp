@@ -1532,6 +1532,10 @@ class MCPServerController(http.Controller):
                 system_content = env['ai.agent'].get_for_agent(
                     mcp_agent, user_locale=user_lang,
                 )
+                from ..utils.prompt_blocks import select_blocks, user_facts
+                system_content, _blocks = select_blocks(
+                    system_content, user_facts(env),
+                )
                 args = params.get('arguments') or {}
                 if not isinstance(args, dict):
                     args = {}

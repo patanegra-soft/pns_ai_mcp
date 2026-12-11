@@ -8,7 +8,8 @@ The prompt that goes to the model between turns must not replay rendered
 rows. Point at the on-screen artifact and the server-side dataset cache
 (``previous_result``). Same-turn ReAct: compose-agent tabular tool results
 are stubbed in ``mcp_tool_payload.tool_result_json_for_llm``; errors stay
-intact. compose-model still sends the rows.
+intact. compose-model and inspect_result still send the rows, cut to
+``mcp_tool_payload.LLM_ROWS_MAX_CHARS``.
 
 See ``docs/decisions/historial_llm_stubs.md``.
 """
