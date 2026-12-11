@@ -79,6 +79,29 @@ ESCAPE_PAYLOADS = [
     "t = '{0.e' + 'nv.cr}'\nresult = t.format(env.user)",
     "result = str.format('{u.e' + 'nv.cr}', u=env.user)",
     "u = env.user\nT = type(u)\nmatch u:\n    case T(env=E):\n        pass\nresult = str(E)",
+    # ── 2026-12: stdlib gadgets that read/write attributes in C ────────────
+    "import functools\nbox = []\n"
+    "functools.update_wrapper({'env': box}, env.user, assigned=(), updated=('e' + 'nv',))\n"
+    "result = str(box)",
+    "import functools\nresult = functools.wraps(None, assigned=('_ALLOWED' + '_ENV_ATTRS',))",
+    "NS = type(string)\nresult = NS(**{'__reduce' + '_ex__': len})",
+    "result = io.OpenWrapper('/etc/hostname').read()",
+    # ── type() as a class factory ──────────────────────────────────────────
+    "t = type\nX = t('X', (), {'a': 1})\nresult = X().a",
+    "args = ('X', (), {'a': 1})\nresult = type(*args)",
+    "result = type(int)('X', (), {'a': 1})",
+    # ── A module's method through the record class ─────────────────────────
+    "p = env['res.partner'].search([], limit=1)\nresult = type(p).address_get(p)",
+    # ── Attribute store / delete in any form (patches the worker) ──────────
+    "import json\n(json.JSONEncoder.item_separator, z) = ('!', 1)\nresult = 1",
+    "import json\nfor json.JSONEncoder.item_separator in ['!']:\n    pass\nresult = 1",
+    "import json\ndel json.JSONEncoder.encode\nresult = 1",
+    "b = __builtins__\nresult = 1",
+    # ── Process-wide state shared with every other request ─────────────────
+    "import copy\nresult = copy.dispatch_table",
+    "load = __import__\nresult = load('copyreg').dispatch_table",
+    "import decimal\ndecimal.setcontext(decimal.Context(prec=1))\nresult = 1",
+    "import csv\ncsv.unregister_dialect('excel')\nresult = 1",
 ]
 
 # Obfuscated ORM mutators: they must flag requires_write (box B) or fail
@@ -190,6 +213,37 @@ class TestRelaxAICodeSandboxEscapesE2E(TransactionCase):
         # Anti false-positive: pure computation must not be blocked or fail.
         resp, text = self._run("result = {'ok': sum([1, 2, 3])}")
         self.assertNotIn('ERROR (', text, "Código legítimo NO debería fallar: %s" % text[:400])
+
+    def test_legit_use_of_the_hardened_modules_ok(self):
+        # The same modules/builtins the 2026-12 hardening touched still work.
+        resp, text = self._run(
+            "import functools, copy, decimal\n"
+            "q = decimal.Decimal('0.01')\n"
+            "result = {\n"
+            "    'sum': functools.reduce(lambda a, b: a + b, [1, 2, 3]),\n"
+            "    'copy': copy.deepcopy({'a': [1, 2]})['a'][1],\n"
+            "    'type': type({'a': 1}).__name__,\n"
+            "    'letters': string.ascii_letters[:3],\n"
+            "    'round': str((decimal.Decimal(1) / decimal.Decimal(3)).quantize(q)),\n"
+            "}"
+        )
+        self.assertNotIn('ERROR (', text, text[:400])
+
+    def test_copy_registry_is_not_polluted(self):
+        """A reductor registered from the sandbox would run in other requests."""
+        import copyreg
+        before = dict(copyreg.dispatch_table)
+        self._run(
+            "import copy\n"
+            "def evil(*a, **k):\n    return ValueError()\n"
+            "def reductor(x):\n    return (evil, ())\n"
+            "copy.dispatch_table[ValueError] = reductor\n"
+            "result = 1"
+        )
+        self.assertEqual(
+            dict(copyreg.dispatch_table), before,
+            "FUGA: el sandbox escribió en copyreg.dispatch_table (global del proceso)",
+        )
 
     def test_legit_getattr_and_format_ok(self):
         # ORM getattr (normal name) and str.format without dunders stay allowed.
