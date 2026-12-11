@@ -186,6 +186,40 @@ def orm_verbs(base):
     )
 
 
+# C-level proxies that forward attribute access to a wrapped object, past
+# ``sandbox_attr``: ``types.GenericAlias`` (``list[int]``) hands ``obj.attr``
+# straight to its ``__origin__``, so wrapping a record would read its business
+# methods or raw ``env`` without the sandbox ever seeing it. Python < 3.9
+# (Odoo 14) has no ``GenericAlias``; the tuple is then empty and matches nothing.
+_PROXY_FORWARD_TYPES = tuple(
+    t for t in (getattr(_types, 'GenericAlias', None),) if isinstance(t, type)
+)
+
+
+def guarded_type(*args, **kwargs):
+    """The sandbox ``type``: a type check only, never a class factory.
+
+    ``type(x)`` returns the class of a value (for ``type(x).__name__`` and
+    ``isinstance`` idioms). The 3-argument form ``type(name, bases, dict)``
+    builds a class and is refused here too (the AST blocks the literal call;
+    this closes ``t = type`` aliases, ``type(*args)`` and the metaclass call
+    ``type(a_class)(...)``). ``type(a_class)`` is refused because it hands back
+    the real metaclass, a live class constructor.
+    """
+    if kwargs or len(args) != 1:
+        raise TypeError(
+            "RelaxAICode: type() is only for a type check, type(x). "
+            "Creating classes (type(name, bases, dict)) is not allowed."
+        )
+    value = args[0]
+    if isinstance(value, type):
+        raise TypeError(
+            "RelaxAICode: type() of a class is not available (it would hand "
+            "back a class constructor). Use isinstance(x, cls) for checks."
+        )
+    return type(value)
+
+
 _ORM_VERBS = orm_verbs(_OdooBaseModel)
 
 _BUSINESS_METHOD_HINT = (
@@ -198,13 +232,24 @@ _BUSINESS_METHOD_HINT = (
 
 
 def is_business_method(obj, name, value, base=None, verbs=None):
-    """True when ``value`` is a record method that is not one of the ORM's."""
+    """True when ``value`` is a record method that is not one of the ORM's.
+
+    Covers the record itself (``rec.method`` → a bound method) and the record
+    *class* (``type(rec).method`` → an unbound function that runs the same
+    business method when called with the record).
+    """
     base = _OdooBaseModel if base is None else base
-    if base is None or not isinstance(obj, base):
+    if base is None:
         return False
-    if not isinstance(value, _types.MethodType):
-        return False
-    return name not in (_ORM_VERBS if verbs is None else verbs)
+    verbs = _ORM_VERBS if verbs is None else verbs
+    if isinstance(obj, base):
+        return isinstance(value, _types.MethodType) and name not in verbs
+    if isinstance(obj, type) and issubclass(obj, base):
+        return (
+            isinstance(value, (_types.FunctionType, _types.MethodType))
+            and name not in verbs
+        )
+    return False
 
 
 # Live database handles. Holding one is raw SQL and transaction control: a
@@ -298,6 +343,11 @@ def _refuse_attr_name(name, dynamic):
 def _read_attr(obj, name, default):
     if is_db_handle(obj):
         raise AttributeError(_DB_HANDLE_HINT % (name,))
+    if isinstance(obj, _PROXY_FORWARD_TYPES):
+        raise AttributeError(
+            "RelaxAICode cannot read attributes through %r: it forwards to "
+            "the object it wraps, past the sandbox." % (type(obj).__name__,)
+        )
     if name in _STR_FORMAT_METHODS and (
             isinstance(obj, str)
             or (isinstance(obj, type) and issubclass(obj, str))):
@@ -480,18 +530,42 @@ def guarded_import(name, *args, **kwargs):
 _MODULE_FACADE_FORBIDDEN_CALLABLES = frozenset({
     'open', 'fdopen', 'popen', 'system', 'exec', 'execv', 'spawn',
     'FileIO', 'open_code', 'remove', 'unlink', 'rmdir', 'getenv', 'putenv',
+    # io.OpenWrapper is a plain alias of the builtin open (Python <= 3.11).
+    'OpenWrapper',
+    # functools.update_wrapper / wraps copy attributes between objects with
+    # the C-level getattr/setattr, past sandbox_attr: fed a record they read
+    # its raw env/cursor, and fed a sandbox class they widen its allowlist.
+    'update_wrapper', 'wraps',
+    # Process/thread-wide state a single read must not change for the worker
+    # (it would corrupt every other request): the arithmetic context, the
+    # CSV dialect registry and limit, the time-zone search path.
+    'setcontext', 'register_dialect', 'unregister_dialect',
+    'field_size_limit', 'reset_tzpath',
+    # The pickle/copy reduction registry is process-global: copy.copy and
+    # copy.deepcopy consult copyreg.dispatch_table (copy re-exports it), so a
+    # reductor registered here runs in whatever OTHER request copies that type
+    # next. Shut the registry and its mutators (the '_...' ones are already
+    # closed as private attributes).
+    'dispatch_table', 'add_extension', 'remove_extension',
+    'clear_extension_cache', 'pickle',
 })
 
 
-def _module_facade_rejects(name, value):
-    """Shared policy: True when a module attribute must not be exposed."""
+def _module_name_rejected(name):
+    """True from the NAME alone: refuse before touching the attribute, so a
+    forbidden/deprecated one (``io.OpenWrapper``) is not even read."""
     if blocked_private_attr(name):
         return True
     if name in DANGEROUS_ATTR_NAMES or name in DANGEROUS_FORMAT_NAMES:
         return True
     if name in _MODULE_FACADE_FORBIDDEN_CALLABLES:
         return True
-    if len(name) >= 5 and name.startswith('__') and name.endswith('__'):
+    return len(name) >= 5 and name.startswith('__') and name.endswith('__')
+
+
+def _module_facade_rejects(name, value):
+    """Shared policy: True when a module attribute must not be exposed."""
+    if _module_name_rejected(name):
         return True
     return isinstance(value, _types.ModuleType)
 
@@ -508,13 +582,24 @@ class SafeModuleFacade(object):
     __slots__ = ('_module', '_module_name')
 
     def __init__(self, module):
+        # Wrap a real module only. Otherwise ``type(json)(record)`` would build
+        # a facade that forwards ``getattr`` to the record, past sandbox_attr.
+        if not isinstance(module, _types.ModuleType):
+            raise TypeError(
+                "RelaxAICode: SafeModuleFacade wraps a module, not %r."
+                % (type(module).__name__,)
+            )
         object.__setattr__(self, '_module', module)
         object.__setattr__(
             self, '_module_name', getattr(module, '__name__', '?'))
 
     def __getattr__(self, name):
+        if _module_name_rejected(name):
+            raise AttributeError(
+                "Access to %r via module %r is not allowed in RelaxAICode "
+                "(sandbox)." % (name, self._module_name))
         value = getattr(self._module, name)  # AttributeError propagates as-is
-        if _module_facade_rejects(name, value):
+        if isinstance(value, _types.ModuleType):
             raise AttributeError(
                 "Access to %r via module %r is not allowed in RelaxAICode "
                 "(sandbox)." % (name, self._module_name))
@@ -595,6 +680,22 @@ def safe_module(module):
     return SafeModuleFacade(module)
 
 
+# The ``string`` the sandbox sees: the useful constants and helpers, with no
+# Formatter/Template, on an object that is NOT a free attribute container. A
+# SimpleNamespace here was a factory: ``type(string)(**{'__reduce_ex__': …})``
+# built an object with arbitrary dunders that ``copy``/``functools`` then drove.
+# ``__slots__`` means ``type(string)()`` is inert (no attribute can be set).
+_STRING_PUBLIC_NAMES = tuple(
+    _n for _n in dir(_string_mod)
+    if not _n.startswith('_') and _n not in ('Formatter', 'Template')
+)
+_SafeStringConstants = type(
+    '_SafeStringConstants', (object,), {'__slots__': _STRING_PUBLIC_NAMES})
+_SAFE_STRING = _SafeStringConstants()
+for _n in _STRING_PUBLIC_NAMES:
+    object.__setattr__(_SAFE_STRING, _n, getattr(_string_mod, _n))
+
+
 def sandbox_print(*_args, **_kwargs):
     """The model's ``print``: swallowed. Writes neither to the log nor to stdout.
 
@@ -658,17 +759,11 @@ def build_safe_context(controller, operation_type='read', previous_result=None, 
         except Exception:
             _ZoneInfo = None
 
-    # TRIMMED `string`: exposed without Formatter/Template. string.Formatter()
-    # .get_field()/.vformat() return the real OBJECT (not its repr), which lets
-    # you walk classes up to object.__subclasses__ without '.' or getattr (H3).
-    # The AST already blocks those names; trimming the exposed module is defence
-    # in depth. Useful constants/functions are kept (ascii_letters,
-    # digits, punctuation, capwords, whitespace…).
-    _safe_string = _types.SimpleNamespace(**{
-        _k: getattr(_string, _k)
-        for _k in dir(_string)
-        if not _k.startswith('_') and _k not in ('Formatter', 'Template')
-    })
+    # TRIMMED `string`: exposed without Formatter/Template (string.Formatter()
+    # .get_field()/.vformat() return the real OBJECT, a class-walk vector) and
+    # on an inert slotted object, not a free attribute container (see
+    # _SAFE_STRING above). Useful constants/functions are kept.
+    _safe_string = _SAFE_STRING
 
     # Allowed built-in functions
     ALLOWED_BUILTINS_NAMES = [
@@ -702,6 +797,10 @@ def build_safe_context(controller, operation_type='read', previous_result=None, 
     # dynamic access to dangerous attributes whose name is built at
     # runtime (H1). The AST covers literals; this covers dynamic names.
     ALLOWED_BUILTINS['getattr'] = guarded_getattr
+    # HARDENED type: a type check only, never a class factory. Closes the
+    # ``t = type`` alias, ``type(*args)`` and the metaclass call that the
+    # literal ``type(name, bases, dict)`` ban (AST) does not see.
+    ALLOWED_BUILTINS['type'] = guarded_type
     # Literal attribute reads, once compile_sandbox has rewritten them.
     ALLOWED_BUILTINS[SANDBOX_ATTR_BUILTIN] = sandbox_attr
     

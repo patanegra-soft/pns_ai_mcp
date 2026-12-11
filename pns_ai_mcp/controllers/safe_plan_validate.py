@@ -246,6 +246,15 @@ def validate_safe_plan(steps, env):
                 cusp = crud_cusp_error(env, step['model'], op, step)
                 if cusp:
                     return False, 'Step %s: %s' % (i + 1, cusp)
+                from ..utils.x2many_commands import (
+                    bare_x2many_error, x2many_names,
+                )
+                bare = bare_x2many_error(
+                    step.get('overrides') if op == 'copy' else step.get('values'),
+                    x2many_names(env[step['model']]._fields),
+                )
+                if bare:
+                    return False, 'Step %s: %s' % (i + 1, bare)
         if op == 'create' and not isinstance(step.get('values'), dict):
             return False, f"Step {i + 1}: 'create' requires 'values' (field object)."
         if op == 'create' and env is not None:

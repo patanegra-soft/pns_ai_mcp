@@ -270,19 +270,13 @@ def request_safe_plan(env, steps, title='Supervised operation',
     if replaced:
         return replaced
 
-    from ..utils.module_update_heal import steps_fingerprint
-    fp = steps_fingerprint(steps)
-    now = fields.Datetime.now()
-    twins = env['ai.safe.operation'].sudo().search([
-        ('user_id', '=', env.uid),
-        ('status', '=', 'pending'),
-        ('executed', '=', False),
-        ('expires_at', '>', now),
-    ], order='id desc', limit=15)
-    for twin in twins:
-        data = twin.get_operation_data() or {}
-        if steps_fingerprint(data.get('plan_steps')) != fp:
-            continue
+    from ..utils.pending_twin import pending_twin
+    from ..utils.session_download import resolve_session_ref
+
+    twin, data = pending_twin(
+        env, steps, resolve_session_ref(env), fields.Datetime.now(),
+    )
+    if twin:
         plan_desc = data.get('plan') or describe_safe_plan(env, steps)
         danger = data.get('danger_level') or compute_danger_level(steps, env=env)
         return {
@@ -296,8 +290,6 @@ def request_safe_plan(env, steps, title='Supervised operation',
         }
 
     user_id = env.uid
-
-    from ..utils.session_download import resolve_session_ref
 
     # Own cursor: do not mix the commit with the SSE generator (O14 SERIALIZATION).
     verification_id = None
@@ -511,8 +503,10 @@ def tool_safe_plan_request(controller, arguments):
             'executed': False,
             # Prescriptive: tell the LLM the ONLY sentence it should say
             'message': (
-                '[PENDING] success=true means the confirm toast was created; '
-                'the ERP has NOT changed. Tell the user ONLY: '
+                ('[PENDING] This same plan was already waiting; no new toast. '
+                 if pending.get('reused_pending') else
+                 '[PENDING] success=true means the confirm toast was created; ')
+                + 'the ERP has NOT changed. Tell the user ONLY: '
                 '"Confirm in Odoo to continue." Do not say it is done. '
                 'Do not call relaxaicode.'
             ),
