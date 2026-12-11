@@ -19,6 +19,30 @@ except ImportError:
         return text
 
 
+def _usage_from(raw):
+    """OpenAI-shaped usage from an Anthropic ``usage`` object.
+
+    Anthropic's ``input_tokens`` leaves out what was written to and read
+    from the prompt cache; ``prompt_tokens`` here is all three, so it means
+    what the model read, as in the OpenAI shape.
+    """
+    raw = raw if isinstance(raw, dict) else {}
+    written = int(raw.get('cache_creation_input_tokens') or 0)
+    read = int(raw.get('cache_read_input_tokens') or 0)
+    prompt = int(raw.get('input_tokens') or 0) + written + read
+    completion = int(raw.get('output_tokens') or 0)
+    usage = {
+        'prompt_tokens': prompt,
+        'completion_tokens': completion,
+        'total_tokens': prompt + completion,
+    }
+    if read:
+        usage['cached_tokens'] = read
+    if written:
+        usage['cache_creation_tokens'] = written
+    return usage
+
+
 class AnthropicDriver(LLMDriver):
     """Driver for Anthropic Claude Messages API.
 
@@ -225,7 +249,7 @@ class AnthropicDriver(LLMDriver):
             )
         text = ''
         calls = {}
-        usage = {}
+        counted = {}
         try:
             for raw in response.iter_lines():
                 if not raw:
@@ -263,24 +287,18 @@ class AnthropicDriver(LLMDriver):
                                 'arguments': '',
                             },
                         }
-                elif kind == 'message_start':
-                    got = (chunk.get('message') or {}).get('usage') or {}
-                    if got.get('input_tokens'):
-                        usage['prompt_tokens'] = got.get('input_tokens')
-                elif kind == 'message_delta':
-                    got = chunk.get('usage') or {}
-                    if got.get('output_tokens'):
-                        usage['completion_tokens'] = got.get('output_tokens')
+                elif kind in ('message_start', 'message_delta'):
+                    got = (
+                        (chunk.get('message') or {}).get('usage')
+                        if kind == 'message_start' else chunk.get('usage')
+                    ) or {}
+                    counted.update({k: v for k, v in got.items() if v})
         finally:
             response.close()
         message = {'role': 'assistant', 'content': text}
         if calls:
             message['tool_calls'] = [calls[i] for i in sorted(calls)]
-        if usage.get('prompt_tokens') or usage.get('completion_tokens'):
-            usage['total_tokens'] = (
-                int(usage.get('prompt_tokens') or 0)
-                + int(usage.get('completion_tokens') or 0)
-            )
+        usage = _usage_from(counted) if counted else {}
         yield {'done': True, 'message': message, 'usage': usage}
 
     def chat_completion(self, messages, tools=None, **kwargs):
@@ -650,9 +668,5 @@ class AnthropicDriver(LLMDriver):
                 "message": message,
                 "finish_reason": "tool_calls" if tool_calls else "stop"
             }],
-            "usage": {
-                "prompt_tokens": data.get("usage", {}).get("input_tokens", 0),
-                "completion_tokens": data.get("usage", {}).get("output_tokens", 0),
-                "total_tokens": data.get("usage", {}).get("input_tokens", 0) + data.get("usage", {}).get("output_tokens", 0)
-            }
+            "usage": _usage_from(data.get("usage")),
         }

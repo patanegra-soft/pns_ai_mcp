@@ -185,11 +185,19 @@ def open_readonly_env(base_env):
     from odoo.exceptions import UserError
     from ..utils.sandbox_secrets import SANDBOX_CURSOR_FLAG
     from ..utils.one_company import one_company_context
+    from ..utils.sandbox_timeout import (
+        STATEMENT_TIMEOUT_PARAM, statement_timeout_ms,
+    )
     context = one_company_context(base_env)
+    timeout_ms = statement_timeout_ms(
+        base_env['ir.config_parameter'].sudo().get_param(STATEMENT_TIMEOUT_PARAM)
+    )
     cr = base_env.registry.cursor()
     try:
         # Must be the first real statement of the transaction.
         cr.execute('SET TRANSACTION READ ONLY')
+        if timeout_ms:
+            cr.execute('SET LOCAL statement_timeout = %s', (timeout_ms,))
         # Without the flag, secret columns would be readable (models/sandbox_secret_read.py).
         setattr(cr, SANDBOX_CURSOR_FLAG, True)
     except Exception as exc:

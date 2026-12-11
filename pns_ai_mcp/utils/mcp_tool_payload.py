@@ -505,6 +505,76 @@ def probe_json_for_llm(result):
     return clean
 
 
+# What one tool result may put in front of the model when it carries rows
+# (a probe, or compose-model). The rows stay whole for the next code.
+LLM_ROWS_MAX_CHARS = 60000
+ROWS_CUT_NOTE = (
+    'Only the first rows are here (%d of %d). Compute over all of them in '
+    'code (previous_result, or the same query) instead of reading them here.'
+)
+
+
+def _row_lists(payload):
+    """``(holder, key)`` of every list of row dicts in a payload."""
+    found = []
+    for key in ('data', 'items'):
+        rows = payload.get(key)
+        if isinstance(rows, list) and rows and isinstance(rows[0], dict):
+            found.append((payload, key))
+    for key in ('groups', 'sections', 'tables'):
+        block = payload.get(key)
+        if not isinstance(block, list):
+            continue
+        for index, item in enumerate(block):
+            if isinstance(item, dict):
+                for inner in ('data', 'rows', 'items'):
+                    rows = item.get(inner)
+                    if isinstance(rows, list) and rows and isinstance(rows[0], dict):
+                        found.append((item, inner))
+                        break
+            elif isinstance(item, list) and item and isinstance(item[0], dict):
+                found.append((block, index))
+    return found
+
+
+def fit_rows_for_llm(result, max_chars=LLM_ROWS_MAX_CHARS):
+    """``result`` with its row lists cut so its JSON fits ``max_chars``.
+
+    Each list keeps its first rows, in proportion. A result without rows,
+    or already small enough, comes back as it was.
+    """
+    text = json.dumps(result, ensure_ascii=False, default=str)
+    if len(text) <= max_chars:
+        return result
+    out = json.loads(text)
+    if isinstance(out, list):
+        out = {'data': out}
+    inner = unwrap_tool_payload(out)
+    if not isinstance(inner, dict):
+        return result
+    lists = _row_lists(inner)
+    if not lists:
+        return result
+    full = [list(holder[key]) for holder, key in lists]
+    total = sum(len(rows) for rows in full)
+    ratio = max_chars / float(len(text)) * 0.9
+    for _attempt in range(12):
+        for (holder, key), rows in zip(lists, full):
+            holder[key] = rows[:max(1, int(len(rows) * ratio))]
+        sent = sum(len(holder[key]) for holder, key in lists)
+        inner['__rows_cut__'] = {'sent': sent, 'total': total}
+        inner['rows_note'] = ROWS_CUT_NOTE % (sent, total)
+        if inner is not out:
+            rewrap_tool_payload(out, inner)
+        if (
+            len(json.dumps(out, ensure_ascii=False, default=str)) <= max_chars
+            or sent == len(lists)
+        ):
+            break
+        ratio *= 0.7
+    return out
+
+
 def tool_result_json_for_llm(result, remote_flag, shown_to_user=True):
     """Serialize a tool result for the LLM.
 
@@ -521,6 +591,7 @@ def tool_result_json_for_llm(result, remote_flag, shown_to_user=True):
         result = local_tool_result_for_llm(result)
     else:
         result = probe_json_for_llm(result)
+    result = fit_rows_for_llm(result)
     return _json.dumps(result, ensure_ascii=False, default=str)
 
 
