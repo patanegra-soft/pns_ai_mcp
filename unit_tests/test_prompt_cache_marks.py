@@ -107,6 +107,56 @@ def test_a_refused_mark_is_retried_plain(monkeypatch):
     assert isinstance(sent[1]['messages'][0]['content'], str)
 
 
+_CACHE_USAGE = {
+    'input_tokens': 100,
+    'cache_creation_input_tokens': 50,
+    'cache_read_input_tokens': 200,
+}
+
+
+def test_anthropic_counts_the_cache(monkeypatch):
+    import requests
+
+    class _Counted(_Resp):
+        def json(self):
+            body = super().json()
+            body['usage'] = dict(_CACHE_USAGE, output_tokens=20)
+            return body
+
+    monkeypatch.setattr(requests, 'post', lambda *a, **k: _Counted())
+    usage = _init(AnthropicDriver(), 'anthropic').chat_completion(_MESSAGES)['usage']
+    assert usage == {
+        'prompt_tokens': 350, 'completion_tokens': 20, 'total_tokens': 370,
+        'cached_tokens': 200, 'cache_creation_tokens': 50,
+    }
+
+
+def test_anthropic_stream_counts_the_cache(monkeypatch):
+    import json
+
+    import requests
+
+    events = [
+        {'type': 'message_start', 'message': {'usage': dict(_CACHE_USAGE, output_tokens=1)}},
+        {'type': 'content_block_delta', 'delta': {'type': 'text_delta', 'text': 'ok'}},
+        {'type': 'message_delta', 'usage': {'output_tokens': 20}},
+    ]
+
+    class _Stream(_Resp):
+        def iter_lines(self):
+            return [('data: ' + json.dumps(e)).encode() for e in events]
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(requests, 'post', lambda *a, **k: _Stream())
+    pieces = list(_init(AnthropicDriver(), 'anthropic').iter_chat(_MESSAGES))
+    assert pieces[-1]['usage'] == {
+        'prompt_tokens': 350, 'completion_tokens': 20, 'total_tokens': 370,
+        'cached_tokens': 200, 'cache_creation_tokens': 50,
+    }
+
+
 def test_anthropic_caches_the_stable_block_only(monkeypatch):
     sent = _capture(monkeypatch)
     _init(AnthropicDriver(), 'anthropic').chat_completion(_MESSAGES)

@@ -31,6 +31,22 @@ def test_ast_blocks_escape_payload(code):
     assert err
 
 
+@pytest.mark.parametrize('code', corpus.AST_ATTRIBUTE_STORE_BLOCKED)
+def test_ast_blocks_attribute_store_in_every_form(code):
+    """A monkeypatch of a class/module persists for the worker: refuse any
+    Attribute in Store/Del context, whatever target syntax hides it."""
+    good, err, _write = v.validate_relaxaicode_source_ast(code)
+    assert not good, "El AST debería RECHAZAR la escritura de atributo:\n%s" % code
+    assert v_base.ast_error_code(err) == 'ATTR_STORE'
+
+
+@pytest.mark.parametrize('code', corpus.AST_BUILTINS_NAME_BLOCKED)
+def test_ast_blocks_bare_builtins_name(code):
+    good, err, _write = v.validate_relaxaicode_source_ast(code)
+    assert not good, "El AST debería RECHAZAR '__builtins__' como nombre:\n%s" % code
+    assert v_base.ast_error_code(err) == 'BUILTINS'
+
+
 @pytest.mark.parametrize('code', corpus.AST_ALLOWED)
 def test_ast_allows_legit_code(code):
     good, err, _write = v.validate_relaxaicode_source_ast(code)

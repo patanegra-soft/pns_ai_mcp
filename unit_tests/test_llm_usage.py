@@ -50,18 +50,32 @@ def test_classify_usage_support():
     assert u.classify_usage_support({'error': 'timeout'}) == 'unknown'
 
 
-def test_normalize_sums_cache_creation_tokens():
+def test_anthropic_input_leaves_the_cache_out():
     out = u.normalize_usage({
         'input_tokens': 100,
         'output_tokens': 20,
         'cache_creation_input_tokens': 50,
         'cache_read_input_tokens': 200,
     })
-    assert out['prompt_tokens'] == 150
+    assert out['prompt_tokens'] == 350
     assert out['completion_tokens'] == 20
-    assert out['total_tokens'] == 170
+    assert out['total_tokens'] == 370
     assert out['cached_tokens'] == 200
     assert out['cache_creation_tokens'] == 50
+
+
+def test_prompt_tokens_already_hold_the_cache():
+    out = u.normalize_usage({
+        'prompt_tokens': 350,
+        'completion_tokens': 20,
+        'cached_tokens': 200,
+        'cache_creation_tokens': 50,
+    })
+    assert out['prompt_tokens'] == 350
+    assert out['total_tokens'] == 370
+    assert out['cached_tokens'] == 200
+    assert out['cache_creation_tokens'] == 50
+    assert u.normalize_usage(out) == out
 
 
 def test_normalize_and_add():

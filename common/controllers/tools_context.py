@@ -235,6 +235,10 @@ def tool_get_context(controller, arguments: dict) -> dict:
             bundled_content = env['ai.agent'].get_for_agent(
                 mcp_agent, user_locale=user_lang,
             )
+            from ..utils.prompt_blocks import select_blocks, user_facts
+            bundled_content, _blocks = select_blocks(
+                bundled_content, user_facts(env),
+            )
             query = (
                 arguments.get('query')
                 or arguments.get('user_message')

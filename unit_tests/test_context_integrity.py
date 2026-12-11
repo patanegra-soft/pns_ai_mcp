@@ -30,9 +30,8 @@ def test_skill_launch_matches_the_engine():
     prompt = _text('common', 'ai', 'contexts', 'core', 'system_prompt.xml')
     assert 'own trigger phrases (one match)' in prompt
     assert 'Slash procedures run only via /command' not in prompt
-    # The reject texts the model reads after a sandbox refusal say the same.
-    assert 'copy another skill' in prompt
-    assert 'Query the business models' in prompt
+    # Inspecting ai.skill is taught by the sandbox refusal only, not twice.
+    assert 'copy another skill' not in prompt
     for engine in (validators_source(), _text('common', 'utils', 'error_ux.py')):
         assert 'run only via' not in engine
         assert "own trigger phrases; the model does not launch it" in engine

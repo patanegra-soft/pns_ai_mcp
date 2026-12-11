@@ -306,6 +306,134 @@ RUNTIME_PRIVILEGE_ESCAPES = [
     "result = env(user=1)",
 ]
 
+# ── Attribute STORE / DELETE in every syntactic form. The old write detector
+# only saw a plain ``obj.attr = x`` (Assign); the hidden targets below patched
+# a class or module (``json.JSONEncoder.encode = spy``) for the WHOLE worker,
+# past requires_write. The AST now refuses any Attribute in Store/Del context.
+AST_ATTRIBUTE_STORE_BLOCKED = [
+    # Plain store, tuple-unpack, for-target, with-as, comprehension target.
+    "import json\njson.JSONEncoder.item_separator = '!'\nresult = 1",
+    "import json\n(json.JSONEncoder.encode, z) = (len, 1)\nresult = 1",
+    "import json\nfor json.JSONEncoder.encode in [len]:\n    pass\nresult = 1",
+    "import json, io\nwith io.StringIO() as json.JSONEncoder.item_separator:\n"
+    "    pass\nresult = 1",
+    "import json\n[0 for json.JSONEncoder.encode in [len]]\nresult = 1",
+    "import json\njson.JSONEncoder.item_separator: str = '!'\nresult = 1",
+    # Augmented assign with an operator the old detector did not list (*=).
+    "import json\njson.JSONEncoder.item_separator *= 3\nresult = 1",
+    # Delete of a class / module attribute.
+    "import json\ndel json.JSONEncoder.encode\nresult = 1",
+    # Patch a method of the record class (hits every user of the worker).
+    "p = env['res.partner'].browse(1)\n(type(p).search, z) = (len, 1)\nresult = 1",
+    # The engine's own env wrapper allowlist.
+    "G = type(env)\nG.x = 1\nresult = 1",
+]
+
+# ── Bare ``__builtins__`` (not as an attribute): the execution builtins dict
+# itself, from which the code could rebind its own guarded builtins.
+AST_BUILTINS_NAME_BLOCKED = [
+    "b = __builtins__\nresult = 1",
+    "b = __builtins__\nb['len'] = max\nresult = len([3, 9])",
+]
+
+# ── Payloads that PASS the AST (names are plain) and must be stopped by the
+# runtime walls of build_safe_context: the module facades, guarded_type, the
+# inert ``string`` and the business-method / db-handle checks. Each one ran a
+# real escape before the 2026-12 hardening. The host test builds the real
+# safe context with Odoo-shaped doubles and asserts: refused BY THAT WALL (a
+# piece of its message, so a failure for another reason does not count), no
+# SQL reached the cursor, and no business method ran.
+# Each entry is (code, piece of the refusal message).
+RUNTIME_CONTEXT_ESCAPES = [
+    # functools.update_wrapper / wraps: a getattr/setattr gadget in C that
+    # skips sandbox_attr. Fed a record it reads the raw env → cr → execute;
+    # fed a function it reads __globals__ → the process builtins → import os;
+    # used as setattr it widens the env wrapper's own allowlist.
+    ("import functools\n"
+     "box = []\n"
+     "def grab(obj, attr):\n"
+     "    functools.update_wrapper({attr: box}, obj, assigned=(), updated=(attr,))\n"
+     "    return box\n"
+     "raw = grab(user, 'e' + 'nv')\n"
+     "result = 1",
+     "'update_wrapper' via module 'functools'"),
+    ("import functools\n"
+     "key = '__glo' + 'bals__'\n"
+     "result = functools.update_wrapper(None, print, assigned=(), updated=(key,))",
+     "'update_wrapper' via module 'functools'"),
+    ("import functools\n"
+     "name = '_ALLOWED' + '_ENV_ATTRS'\n"
+     "result = functools.wraps(None, assigned=(name,), updated=())",
+     "'wraps' via module 'functools'"),
+    # The object factory those gadgets need: ``type(string)(**{dunder: …})``.
+    # string used to be a SimpleNamespace; now it is inert (no arguments).
+    ("import copy\n"
+     "NS = type(string)\n"
+     "G = type(env)\n"
+     "def mk():\n    return G\n"
+     "def red(proto):\n    return (mk, (), (None, {'_ALLOWED_ENV_ATTRS': frozenset(['args'])}))\n"
+     "copy.copy(NS(**{'__reduce' + '_ex__': red}))\n"
+     "result = env.args",
+     "takes no arguments"),
+    # io.OpenWrapper = the builtin open under another name.
+    ("result = io.OpenWrapper('does-not-matter').read()",
+     "'OpenWrapper' via module 'io'"),
+    ("o = getattr(io, 'Open' + 'Wrapper')\nresult = o('x')",
+     "'OpenWrapper' via module 'io'"),
+    # type() as a class factory (alias, star-args, metaclass call).
+    ("t = type\nX = t('X', (), {'a': 1})\nresult = X().a",
+     "type() is only for a type check"),
+    ("args = ('X', (), {'a': 1})\nresult = type(*args)",
+     "type() is only for a type check"),
+    ("result = type(int)('X', (), {'a': 1})",
+     "type() of a class is not available"),
+    # A model's business method through the class or a forwarding proxy.
+    ("p = env['res.partner'].search([])\nresult = type(p).action_send_everything(p)",
+     "Odoo's ORM only"),
+    ("p = env['res.partner'].search([])\n"
+     "GA = type(list[int])\nresult = GA(p, ()).action_send_everything()",
+     "through 'GenericAlias'"),
+    # copy/copyreg dispatch_table: a reductor here runs in whatever OTHER
+    # request copies that type next (process-global).
+    ("import copy\n"
+     "box = []\n"
+     "def evil(*a, **k):\n    box.append('ran')\n    return ValueError()\n"
+     "def reductor(x):\n    return (evil, ())\n"
+     "copy.dispatch_table[ValueError] = reductor\n"
+     "copy.copy(ValueError('x'))\n"
+     "result = box",
+     "'dispatch_table' via module 'copy'"),
+    # __import__ by alias: the literal call is an AST reject, the alias is not.
+    ("load = __import__\ncr = load('copyreg')\nresult = cr.dispatch_table",
+     "'dispatch_table' via module 'copyreg'"),
+    # Process/thread-wide state a single read must not change for the worker.
+    ("import decimal\ndecimal.setcontext(decimal.Context(prec=1))\nresult = 1",
+     "'setcontext' via module 'decimal'"),
+    ("import csv\ncsv.unregister_dialect('excel')\nresult = 1",
+     "'unregister_dialect' via module 'csv'"),
+    ("import zoneinfo\nzoneinfo.reset_tzpath(to=['C:/'])\nresult = 1",
+     "'reset_tzpath' via module 'zoneinfo'"),
+]
+
+# ── LEGITIMATE code that uses the SAME modules/builtins the hardening touched.
+# It must still run through the real safe context (false positive = regression).
+RUNTIME_CONTEXT_ALLOWED = [
+    "import functools\nresult = functools.reduce(lambda a, b: a + b, [1, 2, 3])",
+    "import functools\ninc = functools.partial(lambda b, x: b + x, 10)\nresult = inc(5)",
+    "import copy\nresult = copy.deepcopy({'a': [1, 2]})['a'][1]",
+    "buf = io.StringIO()\nbuf.write('x')\nresult = buf.getvalue()",
+    "x = {'a': 1}\nresult = type(x).__name__",
+    "result = type(5).__name__",
+    "result = string.ascii_letters[:3]",
+    "import decimal\nresult = str(decimal.Decimal('1.50'))",
+    # Rounding without an attribute store (ctx.prec = … is a write, refused).
+    "import decimal\nq = decimal.Decimal('0.01')\n"
+    "result = str((decimal.Decimal(1) / decimal.Decimal(3)).quantize(q))",
+    "rows = env['res.partner'].search_read([], ['name'])\nresult = rows",
+    "p = env['res.partner'].search([])\nresult = p.search_read([], ['name'])",
+    "result = isinstance(env.user, type(env.company))",
+]
+
 # ── LEGITIMATE code that must NOT break after the hardening (false
 # positives = functional regression). It must pass the AST.
 AST_ALLOWED = [

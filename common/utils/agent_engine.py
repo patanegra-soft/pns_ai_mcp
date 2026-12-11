@@ -811,12 +811,19 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
         # External MCP servers: inject the discovered tool catalogue so the agent
         # calls REAL tool names instead of inventing them (search_read/list_tools).
         external_tools_hint = ''
+        block = ''
         try:
             block = self.env['ai.api.server'].get_tools_prompt_block()
             if block:
                 external_tools_hint = "\n\n" + block
         except Exception:
             pass  # model may not exist yet during install
+
+        from .prompt_blocks import select_blocks, turn_facts
+        prompt_content, self._prompt_blocks = select_blocks(
+            prompt_content,
+            turn_facts(self.env, self.get_tools_schema(), block),
+        )
 
         shadow_hint = ''
         try:
@@ -854,7 +861,8 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
 
         ``base`` is the agent's prompt, ``domains`` what discovery added
         this turn. Counts each of them once per turn. None when no prompt
-        was built (a direct skill).
+        was built (a direct skill). ``blocks`` says which ``<when>`` sections
+        of the prompt this turn kept (see ``prompt_blocks``).
         """
         base = getattr(self, '_base_context_codes', None)
         if base is None:
@@ -863,7 +871,11 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
         if not getattr(self, '_turn_contexts_counted', False) and 'ai.context' in self.env:
             self._turn_contexts_counted = True
             self.env['ai.context']._record_context_usage(base + domains)
-        return {'contexts': {'base': list(base), 'domains': domains}}
+        data = {'contexts': {'base': list(base), 'domains': domains}}
+        blocks = getattr(self, '_prompt_blocks', None)
+        if blocks:
+            data['blocks'] = dict(blocks)
+        return data
 
     def get_tools_schema(self):
         """
