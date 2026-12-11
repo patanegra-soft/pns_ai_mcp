@@ -132,6 +132,27 @@ def validate_relaxaicode_source_ast(code):
     # Analyze the full AST
     for node in ast.walk(tree):
         # ============================================================
+        # NO ATTRIBUTE STORE / DELETE — in ANY syntactic form
+        # (obj.attr = x, del obj.attr, and the hidden targets: tuple
+        # unpack, for-target, with-as, comprehension-target, augmented
+        # assign). ast.walk sees the Attribute node whatever wraps it, so
+        # one check covers them all. A store to a class/module attribute is
+        # a monkeypatch that persists for the whole worker; an ORM field
+        # write goes through safe_plan_request, never 'record.field = value'
+        # inside box A (read-only).
+        # ============================================================
+        if isinstance(node, ast.Attribute) and isinstance(
+                node.ctx, (ast.Store, ast.Del)):
+            return False, format_ast_error(
+                'ATTR_STORE',
+                "RelaxAICode cannot assign to or delete an attribute "
+                "(obj.attr = …, del obj.attr, or as a tuple/for/with/"
+                "comprehension target). Box A only reads; a write to a model "
+                "field goes through safe_plan_request. Use local variables "
+                "and dict/list items (d['k'] = …).",
+            ), False
+
+        # ============================================================
         # VALIDATE DIRECT IMPORTS
         # ============================================================
         if isinstance(node, ast.Import):
@@ -351,6 +372,17 @@ def validate_relaxaicode_source_ast(code):
                     "Relaxaicode cannot access '__builtins__' directly. "
                     "This is blocked for security.",
                 ), False
+
+        # Bare name '__builtins__' (b = __builtins__; b['getattr'] = …): the
+        # execution builtins dict itself. Reachable as a Name, not only as an
+        # attribute. Blocked so the code cannot rebind its own guarded builtins.
+        if isinstance(node, ast.Name) and node.id == '__builtins__' and isinstance(
+                node.ctx, ast.Load):
+            return False, format_ast_error(
+                'BUILTINS',
+                "Relaxaicode cannot access '__builtins__' directly. "
+                "This is blocked for security.",
+            ), False
         
         # ============================================================
         # VALIDATE getattr()/setattr()/delattr() WITH DANGEROUS ATTRIBUTES
