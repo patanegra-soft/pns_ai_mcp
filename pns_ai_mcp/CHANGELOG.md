@@ -2,6 +2,13 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1042_owl2-3.1.1042_owl3-3.1.1042 (2026-12-11)
+
+- The AI's code sandbox closes more ways out: it can no longer assign or delete attributes, build classes with `type()`, or change settings shared by the whole Odoo process. `type(x)` still works as a type check.
+- A query in the AI's code that runs too long is stopped by the database (60 seconds by default, system parameter `pns_ai_mcp.relaxaicode_statement_timeout`; 0 turns it off), and the AI is told how to narrow it.
+- A plan that gives a many2many or one2many a bare list of ids is refused, because Odoo would replace every existing link; the AI is shown the commands to add or remove one. A waiting plan is reused only when the same request comes again from the same chat.
+- Claude's prompt cache is counted in the token usage, and the system prompt only carries the sections the user can use (plans, system actions, external APIs, web access).
+
 ## owl1-3.1.1036_owl2-3.1.1036_owl3-3.1.1036 (2026-12-10)
 
 - Claude and other MCP clients that sign in with OAuth need only the address: the person logs in to Odoo and presses Allow. AI Engine → Security → Connected apps lists and revokes them; Settings say how long they last.
