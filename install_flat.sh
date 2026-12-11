@@ -72,7 +72,8 @@ if [ -f "$OUT/__manifest_o15__.py" ]; then
     fi
 fi
 
-for f in README.md CHANGELOG.md LICENSE NOTICE CONTRIBUTING.md SECURITY.md; do
+for f in README.md CHANGELOG.md LICENSE NOTICE CONTRIBUTING.md SECURITY.md "$ROOT"/CHANGELOG.*.md; do
+    f="${f##*/}"
     if [ -f "$ROOT/$f" ] && [ ! -e "$OUT/$f" ]; then
         cp "$ROOT/$f" "$OUT/$f"
     fi
