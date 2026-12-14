@@ -5,13 +5,22 @@
 
 import secrets
 import string
+from datetime import timedelta
+
 from odoo import models, fields, api, _
 from odoo.exceptions import AccessError, UserError
 
 from ..utils import mcp_ui
 from ..utils.import_export_guard import ensure_ai_admin
 from ..utils.api_key import hash_api_key, normalize_to_hash
-from ..utils.key_pin import compact_pin, pin_length, pin_shaped
+from ..utils.key_pin import (
+    ICP_PIN_UNTIL,
+    compact_pin,
+    parse_key_list,
+    pin_days,
+    pin_length,
+    pin_shaped,
+)
 from ..utils.portable_io import export_record_dict, import_vals_from_dict
 from ..utils.compat import (
     USER_GROUPS_FIELD,
@@ -136,9 +145,22 @@ class MCPUser(models.Model):
         copy=False
     )
 
-    # The temporary key PIN is not stored here, not even as a hash: it is
-    # minted by the browser tab holding the admin's key list, lives only in
-    # that tab, and dies with the list. See ai.key.pin.ask.
+    # Temporary key PIN. It is visible to AI Administrators: it only hands a
+    # person their API key, it accredits nothing. The key it stands for is
+    # in the column key_pin_key, which is not a field (see init): no read,
+    # export or AI sandbox reaches it; only the paste box shows it back to an
+    # AI Administrator (key_list_text). A spent PIN goes and the key stays,
+    # so New PIN still works. Both are wiped when the list expires, when the
+    # person leaves the list and when the key changes.
+    key_pin = fields.Char(
+        string='PIN',
+        readonly=True,
+        copy=False,
+        groups='pns_ai_mcp.group_ai_admin',
+        help='Hands this person their API key once. Read it out or send it.',
+    )
+    # An app that takes the PIN in its link adds its own column after key_pin,
+    # labelled with the app's name. The engine names no app.
 
     # AI permission flags — synced with res.groups (compute + inverse).
     is_mcp_manager = fields.Boolean(
@@ -381,10 +403,14 @@ class MCPUser(models.Model):
         # The field is readonly only on screen; an RPC write still lands here.
         if filtered_vals.get('mcp_api_key_hash') and not self.env.su:
             self._ensure_key_admin()
+        if 'key_pin' in filtered_vals and not self.env.su:
+            raise AccessError(_('Only the system sets a PIN.'))
 
         result = super(MCPUser, self).write(filtered_vals)
         if 'mcp_api_key_hash' in filtered_vals:
             self._forget_app_menu_cache()
+            # The held key is no longer theirs.
+            self._drop_key_pins()
         return result
 
     def _forget_app_menu_cache(self):
@@ -614,6 +640,7 @@ class MCPUser(models.Model):
         'id', 'create_uid', 'create_date', 'write_uid', 'write_date',
         '__last_update', 'display_name',
         'user_id',  # set by the wizard from the login match
+        'key_pin',  # a few days' PIN, not configuration
     }
 
     @api.model
@@ -792,18 +819,193 @@ class MCPUser(models.Model):
             "(only a Settings administrator can set it). The AI permissions were."
         ) % user.login
 
+    # --- Temporary key PIN ---------------------------------------------------
+
+    def init(self):
+        super().init()
+        self.env.cr.execute(
+            'ALTER TABLE ai_mcp_user ADD COLUMN IF NOT EXISTS key_pin_key varchar'
+        )
+
+    @api.model
+    def _key_list_until(self):
+        """When the key list stops being valid, or None. A past date wipes it."""
+        raw = self.env['ir.config_parameter'].sudo().get_param(ICP_PIN_UNTIL) or ''
+        until = fields.Datetime.to_datetime(raw) if raw else None
+        if until and until > fields.Datetime.now():
+            return until
+        if raw or self.sudo().search_count([('key_pin', '!=', False)]):
+            self._wipe_key_list()
+        return None
+
+    @api.model
+    def _wipe_key_list(self):
+        self.sudo().search([('key_pin', '!=', False)]).write({'key_pin': False})
+        self.env.cr.execute(
+            'UPDATE ai_mcp_user SET key_pin_key = NULL WHERE key_pin_key IS NOT NULL'
+        )
+        self.env['ir.config_parameter'].sudo().set_param(ICP_PIN_UNTIL, '')
+
+    def _drop_key_pins(self):
+        ids = tuple(self.ids)
+        if not ids:
+            return
+        self.sudo().filtered('key_pin').write({'key_pin': False})
+        self.env.cr.execute(
+            'UPDATE ai_mcp_user SET key_pin_key = NULL WHERE id IN %s', (ids,),
+        )
+
+    def _held_key(self):
+        """The key this PIN stands for, still this person's. Empty if not."""
+        self.ensure_one()
+        self.env.cr.execute(
+            'SELECT key_pin_key FROM ai_mcp_user WHERE id = %s FOR UPDATE',
+            (self.id,),
+        )
+        row = self.env.cr.fetchone()
+        key = (row and row[0]) or ''
+        if key and hash_api_key(key) == (self.sudo().mcp_api_key_hash or ''):
+            return key
+        return ''
+
+    def _give_pin(self, key):
+        """A fresh PIN for this person, standing for *key*."""
+        self.ensure_one()
+        length = pin_length(self.env)
+        for _attempt in range(20):
+            digits = ''.join(secrets.choice('0123456789') for _i in range(length))
+            if not self.sudo().search_count([('key_pin', '=', digits)]):
+                break
+        else:
+            raise UserError(_('Could not make a free PIN. Try again.'))
+        self.sudo().write({'key_pin': digits})
+        self.env.cr.execute(
+            'UPDATE ai_mcp_user SET key_pin_key = %s WHERE id = %s', (key, self.id),
+        )
+        return digits
+
+    @api.model
+    def key_list_state(self):
+        """For the chip on AI Users: are PINs valid, for how many days, for whom."""
+        if not self.env.user.has_group('pns_ai_mcp.group_ai_admin'):
+            return {'live': False, 'days': 0, 'count': 0}
+        until = self._key_list_until()
+        if not until:
+            return {'live': False, 'days': 0, 'count': 0}
+        left = until - fields.Datetime.now()
+        return {
+            'live': True,
+            'days': max(1, left.days + (1 if left.seconds else 0)),
+            'count': self.sudo().search_count([('key_pin', '!=', False)]),
+        }
+
+    @api.model
+    def load_key_list(self, text):
+        """Paste the key list: each person on it whose key is right gets a PIN.
+
+        The pasted list replaces the one before, and lives the days set in
+        Settings. A PIN already given stays while its key is the same: what
+        was sent still works. Returns how many people are on the list and the
+        emails left out.
+        """
+        ensure_ai_admin(self.env)
+        rows = parse_key_list(text)
+        people = {}
+        for record in self.sudo().search([('mcp_api_key_hash', '!=', False)]):
+            for name in (record.login, record.email):
+                if name:
+                    people.setdefault(name.strip().lower(), record)
+        on_list = self.sudo().browse()
+        made, left_out = 0, []
+        for email, key in sorted(rows.items()):
+            record = people.get(email)
+            if not record or hash_api_key(key) != record.mcp_api_key_hash:
+                left_out.append(email)
+                continue
+            if record in on_list:
+                continue
+            if not (record.key_pin and record._held_key() == key):
+                record._give_pin(key)
+            on_list |= record
+            made += 1
+        self.env.cr.execute(
+            'SELECT id FROM ai_mcp_user WHERE key_pin_key IS NOT NULL OR key_pin IS NOT NULL'
+        )
+        held = self.sudo().browse([row[0] for row in self.env.cr.fetchall()])
+        (held - on_list)._drop_key_pins()
+        if not made:
+            self._wipe_key_list()
+        else:
+            until = fields.Datetime.now() + timedelta(days=pin_days(self.env))
+            self.env['ir.config_parameter'].sudo().set_param(
+                ICP_PIN_UNTIL, fields.Datetime.to_string(until),
+            )
+        _logger.info('MCP: key list loaded, %s PINs, %s rows left out', made, len(left_out))
+        return {'made': made, 'left_out': left_out}
+
+    @api.model
+    def key_list_text(self):
+        """The list in Odoo, as it is pasted: ``email, key, name`` per row.
+
+        Only for an AI Administrator: it is the list they pasted.
+        """
+        ensure_ai_admin(self.env)
+        if not self._key_list_until():
+            return ''
+        self.env.cr.execute(
+            'SELECT id, key_pin_key FROM ai_mcp_user '
+            'WHERE key_pin_key IS NOT NULL ORDER BY name, id'
+        )
+        lines = []
+        for record_id, key in self.env.cr.fetchall():
+            record = self.sudo().browse(record_id)
+            if hash_api_key(key) == (record.mcp_api_key_hash or ''):
+                lines.append('%s, %s, %s' % (
+                    record.email or record.login, key, record.name or '',
+                ))
+        return ''.join(line + '\n' for line in lines)
+
+    @api.model
+    def clear_key_list(self):
+        """Every PIN and every key held for them, gone."""
+        ensure_ai_admin(self.env)
+        self._wipe_key_list()
+        return True
+
+    def action_new_key_pin(self):
+        """Another PIN for the same key. The old one stops working."""
+        ensure_ai_admin(self.env)
+        if not self._key_list_until():
+            raise UserError(_('No key list in Odoo. Paste it from Tools → Key list.'))
+        for record in self:
+            key = record._held_key()
+            if not key:
+                raise UserError(_(
+                    '%s is not on the key list, or the key changed. '
+                    'Paste the list again.'
+                ) % record.user_id.display_name)
+            record._give_pin(key)
+        return True
+
+    def action_drop_key_pin(self):
+        ensure_ai_admin(self.env)
+        self._drop_key_pins()
+        return True
+
+    @api.model
+    def _cron_wipe_key_list(self):
+        self._key_list_until()
+
     @api.model
     def _redeem_key_pin(self, raw, ip=None):
-        """Hand the API key behind a temporary PIN, via the open browser tab.
+        """Hand the API key a temporary PIN stands for.
 
-        The PIN itself is never stored here: the tab holding the admin's key
-        list minted it and answers whose key it stands for. The server only
-        checks the shape, the per-IP budget, and that the supplied key's hash
-        belongs to an MCP user. Spending is not marked here:
-        ``_consume_key_pin`` tells the tab to drop the PIN once the app has
-        logged in. A value that is not PIN-shaped is not an attempt. A correct
-        API key must be checked by the caller first. *ip* is the address the
-        server saw, never one the client sent.
+        Returns ``{'ok': True, 'api_key'}`` or ``{'ok': False, 'error',
+        'counted'}``. Spending is not marked here: the app calls
+        ``_consume_key_pin`` once it has logged in. A value that is not
+        PIN-shaped is not an attempt; a correct API key must be checked by the
+        caller first. *ip* is the address the server saw, never one the client
+        sent.
         """
         length = pin_length(self.env)
         raw = compact_pin(raw, length)
@@ -812,36 +1014,34 @@ class MCPUser(models.Model):
         Block = self.env['ai.key.pin.block'].sudo()
         if Block._is_blocked(ip):
             return {'ok': False, 'error': 'blocked', 'counted': False}
-        if not self.env['ai.key.pin.desk'].sudo().any_open():
-            return {'ok': False, 'error': 'no_desk', 'counted': False}
-        got = self.env['ai.key.pin.ask'].sudo()._collect_pin(raw)
-        if got is False:
+        owner = self.browse()
+        if self._key_list_until():
+            owner = self.sudo().search([('key_pin', '=', raw)], limit=1)
+        if not owner or not owner.user_id.active:
             paused = Block._note_failure(ip)
             return {
                 'ok': False,
                 'error': 'blocked' if paused else 'invalid',
                 'counted': True,
             }
-        if not got:
-            return {'ok': False, 'error': 'no_desk', 'counted': False}
-        owner = self.sudo().search([
-            ('mcp_api_key_hash', '=', hash_api_key(got)),
-        ], limit=1)
-        if not owner:
+        key = owner._held_key()
+        if not key:
+            owner._drop_key_pins()
             return {'ok': False, 'error': 'mismatch', 'counted': False}
         _logger.info(
             'MCP: temporary PIN handed the API key to an app for user %s',
             owner.user_id.id,
         )
-        return {'ok': True, 'api_key': got}
+        return {'ok': True, 'api_key': key}
 
     @api.model
     def _consume_key_pin(self, raw, user):
-        """Tell the tab to drop the PIN, now the app has logged in with it."""
+        """The app logged in with this PIN: it is spent."""
         raw = compact_pin(raw, pin_length(self.env))
         if not raw or not user:
             return False
-        if 'ai.key.pin.desk' in self.env:
-            self.env['ai.key.pin.desk'].sudo()._notify_pin_spent(raw)
+        self.sudo().search([
+            ('key_pin', '=', raw), ('user_id', '=', user.id),
+        ]).write({'key_pin': False})
         return True
 

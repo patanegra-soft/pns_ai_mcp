@@ -120,14 +120,15 @@
                     </block>
                     <block title="Temporary key PIN" name="mcp_key_pin">
                         <div class="text-muted mb-2">
-                            A short PIN hands a user their existing API key while a browser
-                            tab on the user list is holding the key list. The list stays in
-                            that tab. Closing it stops the handoff. A paused address cannot
-                            redeem a PIN; pasting the API key still signs in.
+                            An AI Administrator pastes the key list in AI Users, Tools, Key list. Each person on it gets a PIN that hands their API key to an app, once. The list and its PINs stay in Odoo the days set here, then they are wiped. A PIN accredits no phone. A paused address cannot redeem a PIN; pasting the API key still signs in.
                         </div>
                         <setting string="PIN length"
                                  help="Digits. From 4 to 12. Empty or out of range stays 8.">
                             <field name="key_pin_length"/>
+                        </setting>
+                        <setting string="PIN days"
+                                 help="Days a pasted key list and its PINs stay valid.">
+                            <field name="key_pin_days"/>
                         </setting>
                         <setting string="PIN attempts per IP"
                                  help="Wrong PINs from the same address before that address is paused.">
@@ -141,6 +142,15 @@
                                  help="Clear every paused address. PINs stay as they are.">
                             <button name="action_key_pin_release" type="object"
                                     string="Release PIN blocks" class="btn-secondary" icon="fa-unlock"/>
+                        </setting>
+                    </block>
+                    <block title="Approving devices" name="mcp_grants">
+                        <div class="text-muted mb-2">
+                            A phone accepts its person's pending changes only once it is accredited. An AI Administrator accredits it in Approving devices, or promiscuous mode lets it in.
+                        </div>
+                        <setting string="Promiscuous mode"
+                                 help="Every phone that asks gets it, with no administrator, and stays To review in Approving devices. Turn it off when everyone has opened the walkie.">
+                            <field name="grant_open_mode"/>
                         </setting>
                     </block>
                     <block title="Safe Plan" name="mcp_safe_plan">
