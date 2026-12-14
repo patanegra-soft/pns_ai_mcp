@@ -1,5 +1,5 @@
 /**
- * Tools button, key-list refresh and chip for MCP Users (Odoo 14).
+ * Tools button and the key list chip for AI Users (Odoo 14-15).
  *
  * SPDX-License-Identifier: Apache-2.0
  * Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
@@ -8,74 +8,49 @@ odoo.define('pns_ai_mcp.mcp_user_tree', function (require) {
     "use strict";
 
     var ListController = require('web.ListController');
-    var FormController = require('web.FormController');
     var core = require('web.core');
+    var desk = require('pns_ai_mcp.key_pin_desk');
     var _t = core._t;
 
-    var VAULT = 'pns.key.pin.vault';
-
-    function heldCount() {
-        if (typeof window.pnsKeyPinHeldCount === 'function') {
-            return window.pnsKeyPinHeldCount() || 0;
-        }
-        try {
-            return Object.keys(JSON.parse(sessionStorage.getItem(VAULT) || '{}')).length;
-        } catch (e) {
-            return 0;
-        }
-    }
-
-    function paintToolbarChip(controller) {
-        if (!controller.$buttons || !controller.$buttons.length) {
+    function paintChip(controller) {
+        if (!desk.enabled || !controller.$buttons || !controller.$buttons.length) {
             return;
         }
-        var count = heldCount();
-        var $chip = controller.$buttons.find('.o_mcp_key_pin_held_chip');
-        if (!count) {
-            $chip.remove();
-            return;
-        }
-        var label = _t('This tab is holding keys:') + ' ' + count;
-        if (!$chip.length) {
-            $chip = $('<button>', {
+        desk.call('key_list_state').then(function (state) {
+            controller.$buttons.find('.o_mcp_key_pin_chip').remove();
+            var $chip = $('<button>', {
                 type: 'button',
-                class: 'btn btn-primary o_mcp_btn_sm o_mcp_key_pin_held_chip o_mcp_key_pin_open',
-                title: _t('This browser tab is holding the key list in session storage. Click to open it.'),
+                class: 'btn o_mcp_btn_sm o_mcp_key_pin_chip o_mcp_key_pin_open',
+                title: _t('Key list'),
+                style: 'margin-left: 4px; border-radius: 12px; ' + (state.live
+                    ? 'background: #e3f0fb; color: #1d5f99; border: 1px solid #b6d4f0;'
+                    : 'background: #eceff1; color: #5f6b73; border: 1px solid #d5dade;'),
             });
+            $chip.append($('<i>', {class: 'fa fa-key', style: 'margin-right: 4px;'}));
+            $chip.append(document.createTextNode(state.live
+                ? _t('PINs: %s days left').replace('%s', state.days)
+                : _t('PINs: none')));
             controller.$buttons.append($chip);
-        }
-        $chip.html("<i class='fa fa-key'></i> " + label);
+        });
     }
-
-    function refreshAfterPin() {
-        return {
-            start: function () {
-                var self = this;
-                var onChanged = function () {
-                    if (self.modelName === 'ai.mcp.user') {
-                        self.reload().then(function () {
-                            paintToolbarChip(self);
-                        });
-                    }
-                };
-                this._pnsKeyPinOnChanged = onChanged;
-                core.bus.on('pns_key_pin_changed', this, onChanged);
-                return this._super.apply(this, arguments);
-            },
-            destroy: function () {
-                if (this._pnsKeyPinOnChanged) {
-                    core.bus.off('pns_key_pin_changed', this, this._pnsKeyPinOnChanged);
-                    this._pnsKeyPinOnChanged = null;
-                }
-                return this._super.apply(this, arguments);
-            },
-        };
-    }
-
-    ListController.include(refreshAfterPin());
-    FormController.include(refreshAfterPin());
 
     ListController.include({
+        start: function () {
+            if (this.modelName === 'ai.mcp.user') {
+                core.bus.on('pns_key_pin_changed', this, this._pnsKeyListChanged);
+            }
+            return this._super.apply(this, arguments);
+        },
+        destroy: function () {
+            core.bus.off('pns_key_pin_changed', this, this._pnsKeyListChanged);
+            return this._super.apply(this, arguments);
+        },
+        _pnsKeyListChanged: function () {
+            var self = this;
+            this.reload().then(function () {
+                paintChip(self);
+            });
+        },
         renderButtons: function () {
             this._super.apply(this, arguments);
 
@@ -102,7 +77,7 @@ odoo.define('pns_ai_mcp.mcp_user_tree', function (require) {
                 });
                 self.$buttons.append($toolsBtn);
             }
-            paintToolbarChip(self);
+            paintChip(self);
         },
     });
 

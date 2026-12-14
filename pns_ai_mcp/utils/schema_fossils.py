@@ -30,6 +30,12 @@ FOSSIL_TABLES = (
     'pns_ai_mcp_relaxaicode_library',
     'pns_ai_mcp_relaxaicode_raw_result',
     'pns_ai_mcp_skill_capture_wizard',
+    # The key list lived in a browser tab; it now lives on ai.mcp.user.
+    'ai_key_pin_desk',
+    'ai_key_pin_ask',
+    # Entry PINs on Accreditations: a PIN no longer accredits.
+    'ai_grant_pin',
+    'ai_grant_pin_wizard',
     # Not 'ai_provider_usage_day': its daily totals are history. The table
     # stays until a person moves or drops it.
 )
@@ -59,9 +65,7 @@ LEFTOVER_COLUMNS = (
     ('ai_provider', 'is_on_premise'),
     ('ai_agent', 'link_show_native'),
     ('ai_agent', 'link_show_pinned'),
-    # The temporary key PIN lived on the user until 3.1.838. It is now minted
-    # by the browser tab holding the key list and never reaches the database.
-    ('ai_mcp_user', 'key_pin'),
+    # Not key_pin: it is a field again.
     ('ai_mcp_user', 'key_pin_used'),
     ('ai_mcp_user', 'key_pin_killed'),
 )

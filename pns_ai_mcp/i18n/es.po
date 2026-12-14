@@ -559,6 +559,7 @@ msgstr "Identificador"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_change_journal__change_kind
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__holder_kind
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_url_whitelist__kind
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_search
 msgid "Kind"
@@ -2100,6 +2101,7 @@ msgstr "Activo"
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_context__code
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_domain_index_entry__code
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_external_server__code
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__code
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_server__code
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_provider_role__code
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_context_search
@@ -2410,6 +2412,7 @@ msgstr "Copiar al portapapeles"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_change_journal__model_name
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__device_model
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_provider__model_name
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__model_name
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_search
@@ -2601,15 +2604,15 @@ msgstr "stdio (local)"
 
 #. module: pns_ai_mcp
 #. odoo-python
-#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
 #. openerp-web
-#: code:addons/pns_ai_mcp/static/src/js/skill_capture_wizard.js:0
+#: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
 #: model:ir.actions.server,name:pns_ai_mcp.action_server_safe_operation_cancel
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_agent_context_import_wizard_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_agent_skill_import_wizard_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_agent_tools_wizard_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_context_agent_import_wizard_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_context_tools_wizard_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_pin_wizard_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_log_delete_menu_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_log_tools_wizard_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_context_import_wizard_form
@@ -2696,8 +2699,10 @@ msgstr ""
 "El usuario no podrá usar el servidor MCP hasta que actualice la nueva clave."
 
 #. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant__state__pending
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_safe_choice__status__pending
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_safe_operation__status__pending
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_search
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_search
 msgid "Pending"
 msgstr "Pendiente"
@@ -2808,6 +2813,7 @@ msgstr "Herramientas de Proveedores"
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_geo_cache_tools_wizard_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_geocode_contacts_result_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_geocode_contacts_wizard_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_import_agents_result_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_import_external_servers_result_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_import_external_servers_wizard_form
@@ -3002,6 +3008,7 @@ msgstr "IA Escritor"
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_user__is_mcp_manager
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_user__is_mcp_manager
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant__origin__admin
 #: model:res.groups,name:pns_ai_mcp.group_ai_admin
 msgid "AI Administrator"
 msgstr "IA Administrador"
@@ -4550,6 +4557,7 @@ msgstr "Caduca el"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__is_expired
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant_pin__state__expired
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_safe_choice__status__expired
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_safe_operation__status__expired
 msgid "Expired"
@@ -5227,8 +5235,8 @@ msgstr "Dirección del conector"
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_user__mcp_url
 msgid ""
-"Paste it as the address of a custom connector (Claude, Cursor…). Each person "
-"then signs in with their own Odoo user."
+"Paste it as the address of a custom connector (Claude, Cursor…). Each person"
+" then signs in with their own Odoo user."
 msgstr ""
 "Pégala como dirección de un conector personalizado (Claude, Cursor…). Luego "
 "cada persona entra con su propio usuario de Odoo."
@@ -7627,6 +7635,7 @@ msgstr "Revertir"
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_search
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_search
 msgid "Mine"
 msgstr "Míos"
 
@@ -8504,8 +8513,8 @@ msgstr ""
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_context__usage_count
 msgid ""
-"Number of agent turns and prompts/get or get_context reads that loaded "
-"this context"
+"Number of agent turns and prompts/get or get_context reads that loaded this "
+"context"
 msgstr ""
 "Número de turnos de agente y lecturas por prompts/get o get_context que "
 "cargaron este contexto"
@@ -9969,18 +9978,8 @@ msgid "PIN blocks released."
 msgstr "Bloqueos de pin soltados."
 
 #. module: pns_ai_mcp
-#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_user_form
-#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_user_tree
-msgid "Regenerate PIN"
-msgstr "Regenerar pin"
-
-#. module: pns_ai_mcp
-#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_user_form
-#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_user_tree
-msgid "Delete PIN"
-msgstr "Borrar pin"
-
-#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_pin__pin
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_user__key_pin
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_user__key_pin_html
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_user_tree
 msgid "PIN"
@@ -10002,22 +10001,6 @@ msgid ""
 msgstr ""
 "Una fila por persona: correo, clave API, nombre. El nombre no se usa. El "
 "listado se queda en esta pestaña."
-
-#. module: pns_ai_mcp
-#. openerp-web
-#: code:addons/pns_ai_mcp/static/src/js/key_pin_desk_v14.js:0
-msgid "This tab is holding keys:"
-msgstr "Esta pestaña tiene claves:"
-
-#. module: pns_ai_mcp
-#. openerp-web
-#: code:addons/pns_ai_mcp/static/src/js/key_pin_desk_v14.js:0
-msgid ""
-"This browser tab is holding the key list in session storage. Click to open "
-"it."
-msgstr ""
-"Esta pestaña del navegador tiene el listado de claves en el almacenamiento "
-"de sesión. Pulsa para abrirlo."
 
 #. module: pns_ai_mcp
 #. openerp-web
@@ -10179,17 +10162,6 @@ msgid ""
 msgstr ""
 "%s es administrador de Ajustes: la clave API no se ha importado (solo la "
 "puede poner un administrador de Ajustes). Los permisos de IA sí."
-
-#. module: pns_ai_mcp
-#: code:addons/pns_ai_mcp/models/mcp_user.py:0
-msgid "Only AI Administrators can manage temporary key PINs."
-msgstr ""
-"Solo un administrador de IA puede gestionar los pines temporales de clave."
-
-#. module: pns_ai_mcp
-#: code:addons/pns_ai_mcp/models/mcp_user.py:0
-msgid "Could not generate a free PIN. Try again."
-msgstr "No se pudo generar un pin libre. Prueba otra vez."
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/models/ai_skill.py:0
@@ -10393,22 +10365,7 @@ msgstr ""
 #. module: pns_ai_mcp
 #. openerp-web
 #: code:addons/pns_ai_mcp/static/src/js/key_pin_desk_v14.js:0
-msgid "PINs in this tab"
-msgstr "PIN de esta pestaña"
-
-#. module: pns_ai_mcp
-#. openerp-web
-#: code:addons/pns_ai_mcp/static/src/js/key_pin_desk_v14.js:0
-msgid ""
-"The PINs live only while this tab holds the list. Clear the list and they "
-"are gone."
-msgstr ""
-"Los PIN solo viven mientras esta pestaña guarda la lista. Al borrar la "
-"lista, desaparecen."
-
-#. module: pns_ai_mcp
-#. openerp-web
-#: code:addons/pns_ai_mcp/static/src/js/key_pin_desk_v14.js:0
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_user_form
 msgid "New PIN"
 msgstr "PIN nuevo"
 
@@ -12903,34 +12860,6 @@ msgid "✅ API Key generated"
 msgstr "✅ Clave API generada"
 
 #. module: pns_ai_mcp
-#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_user_form
-msgid ""
-"The PIN is not kept in Odoo. When a browser tab holds\n"
-"                            the key list (Key list button), it makes one PIN per\n"
-"                            person and shows it there. Read the PIN out or copy it\n"
-"                            from that tab. The PIN dies when the list is cleared,\n"
-"                            when the tab closes, or once an app has taken the key."
-msgstr ""
-"El PIN no se guarda en Odoo. Cuando una pestaña del navegador tiene la lista"
-" de claves (botón Lista de claves), crea un PIN por persona y lo enseña ahí."
-" Dicta el PIN o cópialo de esa pestaña. El PIN caduca al vaciar la lista, al"
-" cerrar la pestaña o cuando una app ya ha recogido la clave."
-
-#. module: pns_ai_mcp
-#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
-msgid ""
-"A short PIN hands a user their existing API key while a browser\n"
-"                        tab on the user list is holding the key list. The list stays in\n"
-"                        that tab. Closing it stops the handoff. A paused address cannot\n"
-"                        redeem a PIN; pasting the API key still signs in."
-msgstr ""
-"Un PIN corto entrega a un usuario su clave API mientras una pestaña del "
-"navegador, en la lista de usuarios, tiene abierta la lista de claves. La "
-"lista se queda en esa pestaña. Al cerrarla se acaba la entrega. Una "
-"dirección en pausa no puede canjear un PIN; pegar la clave API sigue "
-"sirviendo para entrar."
-
-#. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
 msgid "Clear every paused address. PINs stay as they are."
 msgstr "Quita la pausa a todas las direcciones. Los PIN se quedan como están."
@@ -13313,6 +13242,7 @@ msgid "Application"
 msgstr "Aplicación"
 
 #. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__last_used
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_token__last_used
 msgid "Last used"
 msgstr "Último uso"
@@ -13331,8 +13261,12 @@ msgstr "El inicio de sesión con Odoo dura"
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_res_config_settings__mcp_oauth_lifetime
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
-msgid "How long an AI client connected with the Odoo login keeps working. Empty or 0: until someone revokes it in Connected apps."
-msgstr "Cuánto tiempo sigue funcionando un cliente de IA conectado con el usuario de Odoo. Vacío o 0: hasta que alguien lo revoque en Aplicaciones conectadas."
+msgid ""
+"How long an AI client connected with the Odoo login keeps working. Empty or "
+"0: until someone revokes it in Connected apps."
+msgstr ""
+"Cuánto tiempo sigue funcionando un cliente de IA conectado con el usuario de"
+" Odoo. Vacío o 0: hasta que alguien lo revoque en Aplicaciones conectadas."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_res_config_settings__mcp_oauth_lifetime_unit
@@ -13378,8 +13312,14 @@ msgstr "Ninguna aplicación se ha conectado con un usuario de Odoo"
 
 #. module: pns_ai_mcp
 #: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_mcp_oauth_tokens
-msgid "An MCP client (Claude, Cursor…) connects by opening <code>/mcp</code> on this address: Odoo asks the person to log in and press Allow. Delete a row to revoke that connection."
-msgstr "Un cliente MCP (Claude, Cursor…) se conecta abriendo <code>/mcp</code> en esta dirección: Odoo pide a la persona que inicie sesión y pulse Permitir. Borra una fila para revocar esa conexión."
+msgid ""
+"An MCP client (Claude, Cursor…) connects by opening <code>/mcp</code> on "
+"this address: Odoo asks the person to log in and press Allow. Delete a row "
+"to revoke that connection."
+msgstr ""
+"Un cliente MCP (Claude, Cursor…) se conecta abriendo <code>/mcp</code> en "
+"esta dirección: Odoo pide a la persona que inicie sesión y pulse Permitir. "
+"Borra una fila para revocar esa conexión."
 
 #. module: pns_ai_mcp
 #. odoo-python
@@ -13390,8 +13330,12 @@ msgstr "Sin acceso al motor de IA"
 #. module: pns_ai_mcp
 #. odoo-python
 #: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
-msgid "Your Odoo user cannot connect AI clients yet. Ask an AI administrator to give you MCP access."
-msgstr "Tu usuario de Odoo aún no puede conectar clientes de IA. Pide a un administrador de IA que te dé acceso MCP."
+msgid ""
+"Your Odoo user cannot connect AI clients yet. Ask an AI administrator to "
+"give you MCP access."
+msgstr ""
+"Tu usuario de Odoo aún no puede conectar clientes de IA. Pide a un "
+"administrador de IA que te dé acceso MCP."
 
 #. module: pns_ai_mcp
 #. odoo-python
@@ -13415,13 +13359,18 @@ msgstr "Conectar %s con Odoo"
 #. odoo-python
 #: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
 msgid "%(client)s wants to use Odoo as %(user)s through the AI engine (MCP)."
-msgstr "%(client)s quiere usar Odoo como %(user)s a través del motor de IA (MCP)."
+msgstr ""
+"%(client)s quiere usar Odoo como %(user)s a través del motor de IA (MCP)."
 
 #. module: pns_ai_mcp
 #. odoo-python
 #: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
-msgid "It will read what you can read. Every change waits for a person to approve it."
-msgstr "Leerá lo que tú puedes leer. Cada cambio espera a que una persona lo apruebe."
+msgid ""
+"It will read what you can read. Every change waits for a person to approve "
+"it."
+msgstr ""
+"Leerá lo que tú puedes leer. Cada cambio espera a que una persona lo "
+"apruebe."
 
 #. module: pns_ai_mcp
 #. odoo-python
@@ -13448,7 +13397,6 @@ msgstr "Permitir"
 #. module: pns_ai_mcp
 #. odoo-python
 #: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
-#, python-format
 msgid "Not %s? Sign in as someone else"
 msgstr "¿No eres %s? Entra con otro usuario"
 
@@ -13485,8 +13433,12 @@ msgstr "años"
 #. module: pns_ai_mcp
 #. odoo-python
 #: code:addons/pns_ai_mcp/controllers/mcp_oauth.py:0
-msgid "It keeps working for %(amount)s %(unit)s, or until you revoke it in Connected apps."
-msgstr "Seguirá funcionando durante %(amount)s %(unit)s, o hasta que lo revoques en Aplicaciones conectadas."
+msgid ""
+"It keeps working for %(amount)s %(unit)s, or until you revoke it in "
+"Connected apps."
+msgstr ""
+"Seguirá funcionando durante %(amount)s %(unit)s, o hasta que lo revoques en "
+"Aplicaciones conectadas."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_client__client_name
@@ -13497,3 +13449,575 @@ msgstr "Nombre del cliente"
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_token__client_id
 msgid "Registered client"
 msgstr "Cliente registrado"
+
+#. module: pns_ai_mcp
+#: model:ir.model,name:pns_ai_mcp.model_ai_grant
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_pin__grant_id
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_form
+msgid "Accreditation"
+msgstr "Acreditación"
+
+#. module: pns_ai_mcp
+#: model:ir.actions.act_window,name:pns_ai_mcp.action_ai_grants
+#: model:ir.ui.menu,name:pns_ai_mcp.menu_ai_grants
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_search
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_tree
+msgid "Approving devices"
+msgstr "Dispositivos que aprueban"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__name
+msgid "Holder"
+msgstr "Titular"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_grant__name
+msgid ""
+"What the holder said it is when it asked, such as the phone and the app."
+msgstr ""
+"Lo que el titular dijo que era al pedirla, como el teléfono y la aplicación."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant__holder_kind__device
+msgid "Device"
+msgstr "Dispositivo"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__scope
+msgid "May"
+msgstr "Puede"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant__scope__approve
+msgid "Accept my pending changes"
+msgstr "Aceptar mis cambios pendientes"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_grant__scope
+msgid ""
+"Accept: the holder presses Accept on the changes its person has waiting, as "
+"the person would. It writes nothing by itself."
+msgstr ""
+"Aceptar: el titular pulsa Aceptar en los cambios que su persona tiene "
+"esperando, como lo haría ella. Por sí solo no escribe nada."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__user_id
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_search
+msgid "On behalf of"
+msgstr "En nombre de"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__state
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_pin__state
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_search
+msgid "State"
+msgstr "Estado"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant__state__accredited
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_search
+msgid "Accredited"
+msgstr "Acreditado"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant__state__revoked
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_search
+msgid "Revoked"
+msgstr "Retirado"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_grant__code
+msgid ""
+"Shown on the holder. Accredit only the row whose code is the one on the "
+"screen of that phone."
+msgstr ""
+"Se ve en el titular. Acredita solo la fila cuyo código es el que sale en la "
+"pantalla de ese teléfono."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__origin
+msgid "Accredited by way of"
+msgstr "Acreditado mediante"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant__origin__pin
+msgid "Sign-in PIN"
+msgstr "PIN de entrada"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__open_mode
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_tools_wizard__open_mode
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_res_config_settings__grant_open_mode
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant__origin__open
+msgid "Promiscuous mode"
+msgstr "Modo promiscuo"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__to_review
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_tools_wizard__to_review_count
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_search
+msgid "To review"
+msgstr "Por revisar"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_grant__to_review
+msgid ""
+"It came in while promiscuous mode was on. Check it and mark it reviewed, or "
+"revoke it."
+msgstr ""
+"Entró con el modo promiscuo encendido. Revísala y márcala revisada, o "
+"retírala."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__accredited_by
+msgid "Accredited by"
+msgstr "Acreditado por"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__accredited_at
+msgid "Accredited on"
+msgstr "Acreditado el"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__revoked_by
+msgid "Revoked by"
+msgstr "Retirado por"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__revoked_at
+msgid "Revoked on"
+msgstr "Retirado el"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__grant_id
+msgid "Accepted with"
+msgstr "Aceptado con"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_safe_operation__grant_id
+msgid ""
+"The accreditation that pressed Accept, when it was not an Odoo session."
+msgstr "La acreditación que pulsó Aceptar, cuando no fue una sesión de Odoo."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_tree
+msgid "Asked on"
+msgstr "Pedida el"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_tree
+msgid "Accredit"
+msgstr "Acreditar"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_tree
+msgid "Revoke"
+msgstr "Retirar"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_form
+msgid "Mark reviewed"
+msgstr "Marcar revisada"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_ai_grants
+msgid "No phone has asked to be accredited"
+msgstr "Ningún teléfono ha pedido acreditarse"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_ai_grants
+msgid ""
+"A phone that opens the walkie asks for an accreditation and shows\n"
+"                a code. An AI Administrator accredits the row with that same code,\n"
+"                and from then on the phone accepts its person's pending changes\n"
+"                without an Odoo session. Revoke a row to take that back."
+msgstr ""
+"Un teléfono que abre el walkie pide una acreditación y enseña un código. Un "
+"administrador de IA acredita la fila que tiene ese mismo código, y desde "
+"entonces el teléfono acepta los cambios pendientes de su persona sin sesión "
+"de Odoo. Retira una fila para deshacerlo."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_res_config_settings__grant_open_mode
+msgid ""
+"Every phone that asks for an accreditation gets it, with no administrator, "
+"and stays marked for review. Turn it off when everyone has opened the "
+"walkie."
+msgstr ""
+"Todo teléfono que pide una acreditación la recibe, sin administrador, y "
+"queda marcado para revisar. Apágalo cuando todos hayan abierto el walkie."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
+msgid ""
+"Every phone that asks gets it, with no administrator, and\n"
+"                                    stays To review in Approving devices. Turn it off when everyone\n"
+"                                    has opened the walkie."
+msgstr ""
+"Todo teléfono que la pide la recibe, sin administrador, y queda Por revisar "
+"en Dispositivos que aprueban. Apágalo cuando todos hayan abierto el walkie."
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/ai_grant.py:0
+msgid "Only the system can open an accreditation."
+msgstr "Solo el sistema puede abrir una acreditación."
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/ai_grant.py:0
+msgid "Only the system can change an accreditation."
+msgstr "Solo el sistema puede cambiar una acreditación."
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/ai_grant.py:0
+msgid "Unnamed device"
+msgstr "Dispositivo sin nombre"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/ai_grant.py:0
+msgid "Only an AI Administrator can accredit."
+msgstr "Solo un administrador de IA puede acreditar."
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/ai_grant.py:0
+msgid "You can only revoke your own accreditations."
+msgstr "Solo puedes retirar tus propias acreditaciones."
+
+#. module: pns_ai_mcp
+#. openerp-web
+#: code:addons/pns_ai_mcp/static/src/js/ai_grant_tree_v14.js:0
+#: model:ir.actions.act_window,name:pns_ai_mcp.action_grant_tools_wizard
+#: model:ir.model,name:pns_ai_mcp.model_ai_grant_tools_wizard
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
+msgid "Accreditation Tools"
+msgstr "Herramientas de acreditaciones"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
+msgid "Promiscuous mode is on."
+msgstr "El modo promiscuo está encendido."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
+msgid ""
+"Every phone that asks is accredited at once, with no administrator, and its "
+"row stays To review. Turn it off when everyone has used the walkie."
+msgstr ""
+"Cada teléfono que lo pide queda acreditado al momento, sin administrador, y "
+"su fila queda Por revisar. Apágalo cuando todos hayan usado el walkie."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
+msgid "Promiscuous mode is off."
+msgstr "El modo promiscuo está apagado."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
+msgid "Turn on promiscuous mode"
+msgstr "Encender el modo promiscuo"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
+msgid "Turn off promiscuous mode"
+msgstr "Apagar el modo promiscuo"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
+msgid "Show to review"
+msgstr "Ver las pendientes de revisar"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__after_revoke
+msgid "Asked again after a revoke"
+msgstr "Pidió de nuevo tras una revocación"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_grant__after_revoke
+msgid ""
+"This holder had been revoked. Only an AI Administrator lets it in again, "
+"even with promiscuous mode on."
+msgstr ""
+"Este titular estaba revocado. Solo un Administrador de IA lo deja entrar "
+"otra vez, aunque el modo promiscuo esté encendido."
+
+#. module: pns_ai_mcp
+#. openerp-web
+#: code:addons/pns_ai_mcp/static/src/js/ai_grant_tree_v14.js:0
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_form
+msgid "Promiscuous mode: on"
+msgstr "Modo promiscuo: encendido"
+
+#. module: pns_ai_mcp
+#. openerp-web
+#: code:addons/pns_ai_mcp/static/src/js/ai_grant_tree_v14.js:0
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_form
+msgid "Promiscuous mode: off"
+msgstr "Modo promiscuo: apagado"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/wizard/ai_grant_pin_wizard.py:0
+#: model:ir.model,name:pns_ai_mcp.model_ai_grant_pin
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_pin_form
+msgid "Entry PIN"
+msgstr "PIN de entrada"
+
+#. module: pns_ai_mcp
+#: model:ir.actions.act_window,name:pns_ai_mcp.action_ai_grant_pins
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_pin_tree
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
+msgid "Entry PINs"
+msgstr "PIN de entrada"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_pin__user_id
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_pin_wizard__user_id
+msgid "For"
+msgstr "Para"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_pin__expires_at
+msgid "Expires on"
+msgstr "Caduca el"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_pin__spent_at
+msgid "Used on"
+msgstr "Usado el"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant_pin__state__live
+msgid "Live"
+msgstr "Vivo"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant_pin__state__spent
+msgid "Used"
+msgstr "Usado"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_pin_wizard__days
+msgid "Valid for (days)"
+msgstr "Válido durante (días)"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_pin_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_pin_tree
+msgid "Made by"
+msgstr "Hecho por"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_pin_tree
+msgid "Made on"
+msgstr "Hecho el"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/ai_grant_pin.py:0
+msgid "Could not make a free PIN. Try again."
+msgstr "No se pudo hacer un PIN libre. Inténtalo de nuevo."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_grant_pin__pin
+msgid "Shown to an AI Administrator on an Odoo screen while it is live."
+msgstr ""
+"Lo ve un administrador de IA en una pantalla de Odoo mientras está vivo."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_pin__link
+msgid "Link"
+msgstr "Enlace"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__device_browser
+msgid "Browser"
+msgstr "Navegador"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__device_app
+msgid "App"
+msgstr "Aplicación"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_grant__device_app
+msgid ""
+"How it runs (Android app, installed web app or browser tab) and the version "
+"it loaded."
+msgstr ""
+"Cómo funciona (app de Android, app web instalada o pestaña del navegador) y "
+"la versión que cargó."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__device_screen
+msgid "Screen"
+msgstr "Pantalla"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__device_lang
+msgid "Language"
+msgstr "Idioma"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__user_agent
+msgid "User agent"
+msgstr "Agente de usuario"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__last_ip
+msgid "Last address"
+msgstr "Última dirección"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_form
+msgid "Phone"
+msgstr "Teléfono"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__device_os
+msgid "Operating system"
+msgstr "Sistema operativo"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_user__key_pin
+msgid "Hands this person their API key once. Read it out or send it."
+msgstr "Entrega a esta persona su clave API una vez. Díctalo o envíalo."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_user__key_pin_link
+msgid "PIN link"
+msgstr "Enlace del PIN"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_user__key_pin_link
+msgid "Opens the app with the PIN already typed."
+msgstr "Abre la aplicación con el PIN ya escrito."
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/mcp_user.py:0
+msgid "Only the system sets a PIN."
+msgstr "Solo el sistema pone un PIN."
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/mcp_user.py:0
+msgid "No key list in Odoo. Paste it from Tools → Key list."
+msgstr ""
+"No hay listado de claves en Odoo. Pégalo en Herramientas → Listado de "
+"claves."
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/mcp_user.py:0
+msgid "%s is not on the key list, or the key changed. Paste the list again."
+msgstr ""
+"%s no está en el listado de claves, o su clave cambió. Vuelve a pegar el "
+"listado."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_res_config_settings__key_pin_days
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
+msgid "PIN days"
+msgstr "Días del PIN"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_res_config_settings__key_pin_days
+msgid "Days a pasted key list and its PINs stay valid. Then they are wiped."
+msgstr ""
+"Días que valen el listado de claves pegado y sus PIN. Después se borran."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
+msgid "Days a pasted key list and its PINs stay valid."
+msgstr "Días que valen el listado de claves pegado y sus PIN."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_user_form
+msgid ""
+"Paste the key list in Tools, Key list. Each person on it gets a PIN that "
+"hands their API key to an app, once. The PINs last the days set in Settings."
+" A PIN accredits no phone."
+msgstr ""
+"Pega el listado de claves en Herramientas, Listado de claves. Cada persona "
+"del listado recibe un PIN que entrega su clave API a una aplicación, una "
+"vez. Los PIN duran los días fijados en Ajustes. Un PIN no acredita ningún "
+"teléfono."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_user_form
+msgid "Remove PIN"
+msgstr "Quitar PIN"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
+msgid ""
+"An AI Administrator pastes the key list in AI Users, Tools, Key list. Each "
+"person on it gets a PIN that hands their API key to an app, once. The list "
+"and its PINs stay in Odoo the days set here, then they are wiped. A PIN "
+"accredits no phone. A paused address cannot redeem a PIN; pasting the API "
+"key still signs in."
+msgstr ""
+"Un administrador de IA pega el listado de claves en Usuarios de IA, "
+"Herramientas, Listado de claves. Cada persona del listado recibe un PIN que "
+"entrega su clave API a una aplicación, una vez. El listado y sus PIN se "
+"quedan en Odoo los días fijados aquí; después se borran. Un PIN no acredita "
+"ningún teléfono. Una dirección en pausa no puede canjear un PIN; pegar la "
+"clave API sigue funcionando."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
+msgid ""
+"A phone accepts its person's pending changes only once it is accredited. An "
+"AI Administrator accredits it in Approving devices, or promiscuous mode lets it"
+" in."
+msgstr ""
+"Un teléfono acepta los cambios pendientes de su persona solo cuando está "
+"acreditado. Lo acredita un administrador de IA en Dispositivos que aprueban, o lo deja "
+"entrar el modo promiscuo."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
+msgid "A phone waits for an AI Administrator to accredit its code."
+msgstr "Un teléfono espera a que un administrador de IA acredite su código."
+
+#. module: pns_ai_mcp
+#. openerp-web
+#: code:addons/pns_ai_mcp/static/src/js/key_pin_desk_v14.js:0
+msgid ""
+"One row per person: email, API key, name. The name is ignored. Each person "
+"whose key is right gets a PIN on AI Users; a PIN already sent stays while the "
+"key is the same. The list lasts the days set in Settings."
+msgstr ""
+"Una fila por persona: correo, clave API, nombre. El nombre se ignora. Cada "
+"persona cuya clave sea correcta recibe un PIN en Usuarios de IA; un PIN ya "
+"enviado se mantiene mientras la clave sea la misma. El listado dura los días "
+"fijados en Ajustes."
+
+#. module: pns_ai_mcp
+#. openerp-web
+#: code:addons/pns_ai_mcp/static/src/js/key_pin_desk_v14.js:0
+msgid "Clear all PINs"
+msgstr "Borrar todos los PIN"
+
+#. module: pns_ai_mcp
+#. openerp-web
+#: code:addons/pns_ai_mcp/static/src/js/key_pin_desk_v14.js:0
+msgid "People with a PIN: %s"
+msgstr "Personas con PIN: %s"
+
+#. module: pns_ai_mcp
+#. openerp-web
+#: code:addons/pns_ai_mcp/static/src/js/key_pin_desk_v14.js:0
+msgid "Left out (no such user, or the key is not theirs):"
+msgstr "Fuera (no existe el usuario o la clave no es suya):"
+
+#. module: pns_ai_mcp
+#. openerp-web
+#: code:addons/pns_ai_mcp/static/src/js/mcp_user_tree_v14.js:0
+msgid "PINs: %s days left"
+msgstr "PIN: quedan %s días"
+
+#. module: pns_ai_mcp
+#. openerp-web
+#: code:addons/pns_ai_mcp/static/src/js/mcp_user_tree_v14.js:0
+msgid "PINs: none"
+msgstr "PIN: ninguno"

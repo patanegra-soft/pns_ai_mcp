@@ -7,7 +7,6 @@ import logging
 
 from . import main
 from . import mcp_oauth
-from . import key_pin
 from . import verification_ui
 from . import choice_ui
 from . import session_file

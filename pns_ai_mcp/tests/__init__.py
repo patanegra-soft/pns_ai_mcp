@@ -42,5 +42,7 @@ from . import test_key_of_settings_admin
 from . import test_model_discovery_live
 from . import test_record_rule_scope_live
 from . import test_mcp_oauth
+from . import test_grant
 from . import test_perimeter_live
 from . import test_statement_timeouts
+from . import test_key_list
