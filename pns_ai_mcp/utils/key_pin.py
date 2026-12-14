@@ -1,17 +1,19 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
-"""Temporary key PIN: length and the per-IP attempt budget.
+"""Temporary key PIN: length, how many days a key list lives, attempts per IP.
 
-The PIN is a short number an admin reads out. The browser tab holding the
-key list mints one PIN per person; while that tab is open, the PIN can hand
-that person's existing API key to an app. The list and the PINs stay in the
-tab. Odoo never stores a PIN, in clear or as a hash.
+The PIN is a short number an admin reads out or sends. An AI Administrator
+pastes the key list on AI Users; each person on it gets a PIN that hands
+their existing API key to an app, once. The list and its PINs live in Odoo
+for a number of days, then they are wiped. The PIN shows on AI Users; the
+key it stands for shows nowhere.
 """
 
 DEFAULT_PIN_LENGTH = 8
 DEFAULT_PIN_ATTEMPTS = 100
 DEFAULT_PIN_BLOCK_HOURS = 1
+DEFAULT_PIN_DAYS = 7
 
 PIN_LENGTH_MIN = 4
 PIN_LENGTH_MAX = 12
@@ -19,9 +21,9 @@ PIN_LENGTH_MAX = 12
 ICP_PIN_LENGTH = 'pns_ai_mcp.key_pin_length'
 ICP_PIN_ATTEMPTS = 'pns_ai_mcp.key_pin_attempts'
 ICP_PIN_BLOCK_HOURS = 'pns_ai_mcp.key_pin_block_hours'
-
-# A desk that has not called in this long is closed.
-DESK_TTL_SECONDS = 45
+ICP_PIN_DAYS = 'pns_ai_mcp.key_pin_days'
+# When the key list in Odoo stops being valid. System's, not a setting.
+ICP_PIN_UNTIL = 'pns_ai_mcp.key_pin_until'
 
 
 def _as_int(value):
@@ -97,6 +99,37 @@ def pin_length(env):
 def pin_attempts(env):
     ICP = env['ir.config_parameter'].sudo()
     return clamp_positive(ICP.get_param(ICP_PIN_ATTEMPTS), DEFAULT_PIN_ATTEMPTS)
+
+
+def pin_days(env):
+    ICP = env['ir.config_parameter'].sudo()
+    return clamp_positive(ICP.get_param(ICP_PIN_DAYS), DEFAULT_PIN_DAYS)
+
+
+def parse_key_list(text):
+    """``{email: key}`` from the pasted list: email, key, name. Name ignored.
+
+    Commas, semicolons or blanks separate. ``#`` lines and rows without an
+    email or a key are skipped.
+    """
+    out = {}
+    for line in str(text or '').splitlines():
+        raw = line.strip()
+        if not raw or raw.startswith('#'):
+            continue
+        if ',' in raw:
+            parts = raw.split(',')
+        elif ';' in raw:
+            parts = raw.split(';')
+        else:
+            parts = raw.split()
+        if len(parts) < 2:
+            continue
+        email = parts[0].strip().lower()
+        key = parts[1].strip()
+        if email and '@' in email and key:
+            out[email] = key
+    return out
 
 
 def pin_block_hours(env):

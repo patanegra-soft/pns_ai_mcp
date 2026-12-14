@@ -272,6 +272,29 @@ sees the password or the API key.
 - Underneath: OAuth 2.1 with discovery (RFC 9728, RFC 8414), open client
   registration (RFC 7591) and PKCE S256.
 
+#### Approving from a phone
+
+The API key says who you are. It never approves: Cursor and Claude hold it
+too, and an AI must not approve its own plan. With the key, an app reads and
+proposes like any MCP client. To press Accept outside an Odoo session, the app
+on that phone needs an accreditation.
+
+- The app asks for it once and shows a code. An AI administrator accredits the
+  row with that code in *AI Engine → Security → Approving devices*. From then
+  on that phone accepts its person's pending changes, the same confirm as
+  *Authorizations*, and the change records which device accepted it.
+- **Promiscuous mode** (Tools of that list, or Settings) is for rollout: every
+  phone that asks gets in, marked *To review*. A revoked phone that asks again
+  still waits for an administrator. Turn it off when everyone is in.
+- Revoke a row to cut a lost phone. Each person can revoke their own.
+
+**Temporary PIN.** To hand people their key without reading it out: *AI Engine
+→ Security → Users → Tools → Key list*, paste `email, key, name` per row. Each
+person whose key matches gets a PIN, valid for the days set in Settings (7 by
+default). The app takes the PIN once and receives the key. The PIN accredits
+nothing. An app that takes the PIN in its link adds its own column with that
+link.
+
 #### Repository layout
 
 `main` is one tree for every series. A flat branch (`14.0` … `20.0`) is that tree built for one series, ready for the addons path.
@@ -600,6 +623,32 @@ El cliente nunca ve la contraseña ni la clave API.
   `/mcp/oauth/register` (por ejemplo 10 por minuto).
 - Por debajo: OAuth 2.1 con descubrimiento (RFC 9728, RFC 8414), registro
   abierto de clientes (RFC 7591) y PKCE S256.
+
+#### Aprobar desde un teléfono
+
+La clave API dice quién eres. Nunca aprueba: también la tienen Cursor y
+Claude, y una IA no debe aprobar su propio plan. Con la clave, una app consulta
+y propone como cualquier cliente MCP. Para pulsar Aceptar sin sesión de Odoo,
+la app de ese teléfono necesita una acreditación.
+
+- La app la pide una vez y enseña un código. Un administrador de IA acredita la
+  fila con ese código en *Motor de IA → Seguridad → Dispositivos que aprueban*.
+  Desde entonces ese teléfono acepta los cambios pendientes de su persona, con
+  la misma confirmación que *Autorizaciones*, y el cambio apunta qué
+  dispositivo lo aceptó.
+- El **modo promiscuo** (Herramientas de esa lista, o Ajustes) es para el
+  despliegue: todo teléfono que la pide entra, marcado *Por revisar*. Un
+  teléfono revocado que vuelve a pedir sigue esperando a un administrador.
+  Apágalo cuando estén todos.
+- Revoca una fila para cortar un móvil perdido. Cada persona puede revocar las
+  suyas.
+
+**PIN temporal.** Para dar a cada persona su clave sin dictarla: *Motor de IA →
+Seguridad → Usuarios → Herramientas → Listado de claves*, pega
+`correo, clave, nombre` por fila. Cada persona cuya clave coincide recibe un
+PIN, válido los días de Ajustes (7 por defecto). La app canjea el PIN una vez y
+recibe la clave. El PIN no acredita nada. Una app que acepta el PIN en su
+enlace añade su propia columna con ese enlace.
 
 #### Estructura del repositorio
 
