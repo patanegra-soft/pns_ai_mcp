@@ -2,6 +2,10 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1063_owl2-3.1.1063_owl3-3.1.1063 (2026-12-14)
+
+- Odoo 20: el chip del modo promiscuo de Dispositivos que aprueban vuelve a abrir (daba un error).
+
 ## owl1-3.1.1062_owl2-3.1.1062_owl3-3.1.1062 (2026-12-14)
 
 - Una app de teléfono puede pulsar Aceptar por su persona sin sesión de Odoo, cuando un administrador de IA acredita ese teléfono en Motor de IA → Seguridad → Dispositivos que aprueban. La clave API sigue sin aprobar nunca: con ella una app solo consulta y propone, como Cursor o Claude. Cada cambio aceptado apunta qué dispositivo lo aceptó.

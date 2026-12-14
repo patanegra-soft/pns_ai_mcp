@@ -2,6 +2,10 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1063_owl2-3.1.1063_owl3-3.1.1063 (2026-12-14)
+
+- Odoo 20: the promiscuous-mode chip of Approving devices opens again (it failed with an error).
+
 ## owl1-3.1.1062_owl2-3.1.1062_owl3-3.1.1062 (2026-12-14)
 
 - A phone app can press Accept for its person without an Odoo session, once an AI administrator accredits that phone in AI Engine → Security → Approving devices. The API key still never approves: with it an app only reads and proposes, like Cursor or Claude. Each accepted change records which device accepted it.

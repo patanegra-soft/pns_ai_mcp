@@ -25,6 +25,8 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
 
+from odoo.addons.pns_base.utils.compat import check_access
+
 ICP_OPEN_MODE = 'pns_ai_mcp.grant_open_mode'
 
 #: No 0/O, 1/I: the code is read aloud and compared by eye.
@@ -133,7 +135,7 @@ class AiGrant(models.Model):
     @api.model
     def open_mode_state(self):
         """Whether promiscuous mode is on, for the chip of the list. Only for who may read the list."""
-        self.check_access_rights('read')
+        check_access(self, 'read')
         return open_mode_on(self.env)
 
     # RPC write() does not honour readonly=True. The state is the system's:
