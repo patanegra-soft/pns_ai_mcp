@@ -200,10 +200,7 @@
 
                     <h2>Temporary key PIN</h2>
                     <div class="text-muted mb-2">
-                        A short PIN hands a user their existing API key while a browser
-                        tab on the user list is holding the key list. The list stays in
-                        that tab. Closing it stops the handoff. A paused address cannot
-                        redeem a PIN; pasting the API key still signs in.
+                        An AI Administrator pastes the key list in AI Users, Tools, Key list. Each person on it gets a PIN that hands their API key to an app, once. The list and its PINs stay in Odoo the days set here, then they are wiped. A PIN accredits no phone. A paused address cannot redeem a PIN; pasting the API key still signs in.
                     </div>
                     <div class="row mt16 o_settings_container">
                         <div class="col-12 col-lg-6 o_setting_box">
@@ -211,6 +208,13 @@
                                 <div class="o_form_label">PIN length</div>
                                 <div class="text-muted">Digits. From 4 to 12. Empty or out of range stays 8.</div>
                                 <div class="mt8"><field name="key_pin_length"/></div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <div class="o_form_label">PIN days</div>
+                                <div class="text-muted">Days a pasted key list and its PINs stay valid.</div>
+                                <div class="mt8"><field name="key_pin_days"/></div>
                             </div>
                         </div>
                         <div class="col-12 col-lg-6 o_setting_box">
@@ -234,6 +238,26 @@
                                 <div class="mt8">
                                     <button name="action_key_pin_release" type="object"
                                             string="Release PIN blocks" class="btn-secondary" icon="fa-unlock"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h2>Approving devices</h2>
+                    <div class="text-muted mb-2">
+                        A phone accepts its person's pending changes only once it is accredited. An AI Administrator accredits it in Approving devices, or promiscuous mode lets it in.
+                    </div>
+                    <div class="row mt16 o_settings_container">
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_left_pane">
+                                <field name="grant_open_mode"/>
+                            </div>
+                            <div class="o_setting_right_pane">
+                                <label for="grant_open_mode"/>
+                                <div class="text-muted">
+                                    Every phone that asks gets it, with no administrator, and
+                                    stays To review in Approving devices. Turn it off when everyone
+                                    has opened the walkie.
                                 </div>
                             </div>
                         </div>

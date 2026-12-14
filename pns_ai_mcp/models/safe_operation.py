@@ -146,6 +146,13 @@ class SafeOperation(models.Model):
         readonly=True,
         help='User (browser session) who confirmed the operation from the toast'
     )
+    grant_id = fields.Many2one(
+        'ai.grant',
+        string='Accepted with',
+        readonly=True,
+        ondelete='set null',
+        help='The accreditation that pressed Accept, when it was not an Odoo session.',
+    )
 
     # Guard against running the same verification twice
     executed = fields.Boolean(
