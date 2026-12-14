@@ -32,12 +32,15 @@ from ..utils.change_journal import (
     trash_days_from_param,
 )
 from ..utils.domain_index import INJECT_ICP_KEY, icp_flag_enabled
+from .ai_grant import ICP_OPEN_MODE
 from ..utils.key_pin import (
     DEFAULT_PIN_ATTEMPTS,
     DEFAULT_PIN_BLOCK_HOURS,
+    DEFAULT_PIN_DAYS,
     DEFAULT_PIN_LENGTH,
     ICP_PIN_ATTEMPTS,
     ICP_PIN_BLOCK_HOURS,
+    ICP_PIN_DAYS,
     ICP_PIN_LENGTH,
     clamp_pin_length,
     clamp_positive,
@@ -146,6 +149,12 @@ class ResConfigSettings(models.TransientModel):
         config_parameter=ICP_PIN_LENGTH,
         help='Digits in a temporary key PIN. From 4 to 12. Empty or out of range stays 8.',
     )
+    key_pin_days = fields.Integer(
+        string='PIN days',
+        default=DEFAULT_PIN_DAYS,
+        config_parameter=ICP_PIN_DAYS,
+        help='Days a pasted key list and its PINs stay valid. Then they are wiped.',
+    )
     key_pin_attempts = fields.Integer(
         string='PIN attempts per IP',
         default=DEFAULT_PIN_ATTEMPTS,
@@ -157,6 +166,14 @@ class ResConfigSettings(models.TransientModel):
         default=DEFAULT_PIN_BLOCK_HOURS,
         config_parameter=ICP_PIN_BLOCK_HOURS,
         help='How long a paused address stays unable to redeem a PIN, right or wrong.',
+    )
+
+    grant_open_mode = fields.Boolean(
+        string='Promiscuous mode',
+        config_parameter=ICP_OPEN_MODE,
+        help='Every phone that asks for an accreditation gets it, with no '
+             'administrator, and stays marked for review. Turn it off when '
+             'everyone has opened the walkie.',
     )
 
     skill_command_prefix = fields.Char(
@@ -338,6 +355,9 @@ class ResConfigSettings(models.TransientModel):
             ),
         )
         res['key_pin_length'] = clamp_pin_length(ICP.get_param(ICP_PIN_LENGTH))
+        res['key_pin_days'] = clamp_positive(
+            ICP.get_param(ICP_PIN_DAYS), DEFAULT_PIN_DAYS,
+        )
         res['key_pin_attempts'] = clamp_positive(
             ICP.get_param(ICP_PIN_ATTEMPTS), DEFAULT_PIN_ATTEMPTS,
         )
@@ -390,6 +410,10 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param(ICP_SKILL_COMMAND_PREFIX, cmd_pfx)
         ICP.set_param(ICP_PIN_LENGTH, str(clamp_pin_length(self.key_pin_length)))
         ICP.set_param(
+            ICP_PIN_DAYS,
+            str(clamp_positive(self.key_pin_days, DEFAULT_PIN_DAYS)),
+        )
+        ICP.set_param(
             ICP_PIN_ATTEMPTS,
             str(clamp_positive(self.key_pin_attempts, DEFAULT_PIN_ATTEMPTS)),
         )
@@ -397,7 +421,6 @@ class ResConfigSettings(models.TransientModel):
             ICP_PIN_BLOCK_HOURS,
             str(clamp_positive(self.key_pin_block_hours, DEFAULT_PIN_BLOCK_HOURS)),
         )
-
     def action_empty_journal_trash(self):
         """Permanently delete every archived Safe Plan record."""
         self.ensure_one()
