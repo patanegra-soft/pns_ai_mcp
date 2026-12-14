@@ -99,6 +99,7 @@
                             <field name="expires_at"/>
                             <field name="is_expired"/>
                             <field name="confirmed_by_uid"/>
+                            <field name="grant_id" attrs="{'invisible': [('grant_id', '=', False)]}"/>
                             <field name="resolved_at"/>
                             <field name="request_ip"/>
                             <field name="executed"/>

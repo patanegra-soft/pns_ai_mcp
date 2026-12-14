@@ -2,6 +2,12 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1062_owl2-3.1.1062_owl3-3.1.1062 (2026-12-14)
+
+- Una app de teléfono puede pulsar Aceptar por su persona sin sesión de Odoo, cuando un administrador de IA acredita ese teléfono en Motor de IA → Seguridad → Dispositivos que aprueban. La clave API sigue sin aprobar nunca: con ella una app solo consulta y propone, como Cursor o Claude. Cada cambio aceptado apunta qué dispositivo lo aceptó.
+- Modo promiscuo, para el despliegue: todo teléfono que la pide entra, marcado Por revisar. Un teléfono revocado que vuelve a pedir sigue esperando a un administrador. Un chip en la lista dice si está encendido.
+- PIN temporal en Usuarios de IA: pega el listado de claves (`correo, clave, nombre`) y cada persona recibe un PIN que entrega su clave a una app una vez. Dura los días de Ajustes (7 por defecto) y luego se borra; no acredita nada.
+
 ## owl1-3.1.1042_owl2-3.1.1042_owl3-3.1.1042 (2026-12-11)
 
 - La caja de arena del código de la IA cierra más salidas: ya no puede asignar ni borrar atributos, construir clases con `type()` ni cambiar ajustes compartidos por todo el proceso de Odoo. `type(x)` sigue valiendo para comprobar un tipo.

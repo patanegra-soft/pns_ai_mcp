@@ -24,6 +24,7 @@
                 <field name="is_ai_conversational" readonly="1" optional="show"/>
                 <field name="mcp_api_key_state" optional="show" readonly="1"/>
                 <field name="mcp_api_key_generated_date" optional="show" readonly="1"/>
+                <field name="key_pin" optional="show" class="o_mcp_copy_cell" groups="pns_ai_mcp.group_ai_admin"/>
             </tree>
         </field>
     </record>
@@ -84,14 +85,20 @@
                             <field name="mcp_url" widget="CopyClipboardChar"/>
                         </group>
                     </group>
-                    <group string="Temporary key PIN">
-                        <div colspan="2" class="text-muted">
-                            <p>The PIN is not kept in Odoo. When a browser tab holds
-                            the key list (Key list button), it makes one PIN per
-                            person and shows it there. Read the PIN out or copy it
-                            from that tab. The PIN dies when the list is cleared,
-                            when the tab closes, or once an app has taken the key.</p>
-                        </div>
+                    <group string="Temporary key PIN" groups="pns_ai_mcp.group_ai_admin">
+                        <group>
+                            <field name="key_pin" widget="CopyClipboardChar"
+                                   attrs="{'invisible': [('key_pin', '=', False)]}"/>
+                            <div colspan="2" class="text-muted">
+                                <p>Paste the key list in Tools, Key list. Each person on it gets a PIN that hands their API key to an app, once. The PINs last the days set in Settings. A PIN accredits no phone.</p>
+                            </div>
+                            <div colspan="2">
+                                <button name="action_new_key_pin" type="object" string="New PIN"
+                                        class="btn-secondary" icon="fa-refresh"/>
+                                <button name="action_drop_key_pin" type="object" string="Remove PIN"
+                                        class="btn-secondary" icon="fa-trash"/>
+                            </div>
+                        </group>
                     </group>
                     <group string="Last MCP Client" attrs="{'invisible': [('last_mcp_client_label', '=', False)]}">
                         <field name="last_mcp_client_label" readonly="1"/>

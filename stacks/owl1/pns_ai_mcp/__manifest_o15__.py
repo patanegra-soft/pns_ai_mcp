@@ -8,7 +8,7 @@
 
 {
     'name': 'PNS AI Engine — MCP',
-    'version': '3.1.1042',
+    'version': '3.1.1062',
     'category': 'Extra Tools',
     'summary': 'Open-source AI engine and MCP server for Odoo Community 14 to 20: OpenAI, Claude, Ollama or any compatible model, read-only sandbox, every write approved by a person.',
     'description': """
@@ -68,7 +68,7 @@
             'pns_ai_mcp/static/src/js/whitelist_tree_v14.js',
             'pns_ai_mcp/static/src/js/external_server_tree_v14.js',
             'pns_ai_mcp/static/src/js/safe_operation_tree_v14.js',
-            'pns_ai_mcp/static/src/js/key_pin_desk_boot_o15.js',
+            'pns_ai_mcp/static/src/js/ai_grant_tree_v14.js',
         ],
     },
     'data': [
@@ -79,6 +79,7 @@
         'views/mcp_api_key_wizard_views.xml',
         'views/mcp_user_views.xml',
         'views/mcp_oauth_views.xml',
+        'views/ai_grant_views.xml',
         'views/safe_operation_views.xml',
         'wizard/operation_result_views.xml',
         'wizard/config_backup_wizard_views.xml',
@@ -112,6 +113,7 @@
         'wizard/openapi_spec_generate_wizard_views.xml',
         'wizard/mcp_log_tools_wizard_views.xml',
         'wizard/safe_tools_wizard_views.xml',
+        'wizard/ai_grant_tools_wizard_views.xml',
         'views/ai_context_views.xml',
         'views/ai_domain_index_views.xml',
         'views/ai_change_journal_views.xml',
@@ -135,6 +137,7 @@
         'data/api_result_cache_cron.xml',
         'data/ai_log_cron.xml',
         'data/journal_trash_cron.xml',
+        'data/key_list_cron.xml',
         'data/safe_operation_cron.xml',
         'data/trusted_actions_system.xml',
     ],

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
-"""Temporary key PIN: digit shape and the per-IP budget."""
+"""Temporary key PIN: digit shape, the per-IP budget and the key list."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -42,19 +42,34 @@ def test_length_out_of_range_stays_eight():
     assert p.clamp_pin_length(12) == 12
 
 
-def test_pin_is_never_stored_on_the_user():
-    """The PIN lives in the browser tab holding the key list, not in a field."""
-    assert 'key_pin = fields.Char' not in _MCP_USER
-    assert 'key_pin_html' not in _MCP_USER
-    assert 'def _issue_key_pin' not in _MCP_USER
-    assert 'def action_key_pin_regenerate' not in _MCP_USER
-    assert "('key_pin', '=', raw)" not in _MCP_USER
-    assert '_collect_pin(raw)' in _MCP_USER
-    for stack in ('owl1', 'owl2'):
-        views = (
-            _ROOT / 'stacks' / stack / 'pns_ai_mcp' / 'views'
-            / 'mcp_user_views.xml'
-        ).read_text(encoding='utf-8')
-        assert 'key_pin_html' not in views
-        assert 'action_key_pin_regenerate' not in views
-        assert 'clear_key_pin' not in views
+def test_key_list_rows_are_email_and_key():
+    rows = p.parse_key_list(
+        '# list\n'
+        'Ana@Example.com, key-a, Ana\n'
+        'luis@example.com;key-b\n'
+        'eva@example.com key-c\n'
+        'no-email, key-d\n'
+        'solo@example.com\n'
+    )
+    assert rows == {
+        'ana@example.com': 'key-a',
+        'luis@example.com': 'key-b',
+        'eva@example.com': 'key-c',
+    }
+
+
+def test_the_key_behind_a_pin_is_not_a_field():
+    """The PIN is a field AI Administrators see; the key it hands is not."""
+    assert 'key_pin = fields.Char' in _MCP_USER
+    assert 'key_pin_key = fields' not in _MCP_USER
+    assert 'ADD COLUMN IF NOT EXISTS key_pin_key' in _MCP_USER
+    assert "'key_pin',  # a few days' PIN" in _MCP_USER
+    # The link is the app's column, not the engine's.
+    assert 'key_pin_link' not in _MCP_USER
+
+
+def test_a_pin_accredits_nothing():
+    assert "_enroll" not in _MCP_USER
+    grant = (_ROOT / 'common' / 'models' / 'ai_grant.py').read_text(encoding='utf-8')
+    assert "origin == 'pin'" not in grant
+    assert 'def _holder_of' not in grant

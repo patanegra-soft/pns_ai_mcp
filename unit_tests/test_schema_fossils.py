@@ -143,6 +143,40 @@ def test_xmlid_renames_keep_the_row():
     assert 'rename_leftover_xmlids(cr)' in text
 
 
+def _live_columns():
+    """(table, column) of every field the engine's models declare."""
+    import ast
+    from pathlib import Path
+    models = Path(fossils.__file__).resolve().parents[1] / 'models'
+    live = set()
+    for path in models.glob('*.py'):
+        tree = ast.parse(path.read_text(encoding='utf-8'))
+        for cls in (n for n in tree.body if isinstance(n, ast.ClassDef)):
+            model = None
+            for stmt in cls.body:
+                if (isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.Constant)
+                        and isinstance(stmt.value.value, str)
+                        and any(getattr(t, 'id', '') in ('_name', '_inherit') for t in stmt.targets)):
+                    model = model or stmt.value.value
+            if not model:
+                continue
+            table = model.replace('.', '_')
+            for stmt in cls.body:
+                call = getattr(stmt, 'value', None)
+                if (isinstance(stmt, ast.Assign) and isinstance(call, ast.Call)
+                        and getattr(getattr(call.func, 'value', None), 'id', '') == 'fields'):
+                    for target in stmt.targets:
+                        if isinstance(target, ast.Name):
+                            live.add((table, target.id))
+    return live
+
+
+def test_leftover_columns_are_not_live_fields():
+    live = _live_columns()
+    assert ('ai_mcp_user', 'key_pin') in live
+    assert not set(fossils.LEFTOVER_COLUMNS) & live
+
+
 def test_fossils_never_include_live_safe_tables():
     names = set(fossils.FOSSIL_TABLES)
     for protected in fossils.PROTECTED_TABLES:

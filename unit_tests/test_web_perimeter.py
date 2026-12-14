@@ -24,8 +24,6 @@ def test_system_doors_are_private():
     public = {
         ('common', 'models', 'ai_context_disk.py'): ('unlink_retired_from_module',),
         ('common', 'models', 'ai_skill_disk.py'): ('unlink_retired_from_module',),
-        ('common', 'models', 'key_pin_desk.py'): (
-            'collect', 'collect_pin', 'touch', 'close', 'supply'),
         ('common', 'models', 'ai_execution_engine.py'): (
             'resolve_provider', 'log_role_without_provider', 'log_provider_failover',
             'log_provider_llm_request', 'log_provider_llm_response',
@@ -36,7 +34,9 @@ def test_system_doors_are_private():
         ('common', 'models', 'api_result_cache.py'): ('gc_expired',),
         ('common', 'models', 'fetch_cache.py'): ('gc_expired',),
         ('common', 'models', 'mcp_user.py'): (
-            'register_mcp_client', 'get_last_mcp_client_label'),
+            'register_mcp_client', 'get_last_mcp_client_label',
+            'wipe_key_list', 'drop_key_pins', 'held_key', 'give_pin',
+            'key_list_until', 'cron_wipe_key_list'),
     }
     for parts, names in public.items():
         src = _src(*parts)
