@@ -22,7 +22,10 @@ def test_no_method_takes_the_name_of_a_registry_flag():
 
 def test_the_open_mode_chip_asks_for_read_access_first():
     body = _method('open_mode_state')
-    assert body.index("check_access_rights('read')") < body.index('open_mode_on(')
+    assert body.index("check_access(self, 'read')") < body.index('open_mode_on(')
+    # Odoo 20 has no check_access_rights: the pns_base helper picks the one there is.
+    assert 'check_access_rights' not in _MODEL
+    assert 'from odoo.addons.pns_base.utils.compat import check_access' in _MODEL
 
 
 def test_a_revoked_holder_is_not_let_in_by_promiscuous_mode():
