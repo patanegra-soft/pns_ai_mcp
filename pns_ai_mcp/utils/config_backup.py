@@ -50,6 +50,7 @@ from .display_currency import normalize_currency
 from .key_pin import (
     DEFAULT_PIN_ATTEMPTS,
     DEFAULT_PIN_BLOCK_HOURS,
+    DEFAULT_PIN_DAYS,
     clamp_pin_length,
     clamp_positive,
 )
@@ -264,6 +265,10 @@ def _clamp_mcp_settings(values, fields_map=None):
         )
     if 'key_pin_length' in values:
         values['key_pin_length'] = clamp_pin_length(values.get('key_pin_length'))
+    if 'key_pin_days' in values:
+        values['key_pin_days'] = clamp_positive(
+            values.get('key_pin_days'), DEFAULT_PIN_DAYS,
+        )
     if 'key_pin_attempts' in values:
         values['key_pin_attempts'] = clamp_positive(
             values.get('key_pin_attempts'), DEFAULT_PIN_ATTEMPTS,
