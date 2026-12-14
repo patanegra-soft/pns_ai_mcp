@@ -2,6 +2,12 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1062_owl2-3.1.1062_owl3-3.1.1062 (2026-12-14)
+
+- A phone app can press Accept for its person without an Odoo session, once an AI administrator accredits that phone in AI Engine → Security → Approving devices. The API key still never approves: with it an app only reads and proposes, like Cursor or Claude. Each accepted change records which device accepted it.
+- Promiscuous mode, for rollout: every phone that asks gets in, marked To review. A revoked phone that asks again still waits for an administrator. A chip on the list says whether it is on.
+- Temporary PIN on AI Users: paste the key list (`email, key, name`) and each person gets a PIN that hands their key to an app once. It lasts the days set in Settings (7 by default), then it is wiped; it accredits nothing.
+
 ## owl1-3.1.1042_owl2-3.1.1042_owl3-3.1.1042 (2026-12-11)
 
 - The AI's code sandbox closes more ways out: it can no longer assign or delete attributes, build classes with `type()`, or change settings shared by the whole Odoo process. `type(x)` still works as a type check.

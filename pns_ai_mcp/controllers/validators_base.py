@@ -188,9 +188,7 @@ def _private_attr_error(name):
 # access is not enough here: an admin's turn may carry injected text.
 RELAXAICODE_CREDENTIAL_MODELS = frozenset({
     'ai.mcp.user',
-    'ai.key.pin.ask',
     'ai.key.pin.block',
-    'ai.key.pin.desk',
     'ai.api.key.wizard',
     'ai.artifact.bundle.export.wizard',
     'ai.agent.skill.import.wizard',

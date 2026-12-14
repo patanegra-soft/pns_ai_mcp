@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accreditations: phones (and, later, agents) that act outside an Odoo session. -->
+<odoo>
+    <record id="view_ai_grant_tree" model="ir.ui.view">
+        <field name="name">ai.grant.tree</field>
+        <field name="model">ai.grant</field>
+        <field name="arch" type="xml">
+            <tree create="0" edit="0" string="Approving devices" class="o_pns_list"
+                  decoration-warning="state == 'pending'"
+                  decoration-muted="state == 'revoked'"
+                  decoration-info="to_review">
+                <field name="name" optional="show"/>
+                <field name="user_id" optional="show"/>
+                <field name="code" optional="show"/>
+                <field name="state" optional="show"/>
+                <field name="origin" optional="show"/>
+                <field name="to_review" optional="show"/>
+                <field name="create_date" string="Asked on" optional="show"/>
+                <field name="last_used" optional="show"/>
+                <field name="device_model" optional="show"/>
+                <field name="device_app" optional="hide"/>
+                <field name="last_ip" optional="hide"/>
+                <button name="action_accredit" type="object" string="Accredit"
+                        icon="fa-check" groups="pns_ai_mcp.group_ai_admin"
+                        attrs="{'invisible': [('state', '=', 'accredited')]}"/>
+                <button name="action_revoke" type="object" string="Revoke"
+                        icon="fa-ban"
+                        attrs="{'invisible': [('state', '=', 'revoked')]}"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_ai_grant_form" model="ir.ui.view">
+        <field name="name">ai.grant.form</field>
+        <field name="model">ai.grant</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" string="Accreditation">
+                <header>
+                    <button name="action_accredit" type="object" string="Accredit"
+                            class="btn-primary" groups="pns_ai_mcp.group_ai_admin"
+                            attrs="{'invisible': [('state', '=', 'accredited')]}"/>
+                    <button name="action_mark_reviewed" type="object" string="Mark reviewed"
+                            groups="pns_ai_mcp.group_ai_admin"
+                            attrs="{'invisible': [('to_review', '=', False)]}"/>
+                    <button name="action_revoke" type="object" string="Revoke"
+                            attrs="{'invisible': [('state', '=', 'revoked')]}"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <field name="open_mode" invisible="1"/>
+                    <div class="mb-2" style="text-align: right;">
+                        <div class="badge o_ai_grant_open_mode"
+                              style="background: #fbe3e1; color: #a12622; border: 1px solid #f2b8b3; padding: 6px 10px; display: inline-block;"
+                              attrs="{'invisible': [('open_mode', '=', False)]}">
+                            Promiscuous mode: on
+                        </div>
+                        <div class="badge o_ai_grant_open_mode"
+                              style="background: #eceff1; color: #5f6b73; border: 1px solid #d5dade; padding: 6px 10px; display: inline-block;"
+                              attrs="{'invisible': [('open_mode', '=', True)]}">
+                            Promiscuous mode: off
+                        </div>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="user_id"/>
+                            <field name="code"/>
+                            <field name="scope"/>
+                            <field name="holder_kind"/>
+                        </group>
+                        <group>
+                            <field name="origin"/>
+                            <field name="to_review"/>
+                            <field name="after_revoke"
+                                   attrs="{'invisible': [('after_revoke', '=', False)]}"/>
+                            <field name="accredited_by"/>
+                            <field name="accredited_at"/>
+                            <field name="revoked_by"/>
+                            <field name="revoked_at"/>
+                            <field name="last_used"/>
+                        </group>
+                    </group>
+                    <group string="Phone">
+                        <group>
+                            <field name="device_model"/>
+                            <field name="device_os"/>
+                            <field name="device_browser"/>
+                            <field name="device_app"/>
+                        </group>
+                        <group>
+                            <field name="device_screen"/>
+                            <field name="device_lang"/>
+                            <field name="last_ip"/>
+                        </group>
+                        <field name="user_agent" colspan="2"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ai_grant_search" model="ir.ui.view">
+        <field name="name">ai.grant.search</field>
+        <field name="model">ai.grant</field>
+        <field name="arch" type="xml">
+            <search string="Approving devices">
+                <field name="name"/>
+                <field name="user_id"/>
+                <field name="code"/>
+                <filter name="pending" string="Pending" domain="[('state', '=', 'pending')]"/>
+                <filter name="accredited" string="Accredited" domain="[('state', '=', 'accredited')]"/>
+                <filter name="revoked" string="Revoked" domain="[('state', '=', 'revoked')]"/>
+                <separator/>
+                <filter name="to_review" string="To review" domain="[('to_review', '=', True)]"/>
+                <filter name="mine" string="Mine" domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <filter name="group_user" string="On behalf of" context="{'group_by': 'user_id'}"/>
+                <filter name="group_state" string="State" context="{'group_by': 'state'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ai_grants" model="ir.actions.act_window">
+        <field name="name">Approving devices</field>
+        <field name="res_model">ai.grant</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_ai_grant_tree"/>
+        <field name="search_view_id" ref="view_ai_grant_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No phone has asked to be accredited</p>
+            <p>
+                A phone that opens the walkie asks for an accreditation and shows
+                a code. An AI Administrator accredits the row with that same code,
+                and from then on the phone accepts its person's pending changes
+                without an Odoo session. Revoke a row to take that back.
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_ai_grants"
+              name="Approving devices"
+              parent="menu_ai_security"
+              action="action_ai_grants"
+              sequence="7"
+              groups="pns_ai_mcp.group_ai_admin,pns_ai_mcp.group_ai_writer,pns_ai_mcp.group_ai_external_url,pns_ai_mcp.group_ai_external_api"/>
+    <record id="menu_ai_grants" model="ir.ui.menu">
+        <field name="name">Approving devices</field>
+    </record>
+</odoo>

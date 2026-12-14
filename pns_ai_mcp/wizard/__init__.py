@@ -35,4 +35,5 @@ from . import skill_capture_wizard
 from . import skill_import_wizard
 from . import skill_tools_wizard
 from . import safe_tools_wizard
+from . import ai_grant_tools_wizard
 from . import whitelist_tools_wizard

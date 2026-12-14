@@ -6,7 +6,6 @@
 from . import mcp_user
 from . import mcp_oauth
 from . import key_pin_block
-from . import key_pin_desk
 from . import mcp_api_key_wizard
 from . import ai_log
 from . import ai_change_journal
@@ -22,6 +21,7 @@ from . import ai_view_policy
 from . import ai_system_action
 from . import ai_safe_choice
 from . import safe_operation
+from . import ai_grant
 from . import ai_provider_role
 from . import ai_provider
 from . import ai_fx_source

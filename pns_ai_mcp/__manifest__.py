@@ -5,7 +5,7 @@
 
 {
     'name': 'PNS AI Engine — MCP',
-    'version': '17.0.3.1.1042',
+    'version': '17.0.3.1.1062',
     'images': ['static/description/banner_store.png'],
     'category': 'Extra Tools',
     'summary': 'Open-source AI engine and MCP server for Odoo Community 14 to 20: OpenAI, Claude, Ollama or any compatible model, read-only sandbox, every write approved by a person.',
@@ -64,6 +64,7 @@
             'pns_ai_mcp/static/src/js/external_server_action_buttons.js',
             'pns_ai_mcp/static/src/js/mcp_log_action_buttons.js',
             'pns_ai_mcp/static/src/js/safe_operation_action_buttons.js',
+            'pns_ai_mcp/static/src/js/ai_grant_action_buttons.js',
             # CSS: compact action menu cog for mcp_context list view (Odoo 17+)
             'pns_ai_mcp/static/src/css/mcp_context_list.css',
             'pns_ai_mcp/static/src/js/context_window_combo.js',
@@ -81,6 +82,7 @@
         'views/mcp_api_key_wizard_views.xml',
         'views/mcp_user_views.xml',
         'views/mcp_oauth_views.xml',
+        'views/ai_grant_views.xml',
         'views/safe_operation_views.xml',
         'wizard/operation_result_views.xml',
         'wizard/config_backup_wizard_views.xml',
@@ -114,6 +116,7 @@
         'wizard/openapi_spec_generate_wizard_views.xml',
         'wizard/mcp_log_tools_wizard_views.xml',
         'wizard/safe_tools_wizard_views.xml',
+        'wizard/ai_grant_tools_wizard_views.xml',
         'views/ai_context_views.xml',
         'views/ai_domain_index_views.xml',
         'views/ai_change_journal_views.xml',
@@ -137,6 +140,7 @@
         'data/api_result_cache_cron.xml',
         'data/ai_log_cron.xml',
         'data/journal_trash_cron.xml',
+        'data/key_list_cron.xml',
         'data/safe_operation_cron.xml',
         'data/trusted_actions_system.xml',
     ],
