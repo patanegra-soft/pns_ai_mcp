@@ -5,7 +5,7 @@
 
 {
     'name': 'PNS AI Engine — MCP',
-    'version': '17.0.3.1.1063',
+    'version': '17.0.3.1.1076',
     'images': ['static/description/banner_store.png'],
     'category': 'Extra Tools',
     'summary': 'Open-source AI engine and MCP server for Odoo Community 14 to 20: OpenAI, Claude, Ollama or any compatible model, read-only sandbox, every write approved by a person.',
@@ -45,6 +45,7 @@
             'pns_ai_mcp/static/src/js/mcp_api_key_widget.js',
             'pns_ai_mcp/static/src/js/pns_html_readonly_widget.js',
             'pns_ai_mcp/static/src/js/mcp_log_form.js',
+            'pns_ai_mcp/static/src/js/record_link.js',
             'pns_ai_mcp/static/src/js/ai_usage_chip.js',
             'pns_ai_mcp/static/src/js/skill_capture_wizard.js',
             'pns_ai_mcp/static/src/js/openapi_spec_generate_wizard.js',

@@ -10,6 +10,7 @@ from odoo.exceptions import AccessError
 from odoo.tests import tagged, TransactionCase
 
 from odoo.addons.pns_ai_mcp.tests._helpers import create_test_user
+from odoo.addons.pns_base.utils.compat import invalidate_recordset_fields
 from odoo.addons.pns_ai_mcp.utils.api_key import hash_api_key
 from odoo.addons.pns_ai_mcp.utils.mcp_oauth_rules import pkce_s256
 
@@ -80,6 +81,45 @@ class TestMcpOAuth(TransactionCase):
             theirs.with_user(self.user).unlink()
         mine.unlink()
         self.assertFalse(self.Token.sudo().search([('user_id', '=', self.user.id)]))
+
+    def test_the_list_tells_active_expired_and_no_key(self):
+        self._connect()
+        row = self.Token.with_user(self.user).search([])
+        self.assertEqual(row.state, 'active')
+        self.assertEqual(row.app_address, 'client.example.com')
+        self.assertEqual(self.Token.with_user(self.user).search([('state', '=', 'active')]), row)
+        row.sudo().write({'expires_at': '2000-01-01 00:00:00'})
+        invalidate_recordset_fields(row, ['state'])
+        self.assertEqual(row.state, 'expired')
+        self.assertEqual(self.Token.with_user(self.user).search([('state', '=', 'expired')]), row)
+        self.assertFalse(self.Token.with_user(self.user).search([('state', '=', 'active')]))
+        self.assertEqual(
+            self.Token.with_user(self.user).search([('state', 'in', ['active', 'expired'])]), row,
+        )
+        self.assertFalse(
+            self.Token.with_user(self.user).search([('state', 'not in', ['active', 'expired'])]),
+        )
+        row.sudo().write({'expires_at': False})
+        self.env['ai.mcp.user'].sudo().search([('user_id', '=', self.user.id)]).write({
+            'mcp_api_key_hash': False, 'mcp_api_key_state': 'not_generated',
+        })
+        invalidate_recordset_fields(row, ['state'])
+        self.assertEqual(row.state, 'no_key')
+        self.assertEqual(self.Token.with_user(self.user).search([('state', '=', 'no_key')]), row)
+        self.assertEqual(self.Token.with_user(self.user).search([('state', '!=', 'no_key')]), self.Token)
+
+    def test_revoke_cuts_your_own_and_not_someone_elses(self):
+        grant = self._connect(self.user)
+        self._connect(self.other)
+        theirs = self.Token.sudo().search([('user_id', '=', self.other.id)])
+        with self.assertRaises(AccessError):
+            theirs.with_user(self.user).action_revoke()
+        mine = self.Token.with_user(self.user).search([])
+        action = mine.action_revoke()
+        self.assertEqual(action.get('res_model'), 'ai.mcp.oauth.token')
+        self.assertFalse(self.Token.sudo().search([('user_id', '=', self.user.id)]))
+        self.assertFalse(self.Token._user_for_access(grant['access_token']))
+        self.assertTrue(theirs.exists())
 
     def test_nobody_writes_a_connection_by_rpc(self):
         self._connect()
