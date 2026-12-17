@@ -115,3 +115,19 @@ def test_only_hashes_are_stored():
         assert name + "': hash_api_key(" in _MODEL
     assert 'access_token = fields' not in _MODEL
     assert 'refresh_token = fields' not in _MODEL
+
+
+def test_the_connected_apps_screen_shows_no_token_and_asks_before_revoking():
+    views = [
+        (ROOT / 'stacks' / stack / 'pns_ai_mcp' / 'views' / 'mcp_oauth_views.xml').read_text(encoding='utf-8')
+        for stack in ('owl1', 'owl2', 'owl3')
+    ]
+    assert views[0] == views[1] == views[2]
+    view = views[1]
+    for secret in ('access_hash', 'refresh_hash', 'access_expires'):
+        assert secret not in view
+    assert view.count('name="action_revoke"') == 2
+    assert view.count('confirm=') == 2
+    revoke = _MODEL.split('def action_revoke', 1)[1].split('\n    def ', 1)[0]
+    assert 'self.unlink()' in revoke
+    assert 'sudo' not in revoke

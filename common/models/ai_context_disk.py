@@ -275,6 +275,13 @@ class AIContextDisk(models.Model):
                 exc_info=True,
             )
         try:
+            self._release_server_detection()
+        except Exception:
+            _logger.warning(
+                'MCP: could not release owned external-server discovery rows',
+                exc_info=True,
+            )
+        try:
             Agent = self.env['ai.agent']
             if hasattr(Agent, '_unlink_foreign_identity_packs'):
                 Agent.search([])._unlink_foreign_identity_packs()
@@ -781,6 +788,7 @@ class AIContextDisk(models.Model):
             ('source_module', '=', name),
             ('owner_id', '=', False),
             ('rel_path', '!=', False),
+            ('api_server_id', '=', False),
         ])
         gone = Context.browse()
         for rec in rows:

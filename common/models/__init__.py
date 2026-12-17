@@ -21,6 +21,7 @@ from . import ai_view_policy
 from . import ai_system_action
 from . import ai_safe_choice
 from . import safe_operation
+from . import safe_operation_view
 from . import ai_grant
 from . import ai_provider_role
 from . import ai_provider

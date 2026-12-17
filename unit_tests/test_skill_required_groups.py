@@ -97,7 +97,7 @@ def test_the_domain_and_the_record_rule_say_the_same():
         "['|', '|', ('owner_id', '=', user.id), ('shared_user_ids', 'in', [user.id]), "
         "'&amp;', ('owner_id', '=', False), ('required_group_ids', '=', False)]"
     )
-    assert _RULES.count(rule) == 4  # contexts and skills, user and writer
+    assert _RULES.count(rule) == 3  # contexts for users; skills for users and writers
     assert "('skill_id.shared_user_ids', 'in', [user.id])" in _RULES
 
 

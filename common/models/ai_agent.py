@@ -3,6 +3,7 @@
 # Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
 """Unified agent orchestrator: role → bundle → context, then the agent turn."""
 import logging
+from collections.abc import Iterable
 
 from odoo import api, fields, models, _
 from odoo.addons.base.models.ir_model import MODULE_UNINSTALL_FLAG
@@ -850,7 +851,7 @@ class AIAgent(models.Model):
     @api.model
     def _composition_origin_wanted(self, operator, value):
         tokens = set(COMPOSITION_ORIGIN_TOKENS)
-        if isinstance(value, (list, tuple, set)):
+        if isinstance(value, Iterable) and not isinstance(value, str):
             vals = set(value)
         elif value in (True, False, None):
             vals = set()

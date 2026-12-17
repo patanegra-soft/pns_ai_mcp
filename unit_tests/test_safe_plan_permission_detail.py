@@ -2,7 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
 """Authorising a write means seeing what is going in, not just how many rows."""
+from pathlib import Path
+
 from _load_addon import safe_plan_source
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _src():
@@ -31,6 +35,15 @@ def test_a_long_field_does_not_push_the_next_one_off_the_card():
     assert '_VALUE_FIELDS_MAX' in lines
     detail = _chunk(_src(), 'def _crud_step_details', 'def describe_safe_plan')
     assert "out.append('   · ' + line)" in detail
+
+
+def test_the_step_by_step_page_reads_each_value_whole():
+    """The card cuts at 160 characters; the page that lists every step does not."""
+    lines = _chunk(_src(), 'def _value_lines', 'def _step_targets')
+    assert 'if not whole and len(shown) > _VALUE_CHARS_MAX' in lines
+    assert 'if not whole and len(lines) > _VALUE_FIELDS_MAX' in lines
+    page = (ROOT / 'common' / 'models' / 'safe_operation_view.py').read_text(encoding='utf-8')
+    assert '_value_lines(env, model, values, whole=True)' in page
 
 
 def test_a_date_is_written_the_way_the_reader_writes_dates():
