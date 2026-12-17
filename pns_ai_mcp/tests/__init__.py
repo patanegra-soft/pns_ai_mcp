@@ -9,6 +9,7 @@ from . import test_mcp_http
 from . import test_mcp_agent
 from . import test_agent_context_inheritance
 from . import test_knowledge_ownership
+from . import test_context_authors
 from . import test_skill_capture_replace
 from . import test_set_skill_parameters
 from . import test_context_unlink
@@ -46,3 +47,4 @@ from . import test_grant
 from . import test_perimeter_live
 from . import test_statement_timeouts
 from . import test_key_list
+from . import test_plan_names_access

@@ -17,7 +17,7 @@ access_ai_skill_user,AI Skill User,model_ai_skill,base.group_user,1,0,0,0
 access_ai_skill_param_cache_user,AI Skill Param Cache User,model_ai_skill_param_cache,base.group_user,1,0,0,0
 access_pns_ai_mcp_context_stats_wizard,Context Stats Wizard,model_ai_context_stats_wizard,base.group_user,1,1,1,1
 access_mcp_context_tools_wizard_admin,Context Tools Wizard Admin,model_ai_context_tools_wizard,group_ai_admin,1,1,1,1
-access_ai_context_writer,AI Context Writer,model_ai_context,group_ai_writer,1,1,1,1
+access_ai_context_admin,AI Context Admin,model_ai_context,group_ai_admin,1,1,1,1
 access_ai_skill_writer,AI Skill Writer,model_ai_skill,group_ai_writer,1,1,1,1
 access_ai_skill_param_cache_writer,AI Skill Param Cache Writer,model_ai_skill_param_cache,group_ai_writer,1,1,1,1
 access_ai_skill_param_cache_admin,AI Skill Param Cache Admin,model_ai_skill_param_cache,group_ai_admin,1,1,1,1

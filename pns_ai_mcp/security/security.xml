@@ -33,27 +33,7 @@
             <field name="perm_unlink" eval="False"/>
         </record>
 
-        <!-- Contexts: writers read shared/module/own; write only own user-owned -->
-        <record id="ai_context_writer_read_rule" model="ir.rule">
-            <field name="name">AI Context: Writer read visibility</field>
-            <field name="model_id" ref="pns_ai_mcp.model_ai_context"/>
-            <field name="domain_force">['|', '|', ('owner_id', '=', user.id), ('shared_user_ids', 'in', [user.id]), '&amp;', ('owner_id', '=', False), ('required_group_ids', '=', False)]</field>
-            <field name="groups" eval="[(4, ref('group_ai_writer'))]"/>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="False"/>
-            <field name="perm_create" eval="False"/>
-            <field name="perm_unlink" eval="False"/>
-        </record>
-        <record id="ai_context_writer_write_rule" model="ir.rule">
-            <field name="name">AI Context: Writer edit own only</field>
-            <field name="model_id" ref="pns_ai_mcp.model_ai_context"/>
-            <field name="domain_force">[('owner_id', '=', user.id), ('context_type', '!=', 'core')]</field>
-            <field name="groups" eval="[(4, ref('group_ai_writer'))]"/>
-            <field name="perm_read" eval="False"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="True"/>
-            <field name="perm_unlink" eval="True"/>
-        </record>
+        <!-- Contexts are the company's rules: only an AI administrator writes them -->
         <record id="ai_context_admin_rule" model="ir.rule">
             <field name="name">AI Context: Admin full access</field>
             <field name="model_id" ref="pns_ai_mcp.model_ai_context"/>
