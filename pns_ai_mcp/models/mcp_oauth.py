@@ -13,7 +13,9 @@ it with the refresh token; the connection itself lasts what Settings say
 (nothing set = until someone revokes it).
 """
 
+from collections.abc import Iterable
 from datetime import timedelta
+from urllib.parse import urlparse
 
 from odoo import api, fields, models
 from odoo.addons.pns_base.utils.compat import ODOO_VERSION
@@ -146,6 +148,71 @@ class MCPOAuthToken(models.Model):
     access_hash = fields.Char(index=True, readonly=True, copy=False, groups='base.group_system')
     access_expires = fields.Datetime(readonly=True, copy=False, groups='base.group_system')
     refresh_hash = fields.Char(index=True, readonly=True, copy=False, groups='base.group_system')
+    state = fields.Selection(
+        [('active', 'Active'), ('expired', 'Expired'), ('no_key', 'No API key')],
+        string='State', compute='_compute_state', search='_search_state',
+        help='No API key: the person lost their key, so this connection no longer works either.',
+    )
+    app_address = fields.Char(
+        string='App address', compute='_compute_app_address',
+        help='Where Odoo sends the sign-in back. The name is what the app says it is; '
+             'the sign-in only reaches this address.',
+    )
+
+    def _keyed_user_ids(self):
+        return {
+            rec.user_id.id
+            for rec in self.env['ai.mcp.user'].sudo().search([('mcp_api_key_hash', '!=', False)])
+            if rec.user_id and str(rec.mcp_api_key_hash).strip()
+        }
+
+    @api.depends('expires_at', 'user_id')
+    def _compute_state(self):
+        now = fields.Datetime.now()
+        keyed = self._keyed_user_ids()
+        for token in self:
+            if token.expires_at and token.expires_at <= now:
+                token.state = 'expired'
+            elif token.user_id.id not in keyed:
+                token.state = 'no_key'
+            else:
+                token.state = 'active'
+
+    def _search_state(self, operator, value):
+        """Odoo 19 hands ``=`` / ``!=`` over as ``in`` / ``not in``, with an ``OrderedSet``."""
+        if operator not in ('=', '!=', 'in', 'not in'):
+            raise ValueError('state is searched with =, !=, in or not in')
+        many = isinstance(value, Iterable) and not isinstance(value, str)
+        wanted = set(value) if many else {value}
+        now = fields.Datetime.now()
+        keyed = list(self._keyed_user_ids())
+        live = ['|', ('expires_at', '=', False), ('expires_at', '>', now)]
+        domains = {
+            'expired': [('expires_at', '!=', False), ('expires_at', '<=', now)],
+            'no_key': live + [('user_id', 'not in', keyed)],
+            'active': live + [('user_id', 'in', keyed)],
+        }
+        ids = set()
+        for state in wanted:
+            if state in domains:
+                ids.update(self.sudo().search(domains[state]).ids)
+        return [('id', 'in' if operator in ('=', 'in') else 'not in', list(ids))]
+
+    @api.depends('client_id')
+    def _compute_app_address(self):
+        for token in self:
+            hosts = []
+            for uri in token.sudo().client_id._redirect_uri_list():
+                parts = urlparse(uri)
+                host = parts.hostname or parts.scheme
+                if host and host not in hosts:
+                    hosts.append(host)
+            token.app_address = ', '.join(hosts)
+
+    def action_revoke(self):
+        """A person revokes their own connections; an AI Administrator, any (record rules)."""
+        self.unlink()
+        return self.env['ir.actions.act_window']._for_xml_id('pns_ai_mcp.action_mcp_oauth_tokens')
 
     def _new_pair(self):
         access = new_secret('mcpt_')

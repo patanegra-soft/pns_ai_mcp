@@ -12,7 +12,6 @@ AppsMenu (``action.split`` on ``false``).
 from odoo import api, models
 
 _OPERATOR_MENU_XMLIDS = (
-    'pns_ai_mcp.menu_ai_context_writer',
     'pns_ai_mcp.menu_ai_skill_writer',
     'pns_ai_mcp.menu_ai_safe_operation',
     'pns_ai_mcp.menu_ai_log',

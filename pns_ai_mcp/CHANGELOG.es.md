@@ -2,6 +2,13 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1076_owl2-3.1.1076_owl3-3.1.1076 (2026-12-17)
+
+- Las autorizaciones se leen como una página: Confirmar abre primero Revisar y confirmar, con el plan en tarjetas y una tabla Paso a paso que enseña todos los valores de cada paso y, cuando ya se ejecutó, qué pasó con él, con enlaces a los registros y a Cambios aplicados. El JSON guardado sigue ahí como testigo.
+- Aplicaciones conectadas (Motor de IA → Seguridad) dice si cada conexión está activa, caducada o se quedó sin clave API, y la dirección desde la que entra la app. Un botón Retirar con confirmación, filtros por estado, agrupación por aplicación o por persona. No se enseña ningún token: Odoo solo guarda una huella.
+- Los contextos son las reglas de la empresa: solo un administrador de IA los crea o los edita (los AI Writer siguen con sus skills). Las filas de detección de un servidor externo vuelven a llegar a los turnos de todos, no solo a los de quien pulsó Sugerir disparadores.
+- Un plan solo nombra los registros que puede leer quien lo pide; los demás salen con su id. Quien aprueba sigue viendo los nombres en Paso a paso.
+
 ## owl1-3.1.1063_owl2-3.1.1063_owl3-3.1.1063 (2026-12-14)
 
 - Odoo 20: el chip del modo promiscuo de Dispositivos que aprueban vuelve a abrir (daba un error).
