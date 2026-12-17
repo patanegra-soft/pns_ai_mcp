@@ -10,7 +10,6 @@ from odoo.exceptions import ValidationError, UserError
 from ..utils import context_roles
 from ..utils.compat import test_is_running
 from ..utils.knowledge_ownership import (
-    apply_create_ownership,
     assert_writer_can_write_records,
     factory_lock_open,
     filter_visible_records,
@@ -406,9 +405,7 @@ class AIContext(models.Model):
         for vals in vals_list:
             vals = dict(vals)
             self._apply_detection_defaults(vals)
-            prepared.append(
-                apply_create_ownership(vals, self.env, module_markers=('source_module',))
-            )
+            prepared.append(vals)
         return super(AIContext, self).create(prepared)
 
     @api.model
@@ -848,6 +845,38 @@ class AIContext(models.Model):
         _logger.info(
             'MCP: unlinked leftover engine discovery_geo rows: %s', n,
         )
+        return rows
+
+    @api.model
+    def _release_server_detection(self):
+        """The discovery rows of an external server belong to the server.
+
+        They used to take the owner of whoever pressed Suggest detection, so
+        only that person's turns reached the server. Some were a pack file
+        before the server carried them: the old file identity would let the
+        retired-file sweep delete a live row.
+        """
+        rows = self.sudo().with_context(
+            skip_hardcoded_restrictions=True,
+            tracking_disable=True,
+            active_test=False,
+        ).search([
+            ('api_server_id', '!=', False),
+            '|', '|',
+            ('owner_id', '!=', False),
+            ('source_module', '!=', False),
+            ('rel_path', '!=', False),
+        ])
+        if rows:
+            rows.write({
+                'owner_id': False,
+                'source_module': False,
+                'rel_path': False,
+            })
+            _logger.info(
+                'MCP: %s external-server discovery rows back to their server: %s',
+                len(rows), ', '.join(rows.mapped('code')),
+            )
         return rows
 
     @api.model

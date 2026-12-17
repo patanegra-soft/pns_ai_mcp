@@ -2093,6 +2093,8 @@ msgstr "Estadísticas"
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_skill_search
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_external_server_search
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_url_whitelist_search
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_mcp_oauth_token__state__active
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_search
 msgid "Active"
 msgstr "Activo"
 
@@ -2407,6 +2409,7 @@ msgstr "Catálogo de modelos"
 #. openerp-web
 #: code:addons/pns_ai_mcp/static/src/js/mcp_api_key_widget_v14.js:0
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_catalogue_copy_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_form
 msgid "Copy to clipboard"
 msgstr "Copiar al portapapeles"
 
@@ -2710,6 +2713,7 @@ msgstr "Pendiente"
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_tree
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_review_form
 msgid "Confirm"
 msgstr "Confirmar"
 
@@ -2736,6 +2740,7 @@ msgstr "Resultado de ejecución"
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_review_form
 msgid "Plan / proposed changes"
 msgstr "Plan / cambios propuestos"
 
@@ -2838,6 +2843,7 @@ msgstr "Herramientas de Proveedores"
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_skill_import_result_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_skill_tools_reload_result_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_whitelist_tools_wizard_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_review_form
 msgid "Close"
 msgstr "Cerrar"
 
@@ -4516,6 +4522,7 @@ msgstr "Información de cambios"
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_user__user_id
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__user_id
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_user__user_id
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_search
 msgid "User"
 msgstr "Usuario"
 
@@ -4560,6 +4567,8 @@ msgstr "Caduca el"
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_grant_pin__state__expired
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_safe_choice__status__expired
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_safe_operation__status__expired
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_mcp_oauth_token__state__expired
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_search
 msgid "Expired"
 msgstr "Caducado"
 
@@ -5242,12 +5251,6 @@ msgstr ""
 "cada persona entra con su propio usuario de Odoo."
 
 #. module: pns_ai_mcp
-#: model:ir.actions.act_window,name:pns_ai_mcp.action_ai_context_writer
-#: model:ir.ui.menu,name:pns_ai_mcp.menu_ai_context_writer
-msgid "My Contexts"
-msgstr "Mis contextos"
-
-#. module: pns_ai_mcp
 #: model:ir.actions.act_window,name:pns_ai_mcp.action_ai_skill_writer
 #: model:ir.ui.menu,name:pns_ai_mcp.menu_ai_skill_writer
 msgid "My Skills"
@@ -5265,20 +5268,6 @@ msgstr "Only mine"
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_skill_search
 msgid "Shared"
 msgstr "Compartido"
-
-#. module: pns_ai_mcp
-#: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_ai_context_writer
-msgid "Create your first context"
-msgstr "Crea tu primer contexto"
-
-#. module: pns_ai_mcp
-#: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_ai_context_writer
-msgid ""
-"Personal knowledge snippets you curate. Mark as shared to make them "
-"available to all users in this instance."
-msgstr ""
-"Fragmentos de conocimiento personal que curas. Márcalo como compartido para "
-"que todos los usuarios de la instancia puedan usarlo."
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/models/ai_context.py:0
@@ -6243,6 +6232,7 @@ msgstr "Hecho. La operación de escritura «%s» se completó correctamente."
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/controllers/safe_plan.py:0
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
 msgid "Still to fill in: %s"
 msgstr "Queda por rellenar: %s"
 
@@ -6273,6 +6263,7 @@ msgstr "y %s campos más"
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/controllers/safe_plan.py:0
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
 msgid "from «%s»"
 msgstr "desde «%s»"
 
@@ -7605,6 +7596,7 @@ msgstr "Servidor API externo"
 #: model:ir.ui.menu,name:pns_ai_mcp.menu_ai_change_journal
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_search
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_tree
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
 msgid "Applied changes"
 msgstr "Cambios aplicados"
 
@@ -7662,6 +7654,7 @@ msgstr "Las filas del diario de cambios IA no se pueden borrar."
 #. module: pns_ai_mcp
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_change_journal__state__failed
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_search
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
 msgid "Failed"
 msgstr "Fallido"
 
@@ -10090,6 +10083,7 @@ msgstr "En la papelera"
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/controllers/safe_plan.py:0
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
 msgid "Move to trash"
 msgstr "Mover a la papelera"
 
@@ -11639,6 +11633,7 @@ msgstr ""
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/utils/mcp_ui.py:0
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_change_journal__summary
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_form
 msgid "Summary"
 msgstr "Resumen"
 
@@ -11861,15 +11856,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_skill_search
 msgid "Only mine"
 msgstr "Solo los míos"
-
-#. module: pns_ai_mcp
-#: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_ai_context_writer
-msgid ""
-"Personal knowledge snippets for your own use. Contact an AI Administrator to"
-" publish to the whole instance."
-msgstr ""
-"Fragmentos de conocimiento personales para tu uso. Pide a un administrador "
-"de IA que los publique para toda la instancia."
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/utils/knowledge_ownership.py:0
@@ -12685,6 +12671,7 @@ msgstr ""
 #. module: pns_ai_mcp
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_change_journal__state__applied
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_search
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
 msgid "Applied"
 msgstr "Aplicado"
 
@@ -12697,6 +12684,7 @@ msgstr "Autorización"
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_change_journal__op
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_search
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
 msgid "Operation"
 msgstr "Operación"
 
@@ -12733,6 +12721,7 @@ msgstr "Identificadores"
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_form
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
 msgid "Target"
 msgstr "Destino"
 
@@ -13238,6 +13227,7 @@ msgstr "URI de retorno"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_token__client_name
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_search
 msgid "Application"
 msgstr "Aplicación"
 
@@ -13297,11 +13287,13 @@ msgstr "Años"
 #: model:ir.actions.act_window,name:pns_ai_mcp.action_mcp_oauth_tokens
 #: model:ir.ui.menu,name:pns_ai_mcp.menu_mcp_oauth_tokens
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_tree
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_search
 msgid "Connected apps"
 msgstr "Aplicaciones conectadas"
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_tree
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_form
 msgid "Connected on"
 msgstr "Conectada el"
 
@@ -13512,6 +13504,7 @@ msgstr "En nombre de"
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant__state
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_grant_pin__state
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_search
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_token__state
 msgid "State"
 msgstr "Estado"
 
@@ -13615,6 +13608,8 @@ msgstr "Acreditar"
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_grant_tree
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_tree
 msgid "Revoke"
 msgstr "Retirar"
 
@@ -14021,3 +14016,150 @@ msgstr "PIN: quedan %s días"
 #: code:addons/pns_ai_mcp/static/src/js/mcp_user_tree_v14.js:0
 msgid "PINs: none"
 msgstr "PIN: ninguno"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_mcp_oauth_token__app_address
+msgid "App address"
+msgstr "Dirección de la app"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_oauth_token__state
+msgid "No API key: the person lost their key, so this connection no longer works either."
+msgstr "Sin clave API: la persona ya no tiene clave, así que esta conexión tampoco funciona."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_oauth_token__app_address
+msgid "Where Odoo sends the sign-in back. The name is what the app says it is; the sign-in only reaches this address."
+msgstr "Adónde devuelve Odoo el inicio de sesión. El nombre es el que la app dice tener; el inicio de sesión solo llega a esta dirección."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_mcp_oauth_token__state__no_key
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_search
+msgid "No API key"
+msgstr "Sin clave API"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_search
+msgid "My connections"
+msgstr "Mis conexiones"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_form
+msgid "Connected app"
+msgstr "Aplicación conectada"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_tree
+msgid "Revoke this connection? The app stops working with Odoo now."
+msgstr "¿Retirar esta conexión? La app deja de funcionar con Odoo desde ahora."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_form
+msgid "Odoo keeps no token of this app, only a fingerprint of it: nothing on this page lets anyone sign in. Revoke cuts this connection now. The person can connect the app again by signing in and pressing Allow; without an API key they cannot."
+msgstr "Odoo no guarda ningún token de esta app, solo una huella: nada de esta página permite iniciar sesión. Retirar corta esta conexión ahora. La persona puede volver a conectar la app iniciando sesión y pulsando Permitir; sin clave API no puede."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_mcp_oauth_tokens
+msgid ""
+"\n"
+"                An MCP client (Claude, Cursor…) connects by opening\n"
+"                <code>/mcp</code> on this address: Odoo asks the person to log in\n"
+"                and press Allow. Revoke a row to cut that connection.\n"
+"            "
+msgstr ""
+"\n"
+"                Un cliente MCP (Claude, Cursor…) se conecta abriendo\n"
+"                <code>/mcp</code> en esta dirección: Odoo pide a la persona que inicie sesión\n"
+"                y pulse Permitir. Retira una fila para cortar esa conexión.\n"
+"            "
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__plan_html
+msgid "Plan at a glance"
+msgstr "El plan de un vistazo"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__outcome_html
+msgid "Result at a glance"
+msgstr "El resultado de un vistazo"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__steps_witness
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_form
+msgid "Request (JSON)"
+msgstr "Petición (JSON)"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__result_witness
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_form
+msgid "Result (JSON)"
+msgstr "Resultado (JSON)"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__plan_summary
+msgid "Plan summary"
+msgstr "Resumen del plan"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
+msgid "Records"
+msgstr "Registros"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
+msgid "Outcome"
+msgstr "Resultado"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
+msgid "Moved to the trash"
+msgstr "Movido a la papelera"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
+msgid "Deleted for good"
+msgstr "Borrado para siempre"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
+msgid "Running…"
+msgstr "En curso…"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_review_form
+msgid "Review and confirm"
+msgstr "Revisar y confirmar"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_review_form
+msgid "This operation will not run until you confirm it."
+msgstr "Esta operación no se ejecutará hasta que la confirmes."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_review_form
+msgid "Reject"
+msgstr "Rechazar"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__request_title
+msgid "Request title"
+msgstr "Título de la petición"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__steps_html
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_safe_operation_review_form
+msgid "Step by step"
+msgstr "Paso a paso"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
+msgid "Values"
+msgstr "Valores"
+
+#. module: pns_ai_mcp
+#: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
+msgid "and %s more steps"
+msgstr "y %s pasos más"

@@ -39,8 +39,8 @@ class TestKnowledgeOwnership(TransactionCase):
             '<body>%s</body></context>'
         ) % (code, code)
 
-    def _create_owned_context(self, env, code, owner):
-        ctx = env['ai.context'].create({
+    def _create_owned_context(self, code, owner):
+        ctx = self.env['ai.context'].with_user(self.admin_user).create({
             'code': code,
             'description': code,
             'context_type': 'domain',
@@ -54,9 +54,7 @@ class TestKnowledgeOwnership(TransactionCase):
 
     def test_private_context_not_in_other_user_prompt(self):
         code = self._code('ownership_private_ctx')
-        self._create_owned_context(
-            self.env(user=self.user_a), code, self.user_a,
-        )
+        self._create_owned_context(code, self.user_a)
         content_a = self.agent.with_user(self.user_a).get_content(
             user_locale='en_US', active_user=self.user_a,
         )
@@ -157,10 +155,8 @@ class TestKnowledgeOwnership(TransactionCase):
     def test_a_context_shared_with_a_group_reaches_only_its_members(self):
         """Shared contexts leave the agent cache and go per user."""
         code = self._code('ownership_shared_group_ctx')
-        ctx = self._create_owned_context(
-            self.env(user=self.user_a), code, self.user_a,
-        )
-        ctx.with_user(self.user_a).write({
+        ctx = self._create_owned_context(code, self.user_a)
+        ctx.with_user(self.admin_user).write({
             'required_group_ids': [(6, 0, [self.writer_group.id])],
         })
         content_b = self.agent.with_user(self.user_b).get_content(
@@ -178,8 +174,7 @@ class TestKnowledgeOwnership(TransactionCase):
 
     def test_admin_can_edit_any_owned_context(self):
         ctx = self._create_owned_context(
-            self.env(user=self.user_a), self._code('ownership_admin_edit'),
-            self.user_a,
+            self._code('ownership_admin_edit'), self.user_a,
         )
         ctx.with_user(self.admin_user).write({'description': 'admin edit'})
         self.assertEqual(ctx.description, 'admin edit')
@@ -193,8 +188,7 @@ class TestKnowledgeOwnership(TransactionCase):
 
     def test_writer_cannot_export_owned_context(self):
         ctx = self._create_owned_context(
-            self.env(user=self.user_a), self._code('ownership_export_block'),
-            self.user_a,
+            self._code('ownership_export_block'), self.user_a,
         )
         with self.assertRaises(AccessError):
             ctx.with_user(self.user_a).action_export_selected()

@@ -51,8 +51,12 @@ odoo.define('pns_ai_mcp.mcp_log_form', function (require) {
                 if ($field.length) {
                     // Look for the textarea inside the field
                     var $textarea = $field.find('textarea');
+                    var $pre = $field.find('pre');
                     if ($textarea.length) {
                         textToCopy = $textarea.val();
+                    } else if ($pre.length) {
+                        // An HTML field wraps its <pre> in a <div>: both would be read.
+                        textToCopy = $pre.first().text();
                     } else {
                         // If there is no textarea, look directly in the field or its container
                         var $fieldContent = $field.find('.o_field_text, pre, div');
