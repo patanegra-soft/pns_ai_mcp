@@ -4,6 +4,8 @@
 """What a plan will do, in words: auto-confirm check, values, record targets and the language of the reply."""
 
 from odoo import _
+from odoo.exceptions import AccessError
+from odoo.addons.pns_base.utils.compat import check_access
 
 from .safe_plan_validate import (
     _canonical_op,
@@ -80,12 +82,23 @@ _X2M_CMD = {
 
 
 def _names_for(env, comodel, ids):
-    """display_name of the ids (best-effort; sudo only to read labels)."""
+    """display_name of the ids, read as the caller; one they cannot read shows ``#id``.
+
+    The description goes back to whoever asked: a name read past their rights
+    would hand them records they cannot open, without anyone approving.
+    """
     if not comodel or not ids:
         return ''
     try:
-        recs = env[comodel].sudo().browse([i for i in ids if isinstance(i, int)])
-        names = [r.display_name for r in recs if r.exists()]
+        recs = env[comodel].browse([i for i in ids if isinstance(i, int)]).exists()
+        names = []
+        for rec in recs:
+            try:
+                check_access(rec, 'read')
+            except AccessError:
+                names.append('#%d' % rec.id)
+                continue
+            names.append(rec.display_name)
         return ', '.join(n for n in names if n)
     except Exception:
         return ', '.join(str(i) for i in ids)
@@ -153,12 +166,13 @@ _VALUE_CHARS_MAX = 160
 _VALUE_FIELDS_MAX = 12
 
 
-def _value_lines(env, model, values):
+def _value_lines(env, model, values, whole=False):
     """One field per line, so a long one cannot push another off the card.
 
     Strung together they were cut at a fixed length, and what fell off was
     whatever came last —a date, an owner—, which is exactly the part the
     reader is checking before authorising the write.
+    ``whole``: no cut, for the step-by-step page that is there to read it all.
     """
     if not isinstance(values, dict) or not values:
         return []
@@ -171,10 +185,10 @@ def _value_lines(env, model, values):
         fdef = fields.get(fname)
         label = (getattr(fdef, 'string', None) or fname) if fdef else fname
         shown = _describe_value(env, fdef, value)
-        if len(shown) > _VALUE_CHARS_MAX:
+        if not whole and len(shown) > _VALUE_CHARS_MAX:
             shown = shown[:_VALUE_CHARS_MAX] + '…'
         lines.append('%s: %s' % (label, shown))
-    if len(lines) > _VALUE_FIELDS_MAX:
+    if not whole and len(lines) > _VALUE_FIELDS_MAX:
         rest = len(lines) - _VALUE_FIELDS_MAX
         lines = lines[:_VALUE_FIELDS_MAX]
         lines.append(_('and %s more fields') % rest)
