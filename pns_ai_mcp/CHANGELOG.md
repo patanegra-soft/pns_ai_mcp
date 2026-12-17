@@ -2,6 +2,13 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1076_owl2-3.1.1076_owl3-3.1.1076 (2026-12-17)
+
+- Authorizations read like a page: Confirm opens Review and confirm first, with the plan as cards and a Step by step table that shows every value each step carries and, once it ran, what happened to it, with links to the records and to Applied changes. The stored JSON is still there as the witness.
+- Connected apps (AI Engine → Security) says whether each connection is active, expired or left without an API key, and the address the app signs in from. A Revoke button with a confirmation, filters by state, grouping by application or person. No token is shown: Odoo keeps only a fingerprint.
+- Contexts are the company's rules: only an AI administrator creates or edits them (AI Writers keep their skills). The detection rows of an external server reach everyone's turns again, not only those of whoever pressed Suggest triggers.
+- A plan names only the records the person asking may read; the others show their id. Whoever approves still sees the names in Step by step.
+
 ## owl1-3.1.1063_owl2-3.1.1063_owl3-3.1.1063 (2026-12-14)
 
 - Odoo 20: the promiscuous-mode chip of Approving devices opens again (it failed with an error).
