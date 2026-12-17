@@ -25,7 +25,10 @@ document.addEventListener("click", async function (ev) {
     if (!target) return;
 
     const textarea = target.querySelector("textarea");
-    const text = textarea ? textarea.value : (target.querySelector("pre, div, .o_field_text")?.textContent || target.textContent);
+    const text = textarea ? textarea.value : (
+        (target.querySelector("pre") || target.querySelector("div, .o_field_text"))?.textContent
+        || target.textContent
+    );
 
     if (text?.trim()) {
         try {

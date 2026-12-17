@@ -206,24 +206,6 @@
               sequence="10"
               groups="pns_ai_mcp.group_ai_admin"/>
 
-    <!-- Writer: own contexts only (no module restore/import menus). -->
-    <record id="action_ai_context_writer" model="ir.actions.act_window">
-        <field name="name">My Contexts</field>
-        <field name="type">ir.actions.act_window</field>
-        <field name="res_model">ai.context</field>
-        <field name="view_mode">tree,form</field>
-        <field name="view_id" ref="view_ai_context_tree"/>
-        <field name="search_view_id" ref="view_ai_context_search"/>
-        <field name="domain">[('owner_id', '=', uid)]</field>
-        <field name="context">{
-            'default_owner_id': uid,
-            'default_context_type': 'domain'
-        }</field>
-        <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Create your first context</p>
-            <p>Personal knowledge snippets for your own use.</p>
-        </field>
-    </record>
 
 </odoo>
 
