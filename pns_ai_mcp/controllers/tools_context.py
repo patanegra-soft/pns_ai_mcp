@@ -236,8 +236,12 @@ def tool_get_context(controller, arguments: dict) -> dict:
                 mcp_agent, user_locale=user_lang,
             )
             from ..utils.prompt_blocks import select_blocks, user_facts
+            from .relaxaicode_knowledge import HOST_DISCOVERY_CTX
             bundled_content, _blocks = select_blocks(
-                bundled_content, user_facts(env),
+                bundled_content,
+                user_facts(env, host=bool(
+                    (env.context or {}).get(HOST_DISCOVERY_CTX),
+                )),
             )
             query = (
                 arguments.get('query')

@@ -74,4 +74,13 @@
         <field name="accepts">text</field>
         <field name="description">Turns a text into a vector, so documents are searched by meaning. A chat model cannot do it, so nobody holding it means no search by meaning.</field>
     </record>
+    <record id="ai_provider_role_research" model="ai.provider.role">
+        <field name="code">research</field>
+        <field name="module_bg_color">#ffc107</field>
+        <field name="module_fg_color">#212529</field>
+        <field name="name">Research</field>
+        <field name="sequence">90</field>
+        <field name="accepts">text</field>
+        <field name="description">Looks a question up on the internet, reads the pages it finds and answers with their links. A chat model without web access cannot do it, so nobody holding it means no internet research.</field>
+    </record>
 </odoo>
