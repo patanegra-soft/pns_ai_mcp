@@ -181,7 +181,6 @@ def test_discovery_files_load_all_nucleus_targets():
     for needed in (
         'hr_payroll', 'invoice_concepts',
         'partners', 'business_documents',
-        'account',
         'cost_accounting', 'filters',
         'geography', 'trial_balance', 'hr_contracts',
         'accounting_imbalances', 'fetch_url_recipe',

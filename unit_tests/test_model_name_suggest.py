@@ -39,6 +39,13 @@ class TestSuggestModelNames(unittest.TestCase):
         self.assertNotIn('env.registry', text)
         self.assertNotIn('sorted(env.registry)', text)
 
+    def test_hint_does_not_send_to_a_glossary(self):
+        # Which model a word means is introspection, not a knowledge pack.
+        for suggestions in ([], ['ai.log']):
+            text = format_missing_model_hint('no.such.model', suggestions)
+            self.assertNotIn('terms', text)
+            self.assertNotIn('contexts_index_core', text)
+
 
 if __name__ == '__main__':
     unittest.main()
