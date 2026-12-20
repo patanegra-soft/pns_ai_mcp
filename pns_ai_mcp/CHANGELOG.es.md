@@ -2,6 +2,12 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1099_owl2-3.1.1099_owl3-3.1.1099 (2026-12-20)
+
+- Los paquetes de conocimiento de la IA guardan solo reglas de negocio: qué significa una palabra para la empresa, convenciones y trampas. Ya no enumeran modelos ni campos de Odoo, que la IA lee de la propia base de datos, así que un paquete no se queda viejo cuando cambia un módulo.
+- Se retira el paquete de Contabilidad. Su única regla, colorear el total de compras por proveedor, vive ahora en el paquete de facturas.
+- Cuando la IA pide un modelo que no existe, el aviso la manda a los modelos instalados en lugar de al glosario.
+
 ## owl1-3.1.1098_owl2-3.1.1098_owl3-3.1.1098 (2026-12-20)
 
 - El menú Contextos enseña solo las reglas de la empresa. Las filas de detección siguen en Descubrimiento, así que los dos menús ya no enseñan las mismas filas.
