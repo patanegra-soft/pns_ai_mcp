@@ -2,6 +2,10 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1098_owl2-3.1.1098_owl3-3.1.1098 (2026-12-20)
+
+- The Contexts menu lists the company's rules only. The detection rows stay in Discovery, so the two menus no longer show the same rows.
+
 ## owl1-3.1.1096_owl2-3.1.1096_owl3-3.1.1096 (2026-12-20)
 
 - An outside MCP client that sends several requests at once (Claude does) no longer loses, now and then, the question in the AI Log and the matching knowledge on its first call. Before, the client could fall back to proposing an operation it did not need.
