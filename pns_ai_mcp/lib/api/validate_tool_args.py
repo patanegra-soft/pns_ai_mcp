@@ -12,6 +12,10 @@ UNKNOWN_SERVER_MSG = (
     "Unknown or inactive server code '%s'. "
     "Use an exact code from the catalogue: %s"
 )
+UNKNOWN_TOOL_MSG = (
+    "Server '%s' has no tool '%s'. Use an exact tool name from its "
+    "catalogue: %s"
+)
 
 
 def check_tool_arguments(schema, arguments):

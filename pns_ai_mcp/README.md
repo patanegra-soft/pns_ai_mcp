@@ -68,7 +68,7 @@ client already runs. Here the agents live in plain Odoo modules.
 
 Three tools, not one per task. The AI writes a short script and Odoo runs it (what is usually called *code mode*), so it can ask about anything in Odoo, including what nobody foresaw. To change anything, it proposes and a person approves. The three:
 
-- `relaxaicode` reads Odoo. The AI writes a short Python script; it runs in a read-only transaction, with the rights of the person who asked.
+- `relaxaicode` reads Odoo. The AI writes a short Python script; it runs in a read-only transaction, with the rights of the person who asked. The call also carries the person's question, and the first call of each question gets back the contexts that match it: the same company knowledge the chat inside Odoo uses.
 - `safe_plan_request` proposes a change, as a plan.
 - `safe_plan_status` says whether a person approved the plan in Odoo and, once it ran, what it returned.
 
@@ -174,6 +174,7 @@ The natural home of an agent is the Odoo module that needs it: install the modul
 | Design | Lays out a page from the data of a turn. Nobody holding it: Conversation answers. |
 | Parser | A short phrase into fields, such as the arguments of a skill. A small model is enough. Nobody holding it: Conversation answers. |
 | Embedding | A text into a vector, for a module that searches documents by meaning. A chat model cannot do it. The engine ships the role; it does not use it itself. |
+| Research | Looks a question up on the internet and answers with the links it read, in the manner of Perplexity. A chat model without web access cannot do it. The engine ships the role; it does not use it itself. |
 
 **The chain.** Each agent has its own providers, in the order you set. When a turn needs a role, the engine takes the providers of that agent that hold it, in that order. If one fails or stalls, the next one answers.
 
@@ -420,7 +421,7 @@ cliente ya tiene. Aquí los agentes viven en módulos normales de Odoo.
 
 Tres herramientas, no una por tarea. La IA escribe un script corto y Odoo lo ejecuta (lo que suele llamarse *code mode*), así que puede preguntar por cualquier cosa de Odoo, también por lo que nadie previó. Para cambiar algo, propone y una persona aprueba. Las tres:
 
-- `relaxaicode` lee Odoo. La IA escribe un script corto de Python; corre en una transacción de solo lectura, con los permisos de quien preguntó.
+- `relaxaicode` lee Odoo. La IA escribe un script corto de Python; corre en una transacción de solo lectura, con los permisos de quien preguntó. La llamada lleva también la pregunta de la persona, y la primera llamada de cada pregunta recibe los contextos que le tocan: el mismo conocimiento de la empresa que usa el chat dentro de Odoo.
 - `safe_plan_request` propone un cambio, como un plan.
 - `safe_plan_status` dice si una persona aprobó el plan en Odoo y, cuando se ejecutó, qué devolvió.
 
@@ -526,6 +527,7 @@ Lo natural es que un agente venga con el módulo de Odoo que lo necesita: instal
 | Diseño | Maqueta una página con los datos de un turno. Si nadie lo tiene, contesta Conversación. |
 | Parser | Una frase corta a campos, como los argumentos de un skill. Basta un modelo pequeño. Si nadie lo tiene, contesta Conversación. |
 | Embedding | Un texto a un vector, para un módulo que busque documentos por su significado. Un modelo de chat no puede hacerlo. El motor trae el rol; él no lo usa. |
+| Investigación | Busca una pregunta en internet y responde con los enlaces que leyó, al estilo de Perplexity. Un modelo de chat sin acceso a la web no puede hacerlo. El motor trae el rol; él no lo usa. |
 
 **La cadena.** Cada agente tiene sus proveedores, en el orden que pongas. Cuando un turno necesita un rol, el motor toma los proveedores de ese agente que lo tienen, en ese orden. Si uno falla o se queda colgado, contesta el siguiente.
 

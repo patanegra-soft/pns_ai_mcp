@@ -1264,8 +1264,33 @@ class ExternalAPIServer(models.Model):
         except (json.JSONDecodeError, TypeError):
             return []
 
+    def _prompt_rows(self, codes=None):
+        domain = [('active', '=', True)]
+        if codes is not None:
+            domain.append(('code', 'in', list(codes)))
+        return [{
+            'code': srv.code,
+            'name': srv.name,
+            'usage_guide': srv.usage_guide,
+            'tools': srv.get_tools_list(),
+            'active': True,
+        } for srv in self.sudo().search(domain)]
+
     @api.model
-    def get_tools_prompt_block(self, max_tools_per_server=40, compact_chunk=24):
+    def get_servers_prompt_block(self):
+        """Always-on list of the usable servers: one ``code: name`` line each.
+
+        The tools and usage guide of a server go turn-scoped
+        (``get_tools_prompt_block(codes=...)``) when a question names it; a
+        proposal on a tool it lacks is refused with its real tool names.
+        Empty when no active server has a catalogue or a guide.
+        """
+        from ..lib.api.tools_prompt_block import format_servers_list
+        return format_servers_list(self._prompt_rows())
+
+    @api.model
+    def get_tools_prompt_block(self, max_tools_per_server=40, compact_chunk=24,
+                               codes=None):
         """Render the active external servers + their discovered tools as a
         compact prompt block, so the agent uses REAL tool names (not invented).
 
@@ -1290,21 +1315,14 @@ class ExternalAPIServer(models.Model):
         the caller can inject it conditionally (like the whitelist hint).
         Inactive/archived records are omitted (Odoo ``active_test``); do not
         delete them just so the agent stops reading them.
+
+        ``codes`` limits the block to those servers: the ones a question
+        named. The prompt carries only ``get_servers_prompt_block``.
         """
         from ..lib.api.tools_prompt_block import format_tools_prompt_block
 
-        servers = self.sudo().search([('active', '=', True)])
-        rows = []
-        for srv in servers:
-            rows.append({
-                'code': srv.code,
-                'name': srv.name,
-                'usage_guide': srv.usage_guide,
-                'tools': srv.get_tools_list(),
-                'active': True,
-            })
         return format_tools_prompt_block(
-            rows,
+            self._prompt_rows(codes),
             max_tools_per_server=max_tools_per_server,
             compact_chunk=compact_chunk,
         )

@@ -2,6 +2,13 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1095_owl2-3.1.1095_owl3-3.1.1095 (2026-12-20)
+
+- An outside MCP client (Claude, Cursor, …) sends the person's question with `relaxaicode`, and the first call of each question gets back the contexts that match it, the same company knowledge the chat inside Odoo uses. The standing rules come once per conversation, and record links carry the full Odoo address.
+- With a decision provider set, it reads every question and decides which contexts and external services enter, a no included. Asked what it knows, the assistant lists its contexts. The expert chips are gone: a context enters through the question like any other.
+- External API servers appear in the prompt one line each; a server's guide and tools come only with the question that names it, and a tool it lacks is refused with its real names.
+- Through OpenRouter, the later rounds of a chat turn now reuse the prompt cache, and the AI log shows the cached tokens. New provider role Research (look a question up on the internet), shipped for other modules.
+
 ## owl1-3.1.1076_owl2-3.1.1076_owl3-3.1.1076 (2026-12-17)
 
 - Authorizations read like a page: Confirm opens Review and confirm first, with the plan as cards and a Step by step table that shows every value each step carries and, once it ran, what happened to it, with links to the records and to Applied changes. The stored JSON is still there as the witness.

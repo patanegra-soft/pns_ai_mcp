@@ -95,6 +95,23 @@ class DummyController:
 class ToolRunMixin:
     """Part of ``AgentEngine``; only used through it."""
 
+    def _tool_loop_fill_question(self, tool_name, tool_args, message):
+        """A tool that asks for ``question`` gets this turn's sentence if the model left it out.
+
+        The host knows what the person said and has run discovery on it
+        already; an outside MCP client sends the question itself.
+        """
+        if not isinstance(tool_args, dict) or tool_args.get('question'):
+            return
+        from ..controllers.mcp_decorators import get_tool_metadata
+        meta = get_tool_metadata(tool_name) or {}
+        properties = (meta.get('inputSchema') or {}).get('properties') or {}
+        if 'question' not in properties:
+            return
+        said = (self.env.context or {}).get('user_message') or message
+        if isinstance(said, str) and said.strip():
+            tool_args['question'] = said.strip()
+
     def _tool_loop_inject_previous_result(self, turn, tool_name, tool_args):
         from .record_delivery_gate import previous_result_envelope
         from .response_anti_echo import code_references_reuse_names
@@ -369,13 +386,14 @@ class ToolRunMixin:
 
     def _tool_loop_call_tool(self, turn, tool_func, tool_args):
         # Odoo's mcp_tools expect (controller, arguments)
-        _ctl = DummyController(
-            self.env(context=dict(
-                self.env.context, pns_ai_untrusted_turn=True,
-            ))
-            if self._turn_untrusted else self.env,
-            self,
-        )
+        # This engine owns discovery for its turn: the tool must not run
+        # it again on the question (relaxaicode_knowledge).
+        from ..controllers.relaxaicode_knowledge import HOST_DISCOVERY_CTX
+        ctx = dict(self.env.context)
+        ctx[HOST_DISCOVERY_CTX] = True
+        if self._turn_untrusted:
+            ctx['pns_ai_untrusted_turn'] = True
+        _ctl = DummyController(self.env(context=ctx), self)
         # What the turn already placed on a model travels with the
         # call: if this step rebuilds the rows without touching the
         # ORM, the id still knows whose it is.

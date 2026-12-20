@@ -304,6 +304,11 @@ class OpenAIDriver(LLMDriver):
     # Send ``cache_control`` marks (Anthropic-style). Off here: OpenAI
     # caches by prefix on its own and a strict server may reject the key.
     cache_marks = False
+    # Send the conversation id as ``session_id``: a gateway that spreads one
+    # model over several machines keeps a conversation on one of them, so
+    # its cache is there on the next call. Off here: a strict server may
+    # reject an unknown field.
+    sticky_session = False
 
     def __init__(self):
         super().__init__()
@@ -361,6 +366,7 @@ class OpenAIDriver(LLMDriver):
             json_mode=bool(kwargs.get('json_mode')),
             images=kwargs.get('images'),
             disable_thinking=bool(kwargs.get('disable_thinking')),
+            session_id=kwargs.get('session_id'),
         )
 
     @staticmethod
@@ -382,8 +388,14 @@ class OpenAIDriver(LLMDriver):
     @staticmethod
     def _marked(messages):
         """Same messages with cache marks: the stable system part and the
-        last user or tool turn. The gateway passes them on to a model that
-        caches and drops them for one that does not."""
+        last user message. The gateway passes them on to a model that
+        caches and drops them for one that does not.
+
+        Never a ``tool`` message: the documented places are system and user
+        text, and a refused mark costs the whole request its marks (the 400
+        retry goes without any). The last user message also stays where it
+        is for every round of a turn, so round 2 reads what round 1 wrote.
+        """
         stable, rest, others = split_system(messages)
         out = []
         if stable.strip():
@@ -395,20 +407,22 @@ class OpenAIDriver(LLMDriver):
         elif rest:
             out.append({'role': 'system', 'content': rest})
         out.extend(others)
-        if others:
-            last = dict(out[-1])
+        for idx in range(len(out) - 1, -1, -1):
+            if out[idx].get('role') != 'user':
+                continue
+            last = dict(out[idx])
             content = last.get('content')
-            if last.get('role') in ('user', 'tool'):
-                if isinstance(content, str) and content.strip():
-                    last['content'] = [{'type': 'text', 'text': content,
-                                        'cache_control': dict(CACHE_MARK)}]
-                    out[-1] = last
-                elif isinstance(content, list) and content:
-                    tail = dict(content[-1])
-                    if tail.get('type') == 'text':
-                        tail['cache_control'] = dict(CACHE_MARK)
-                        last['content'] = list(content[:-1]) + [tail]
-                        out[-1] = last
+            if isinstance(content, str) and content.strip():
+                last['content'] = [{'type': 'text', 'text': content,
+                                    'cache_control': dict(CACHE_MARK)}]
+                out[idx] = last
+            elif isinstance(content, list) and content:
+                tail = dict(content[-1])
+                if tail.get('type') == 'text':
+                    tail['cache_control'] = dict(CACHE_MARK)
+                    last['content'] = list(content[:-1]) + [tail]
+                    out[idx] = last
+            break
         return out
 
     def _with_images(self, messages, images, marks=False):
@@ -610,6 +624,10 @@ class OpenAIDriver(LLMDriver):
             raise RuntimeError(uploaded.get('error'))
         return 'no'
 
+    def _apply_session(self, payload, session_id):
+        if self.sticky_session and session_id:
+            payload['session_id'] = str(session_id)[:256]
+
     def _apply_max_tokens(self, payload, max_tokens):
         if max_tokens is None:
             return
@@ -621,7 +639,7 @@ class OpenAIDriver(LLMDriver):
     def _openai_chat(
         self, messages, tools, temperature=None, tool_choice=None,
         timeout=LLM_HTTP_DEFAULT, max_tokens=None, json_mode=False,
-        images=None, disable_thinking=False,
+        images=None, disable_thinking=False, session_id=None,
     ):
         headers = {
             "Content-Type": "application/json",
@@ -638,6 +656,7 @@ class OpenAIDriver(LLMDriver):
             "messages": self._with_images(messages, images, marks=marks),
             "temperature": temperature if temperature is not None else self.temperature,
         }
+        self._apply_session(payload, session_id)
         self._apply_max_tokens(payload, max_tokens)
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
@@ -771,7 +790,9 @@ class OpenAIDriver(LLMDriver):
             'stream': True,
             'stream_options': {'include_usage': True},
         }
+        self._apply_session(payload, kwargs.get('session_id'))
         self._apply_max_tokens(payload, kwargs.get('max_tokens'))
+        marks_refused = False
         if kwargs.get('json_mode'):
             payload['response_format'] = {'type': 'json_object'}
         if kwargs.get('disable_thinking'):
@@ -798,6 +819,7 @@ class OpenAIDriver(LLMDriver):
                 continue
             if response.status_code == 400 and marks:
                 marks = False
+                marks_refused = True
                 _logger.info(
                     'OpenAIDriver: %s refused cache marks; retrying without',
                     self.endpoint,
@@ -860,4 +882,7 @@ class OpenAIDriver(LLMDriver):
         message = {'role': 'assistant', 'content': text}
         if calls:
             message['tool_calls'] = [calls[i] for i in sorted(calls)]
-        yield {'done': True, 'message': message, 'usage': usage}
+        done = {'done': True, 'message': message, 'usage': usage}
+        if marks_refused:
+            done['cache_marks_refused'] = True
+        yield done
