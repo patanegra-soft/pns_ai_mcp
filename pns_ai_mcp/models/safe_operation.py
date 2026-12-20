@@ -2070,14 +2070,14 @@ class SafeOperation(models.Model):
         return payload
 
     @api.model
-    def pending_card_payloads(self, mint_token=True, held=None):
+    def pending_card_payloads(self, mint_token=True, host_screen_cards=None):
         """Live pending cards for the current user. Read-only; does not create rows.
 
         ``mint_token=False`` is a count/peek: it must not rotate the card token.
-        ``held`` are the cards the screen already paints with their token: a new
+        ``host_screen_cards`` are the cards the screen already paints with their token: a new
         token for them would leave the painted one behind.
         """
-        held = {str(one) for one in (held or []) if one}
+        on_screen = {str(one) for one in (host_screen_cards or []) if one}
         self.refresh_expiry_statuses(limit=100)
         now = fields.Datetime.now()
         ops = self.search([
@@ -2088,7 +2088,7 @@ class SafeOperation(models.Model):
         ], order='id desc')
         return [
             op.card_payload(
-                mint_token=mint_token and op.verification_id not in held,
+                mint_token=mint_token and op.verification_id not in on_screen,
             )
             for op in ops
         ]

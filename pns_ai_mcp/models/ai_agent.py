@@ -508,19 +508,74 @@ class AIAgent(models.Model):
     def domain_index_runtime_tail(self, user_message=None, user_locale=None):
         """Append turn-scoped packs (with query) or a compact catalog (no query).
 
-        Shared by inference hosts (via AgentEngine) and MCP ``system_prompt`` serving.
+        Shared by inference hosts (via AgentEngine), MCP ``system_prompt``
+        serving and the ``question`` of an outside relaxaicode call. The
+        engine gets this agent's code: without it the decision provider of
+        its chain is never asked when the words leave a doubt.
         """
         self.ensure_one()
         if not self._domain_index_inject_enabled():
             return ''
         from ..utils.agent_engine import AgentEngine
-        engine = AgentEngine(self.env)
+        engine = AgentEngine(self.env, agent_code=self.code)
         msg = (user_message or '').strip()
         if msg:
             return engine._domain_index_runtime_hint(
                 msg, user_locale=user_locale,
             ) or ''
         return engine._domain_index_catalog_hint() or ''
+
+    def standing_knowledge(self, user_locale=None):
+        """This agent's always-on prompt for a client that runs its own turn.
+
+        A host chat has it as its system prompt on every turn: the core
+        protocol, the locale packs (company terms), the domain packs linked
+        to the agent and not indexed, the asking user's own knowledge, and
+        the live lists the protocol refers to (trusted domains, external
+        APIs). A client that runs its own turn has no such prompt; it gets
+        this text with the relaxaicode result. The core is cut with that
+        caller's facts (``host`` false, its tools and groups), so it reads
+        the same rules minus the host's own. The agent's own identity pack
+        is included (the server instructions carry only its welcome); another
+        agent's is already dropped by ``_get_effective_contexts``.
+        """
+        self.ensure_one()
+        from ..utils.agent_engine import live_catalogues
+        from ..utils.prompt_blocks import select_blocks, user_facts
+        user = self.env.user
+        user_locale = self._resolve_locale(user_locale)
+        agent = self.sudo()
+        contexts = (
+            agent._shared_contexts_for_cache()
+            | agent._user_owned_contexts_for_user(active_user=user)
+        )
+        keep = contexts.filtered(
+            lambda c: c.context_type != context_roles.DISCOVERY
+        )
+        parts = self.env['ai.context'].sudo().assemble_context_parts(
+            keep, user_locale=user_locale,
+        ) if keep else []
+        text = '\n\n'.join(p for p in parts if p)
+        whitelist_hint, api_block = live_catalogues(self.env)
+        # Outside Odoo a /web# link has no address to resolve against: the
+        # protocol tells this caller to write it in full, from this URL.
+        base_url = ''
+        try:
+            base_url = (self.env['ir.config_parameter'].sudo().get_param(
+                'web.base.url') or '').rstrip('/')
+        except Exception:
+            _logger.debug('AI agent: web.base.url not read', exc_info=True)
+        url_hint = '\n[Odoo URL: %s]' % base_url if base_url else ''
+        text = ''.join(
+            part for part in (
+                text, url_hint, whitelist_hint,
+                '\n\n' + api_block if api_block else '',
+            ) if part
+        ).strip()
+        if not text:
+            return ''
+        text, _blocks = select_blocks(text, user_facts(self.env, host=False))
+        return text
 
     def enrich_with_domain_index(self, content, user_message=None, user_locale=None):
         """Return ``content`` + domain-index tail (inject or catalog)."""
@@ -1010,6 +1065,17 @@ class AIAgent(models.Model):
     def _context_signature(self):
         self.ensure_one()
         contexts = self._shared_contexts_for_cache()
+        # The user's variant of a linked pack is found at assembly time
+        # (``_catalog_locale_variants``); an edit to it must rebuild too.
+        # Open rows only, as there: the signature is the same whoever looks.
+        from ..utils.knowledge_ownership import open_rows_domain
+        bases = [b for b in contexts.mapped(lambda c: c.base_code or c.code) if b]
+        if bases:
+            contexts |= self.env['ai.context'].search(open_rows_domain() + [
+                ('base_code', 'in', bases),
+                ('locale', 'not in', [False, '']),
+                ('active', '=', True),
+            ])
         parts = []
         for ctx in contexts.sorted(lambda c: c.code):
             parts.append('%s:%s' % (ctx.id, ctx.write_date or ''))

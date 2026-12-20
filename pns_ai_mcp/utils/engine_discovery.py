@@ -73,12 +73,13 @@ class DiscoveryMixin:
             out[code] = desc
         return out
 
-    def _maybe_decision_pack(self, message, domain_entries, matches, user_locale=None):
-        """Choice against the live pack list when this sentence has no unique winner.
+    def _maybe_decision_pack(self, message, domain_entries, user_locale=None):
+        """Choice against the live pack list: which pack does this sentence ask for?
 
-        Returns a dict. ``called`` is False when the word list already won,
-        no decision provider is configured, or the catalogue is over the cap.
-        A failed HTTP call is ``called`` and not ``accepted``.
+        Returns a dict. ``called`` is False when no decision provider is
+        configured or the catalogue is over the cap. ``answered`` is True
+        when a provider replied: then its answer decides, a no included.
+        A failed call is ``called`` and not ``answered``.
         """
         import time
         empty = {
@@ -92,14 +93,12 @@ class DiscoveryMixin:
             'elapsed_ms': 0.0,
         }
         from .domain_index import (
+            CATALOG_PACK_CHOICE,
             PACK_CHOICE_INSTRUCTIONS,
             accept_pack_choice,
             build_pack_choice_criteria,
             codes_for_pack_choice,
-            sentence_has_unique_winner,
         )
-        if sentence_has_unique_winner(matches):
-            return empty
         Engine = self.env['ai.execution.engine']
         if not self._agent_code:
             return empty
@@ -111,10 +110,8 @@ class DiscoveryMixin:
             return empty
         if not chain:
             return empty
-        criteria = build_pack_choice_criteria(
-            domain_entries,
-            self._decision_pack_descriptions(domain_entries, user_locale),
-        )
+        descriptions = self._decision_pack_descriptions(domain_entries, user_locale)
+        criteria = build_pack_choice_criteria(domain_entries, descriptions)
         if not criteria:
             return empty
         t0 = time.perf_counter()
@@ -140,6 +137,7 @@ class DiscoveryMixin:
         if not chosen:
             return {
                 'called': True,
+                'answered': True,
                 'accepted': False,
                 'choice': answer.get('choice'),
                 'confidence': answer.get('confidence'),
@@ -148,8 +146,23 @@ class DiscoveryMixin:
                 'usage': answer.get('usage') or {},
                 'elapsed_ms': elapsed,
             }
+        if chosen == CATALOG_PACK_CHOICE:
+            # The user asks what the assistant knows: no pack body, the list.
+            return {
+                'called': True,
+                'answered': True,
+                'accepted': True,
+                'choice': chosen,
+                'confidence': answer.get('confidence'),
+                'codes': None,
+                'catalog': descriptions,
+                'model': reported,
+                'usage': answer.get('usage') or {},
+                'elapsed_ms': elapsed,
+            }
         return {
             'called': True,
+            'answered': True,
             'accepted': True,
             'choice': chosen,
             'confidence': answer.get('confidence'),
@@ -158,6 +171,55 @@ class DiscoveryMixin:
             'usage': answer.get('usage') or {},
             'elapsed_ms': elapsed,
         }
+
+    def _maybe_decision_service(self, message, service_codes):
+        """Of the services the words found, which one does this sentence ask to use?
+
+        The words only shortlist: each service brings its whole tool
+        catalogue, so the decision provider confirms it. Returns the codes to
+        keep: the chosen one, none on a no or a low confidence, and the
+        shortlist untouched when there is no provider or the call fails.
+        """
+        codes = [c for c in (service_codes or []) if c]
+        if not codes or not self._agent_code or 'ai.api.server' not in self.env:
+            return codes, {}
+        from .domain_index import (
+            NONE_PACK_CHOICE,
+            NONE_SERVICE_TEXT,
+            SERVICE_CHOICE_INSTRUCTIONS,
+            SERVICE_CHOICE_TEXT,
+            accept_pack_choice,
+        )
+        Engine = self.env['ai.execution.engine']
+        try:
+            chain = Engine.get_providers_for_agent(
+                self._agent_code, need='decision',
+            )
+        except (UserError, RedirectWarning):
+            return codes, {}
+        if not chain:
+            return codes, {}
+        servers = self.env['ai.api.server'].sudo().search([('code', 'in', codes)])
+        names = {srv.code: srv.name or srv.code for srv in servers}
+        criteria = {
+            code: SERVICE_CHOICE_TEXT % (names.get(code) or code, code)
+            for code in codes
+        }
+        criteria[NONE_PACK_CHOICE] = NONE_SERVICE_TEXT
+        provider, answer = Engine._choose(
+            message or '', criteria, SERVICE_CHOICE_INSTRUCTIONS,
+            self._agent_code,
+        )
+        if answer is None:
+            return codes, {}
+        chosen = accept_pack_choice(
+            answer, criteria, provider.decision_min_confidence,
+        )
+        trace = {
+            'choice': answer.get('choice'),
+            'confidence': answer.get('confidence'),
+        }
+        return ([chosen] if chosen else []), trace
 
     def _maybe_topic_continuity(self, message):
         """Yes/none: does this sentence continue the previous subject?
@@ -236,7 +298,7 @@ class DiscoveryMixin:
             age_domain_codes,
             discovery_step_summary,
             filter_entries_by_kind,
-            hold_domain_codes,
+            add_host_session_packs,
             match_domains,
             needs_topic_continuity,
             needs_topic_switch_check,
@@ -294,8 +356,8 @@ class DiscoveryMixin:
             # Monolith may have rows and no remembered packs. Naming a
             # pack is a new subject for that leftover dataset.
             self._reuse_prior_query = False
-        codes = hold_domain_codes(
-            merged.get('codes') or [], getattr(self, '_held_domain_codes', None),
+        codes = add_host_session_packs(
+            merged.get('codes') or [], getattr(self, '_host_session_packs', None),
         )
         ages = age_domain_codes(
             codes,
@@ -355,10 +417,6 @@ class DiscoveryMixin:
             self._injected_domain_codes = []
             self._injected_domain_ages = {}
             return ''
-        if getattr(self, '_expert_codes', None):
-            return self._expert_runtime_hint(
-                str(user_message), user_locale=user_locale,
-            )
         if not self._domain_index_inject_enabled():
             self._injected_domain_codes = []
             self._injected_domain_ages = {}
@@ -378,7 +436,7 @@ class DiscoveryMixin:
             format_codes_with_age,
             format_inject_header,
             format_service_detect_hint,
-            hold_domain_codes,
+            add_host_session_packs,
             match_domains,
             needs_topic_continuity,
             needs_topic_switch_check,
@@ -403,27 +461,28 @@ class DiscoveryMixin:
             'usage': {},
             'elapsed_ms': 0.0,
         }
-        decision = dict(topic)
+        # The decision provider reads every sentence. When it answers, it
+        # decides, a no included; the words count only without it (no
+        # provider, a failed call, a catalogue over the cap).
+        decision = self._maybe_decision_pack(
+            msg, domain_entries, user_locale=user_locale,
+        )
+        if decision.get('answered'):
+            matched = list(decision.get('codes') or []) if decision.get(
+                'accepted') else []
+        else:
+            matched = list(word_codes)
         if needs_topic_continuity(
-            word_codes,
+            matched,
             getattr(self, '_prior_domain_codes', None),
             getattr(self, '_has_prior_query', False),
         ):
-            # Miss + leftover state: refine vs new subject. Not a pack Choice.
+            # No pack + leftover state: refine vs new subject.
             topic = self._maybe_topic_continuity(msg)
             if not topic.get('accepted'):
                 self._prior_domain_codes = []
                 self._prior_domain_ages = {}
                 self._reuse_prior_query = False
-        else:
-            decision = self._maybe_decision_pack(
-                msg, domain_entries, result.get('matches') or [],
-                user_locale=user_locale,
-            )
-        if decision.get('accepted') and decision.get('codes'):
-            matched = list(decision['codes'])
-        else:
-            matched = list(word_codes)
         prior_before = list(getattr(self, '_prior_domain_codes', None) or [])
         same_subject = False
         if needs_topic_switch_check(
@@ -438,8 +497,8 @@ class DiscoveryMixin:
             matched, getattr(self, '_prior_domain_codes', None) or [],
             keep_disjoint=same_subject,
         )
-        codes = hold_domain_codes(
-            merged.get('codes') or [], getattr(self, '_held_domain_codes', None),
+        codes = add_host_session_packs(
+            merged.get('codes') or [], getattr(self, '_host_session_packs', None),
         )
         carried = list(merged.get('carried') or [])
         mode = merged.get('mode') or 'none'
@@ -453,7 +512,9 @@ class DiscoveryMixin:
         )
         self._injected_domain_codes = list(codes)
         self._injected_domain_ages = dict(ages)
-        service_codes = list(service_result.get('codes') or [])
+        service_codes, service_choice = self._maybe_decision_service(
+            msg, list(service_result.get('codes') or []),
+        )
         elapsed_ms = (
             float(result.get('elapsed_ms') or 0.0)
             + float(service_result.get('elapsed_ms') or 0.0)
@@ -469,6 +530,13 @@ class DiscoveryMixin:
             if not body:
                 mode = 'inject_miss'
             domain_part = 'Domains: %s' % codes_txt
+        catalog = ''
+        if decision.get('catalog') is not None:
+            from .domain_index import format_pack_catalog
+            catalog = format_pack_catalog(domain_entries, decision['catalog'])
+            if catalog:
+                mode = 'catalog'
+                domain_part = 'Catalogue: %d packs' % catalog.count('\n- ')
         if service_codes:
             services_txt = ', '.join(service_codes)
             if mode == 'none':
@@ -476,7 +544,10 @@ class DiscoveryMixin:
         else:
             services_txt = '(none)'
         domain_part = '%s · Services: %s' % (domain_part, services_txt)
-        if topic.get('called'):
+        # A declined topic Choice followed by a pack Choice logs the pack one:
+        # that is the one that decided what the turn got.
+        if topic.get('called') and (
+                topic.get('accepted') or not decision.get('called')):
             route = 'topic'
             choice = topic.get('choice')
             confidence = topic.get('confidence')
@@ -523,9 +594,10 @@ class DiscoveryMixin:
                 'elapsed_ms': round(elapsed_ms, 3),
                 'matches': result.get('matches') or [],
                 'service_matches': service_result.get('matches') or [],
+                'service_choice': service_choice,
                 'inject': True,
                 'mode': mode,
-                'body_chars': len(body or ''),
+                'body_chars': len(body or '') + len(catalog),
                 'route': route,
                 'choice': choice,
                 'confidence': confidence,
@@ -544,92 +616,25 @@ class DiscoveryMixin:
             parts.append(
                 format_inject_header(codes, elapsed_ms, carried=carried) + body
             )
-        service_hint = format_service_detect_hint(
-            service_result.get('matches') or [],
-        )
+        if catalog:
+            parts.append(catalog)
+        service_hint = format_service_detect_hint(service_codes)
         if service_hint:
             parts.append(service_hint)
+            # The prompt lists the servers only; the named ones bring their
+            # usage guide and tools with this turn.
+            tools_block = ''
+            try:
+                tools_block = self.env['ai.api.server'].get_tools_prompt_block(
+                    codes=service_codes,
+                ) or ''
+            except Exception:
+                _logger.debug(
+                    'AgentEngine: service tools block failed', exc_info=True,
+                )
+            if tools_block:
+                parts.append(tools_block + '\n')
         return ''.join(parts)
-
-    def _codes_in_base_prompt(self):
-        """Codes the agent's cached prompt already carries (not sent twice)."""
-        if not self._agent_code or 'ai.agent' not in self.env:
-            return set()
-        agent = self.env['ai.agent'].sudo().search(
-            [('code', '=', self._agent_code)], limit=1,
-        )
-        if not agent:
-            return set()
-        linked = {
-            c.base_code or c.code for c in agent.context_ids.filtered('active')
-        }
-        return linked - set(agent._indexed_domain_codes_for_cache() or ())
-
-    def _expert_runtime_hint(self, message, user_locale=None):
-        """Chips on: the experts' contexts and nothing else.
-
-        No words, no Choice, no topic call. The packs of the previous turn
-        are dropped and none of these is remembered, so taking the chip off
-        leaves nothing behind. The base prompt is untouched.
-        """
-        import time
-        from .domain_index import (
-            discovery_step_summary,
-            format_inject_header,
-            hold_domain_codes,
-        )
-        from .expert_mode import EXPERT_MODE_NOTE
-        t0 = time.perf_counter()
-        experts = list(self._expert_codes)
-        codes = []
-        labels = []
-        if 'ai.context' in self.env:
-            Context = self.env['ai.context']
-            in_base = self._codes_in_base_prompt()
-            codes = [
-                c for c in Context.expert_context_codes(experts)
-                if c not in in_base
-            ]
-            catalog = {e['code']: e['label'] for e in Context.expert_catalog()}
-            labels = [catalog[k] for k in experts if k in catalog]
-        codes = hold_domain_codes(
-            codes, getattr(self, '_held_domain_codes', None),
-        )
-        body = (
-            self._domain_index_inject_bodies(codes, user_locale=user_locale)
-            if codes else ''
-        )
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        prior_in = list(getattr(self, '_prior_domain_codes', None) or [])
-        self._prior_domain_codes = []
-        self._prior_domain_ages = {}
-        self._injected_domain_codes = []
-        self._injected_domain_ages = {}
-        domain_part = 'Domains: %s' % (', '.join(codes) if codes else '(none)')
-        summary = discovery_step_summary(
-            'expert', domain_part, elapsed_ms, choice=', '.join(experts),
-        )
-        self._mcp_log(
-            operation_type='read',
-            tool_name='domain_index',
-            request_type='system',
-            user_prompt=(message or '')[:480],
-            prompt_data={
-                'codes': codes,
-                'prior': prior_in,
-                'experts': experts,
-                'inject': True,
-                'mode': 'inject_miss' if codes and not body else 'expert',
-                'body_chars': len(body or ''),
-                'route': 'expert',
-                'elapsed_ms': round(elapsed_ms, 3),
-            },
-            result_summary=summary[:480],
-        )
-        if not body:
-            return ''
-        note = EXPERT_MODE_NOTE % ', '.join(labels) if labels else ''
-        return note + format_inject_header(codes, elapsed_ms) + body
 
     def _skill_context_code_candidates(self, skill):
         """Codes declared on the skill (code + base_code). No catalog list."""
@@ -666,7 +671,7 @@ class DiscoveryMixin:
         """Union prior + skill domain codes when this turn skips get_system_prompt."""
         from .domain_index import (
             age_domain_codes,
-            hold_domain_codes,
+            add_host_session_packs,
             union_domain_codes,
         )
         extra = list(getattr(self, '_skill_domain_codes', None) or [])
@@ -674,8 +679,8 @@ class DiscoveryMixin:
             extra, getattr(self, '_prior_domain_codes', None) or [],
             keep_disjoint=True,
         )
-        codes = hold_domain_codes(
-            merged.get('codes') or [], getattr(self, '_held_domain_codes', None),
+        codes = add_host_session_packs(
+            merged.get('codes') or [], getattr(self, '_host_session_packs', None),
         )
         ages = age_domain_codes(
             codes,

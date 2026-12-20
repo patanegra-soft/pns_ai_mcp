@@ -36,6 +36,15 @@ def ownership_read_domain(user):
     ]
 
 
+def open_rows_domain():
+    """ORM domain of the rows everyone may use: no owner and no groups.
+
+    What goes into a text shared by every user (the agent's cache) takes
+    only these, never the rows of whoever happens to build it.
+    """
+    return [('owner_id', '=', False), (GROUPS_FIELD, '=', False)]
+
+
 def user_group_ids(user):
     """Ids of the user's groups, implied ones included."""
     return set(user[USER_ALL_GROUPS_FIELD].ids)

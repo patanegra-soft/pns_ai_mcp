@@ -71,6 +71,7 @@ class TestPerimeterLive(TransactionCase):
             _SameCursorController(self.env(user=self.internal)),
             {
                 'code': "result = env[%r].search_read([], ['id'], limit=5)" % model,
+                'question': 'List a few rows of this model',
                 'return_mode': 'inspect_result',
             },
         )
