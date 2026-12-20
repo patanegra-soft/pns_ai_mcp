@@ -6,8 +6,6 @@
 The verbs come from the installed Odoo, so each series is checked against
 its own. An internal user who is not an admin still reads as on screen.
 """
-import json
-
 from odoo.tests import tagged, TransactionCase
 
 from odoo.addons.pns_ai_mcp.controllers import context_builder
@@ -17,6 +15,7 @@ from odoo.addons.pns_ai_mcp.controllers.tools_relaxaicode import (
 from odoo.addons.pns_ai_mcp.tests._helpers import create_test_user
 from odoo.addons.pns_ai_mcp.tests.test_sandbox_live_handles import (
     _SameCursorController,
+    result_text,
 )
 
 
@@ -30,9 +29,13 @@ class TestSandboxOrmOnly(TransactionCase):
     def _run(self, code):
         resp = tool_relaxaicode(
             _SameCursorController(self.env(user=self.user)),
-            {'code': code, 'return_mode': 'inspect_result'},
+            {'code': code, 'question': 'Read records with the ORM',
+             'return_mode': 'inspect_result'},
         )
-        return json.dumps(resp, default=str, ensure_ascii=False)
+        # The first item is the result; the knowledge for the question comes
+        # after it and quotes the protocol, which itself names "ERROR (" and
+        # the ORM rule.
+        return result_text(resp)
 
     def test_the_verbs_are_read_from_this_odoo(self):
         verbs = context_builder._ORM_VERBS

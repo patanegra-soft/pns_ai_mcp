@@ -52,6 +52,48 @@ class TestKnowledgeOwnership(TransactionCase):
         })
         return ctx
 
+    def test_a_private_locale_variant_stays_out_of_the_shared_cache(self):
+        """The agent links an open base; a writer keeps a variant of it.
+
+        The shared text is one for everyone, so building it as that writer
+        must not carry the variant, and the cache signature must not change
+        with who looks. An open variant still comes in.
+        """
+        base = self._code('ownership_terms')
+        self.env['ai.context'].create({
+            'code': base,
+            'description': base,
+            'context_type': 'locale',
+            'locale': False,
+            'content': self._ctx_body(base),
+        })
+        agent = self.agent.with_user(self.admin_user)
+        agent.write({'context_ids': [(4, self.env['ai.context'].search(
+            [('code', '=', base)], limit=1).id)]})
+        mine = self.env['ai.context'].create({
+            'code': '%s_es_ES' % base,
+            'description': 'private variant',
+            'context_type': 'locale',
+            'locale': 'es_ES',
+            'content': self._ctx_body('%s_es_ES' % base),
+            'owner_id': self.user_a.id,
+        })
+        self.assertEqual(mine.base_code, base)
+
+        as_a = self.agent.with_user(self.user_a)
+        shared = as_a._build_shared_content(user_locale='es_ES')
+        self.assertNotIn(mine.code, shared)
+        self.assertIn(base, shared)
+        self.assertEqual(
+            as_a._context_signature(),
+            self.agent.with_user(self.user_b)._context_signature(),
+        )
+        self.assertNotIn('%d:' % mine.id, as_a._context_signature())
+
+        mine.write({'owner_id': False})
+        shared = as_a._build_shared_content(user_locale='es_ES')
+        self.assertIn(mine.code, shared)
+
     def test_private_context_not_in_other_user_prompt(self):
         code = self._code('ownership_private_ctx')
         self._create_owned_context(code, self.user_a)

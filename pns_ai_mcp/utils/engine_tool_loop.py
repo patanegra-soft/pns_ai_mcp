@@ -145,6 +145,12 @@ class ToolLoopMixin:
     def _run_stream_with_provider(self, message, history, session_id, agent_code, provider, prior_query_code=None, prior_query_data=None, screen_context_block=None, images=None, recall_images=None):
         """Single-provider ReAct stream; raises ProviderConnectionError on LLM connection failure."""
         turn = _TurnState()
+        # One key per conversation (the turn when there is none): a gateway
+        # that routes by it keeps every round on the machine with its cache.
+        self._llm_session_key = (
+            '%s:%s' % (agent_code or 'chat', session_id) if session_id
+            else self._turn_corr
+        )
         from .agent_engine import (
             LLM_AGENT_WALL_TIMEOUT,
             TurnTimeExceeded,
@@ -372,6 +378,7 @@ class ToolLoopMixin:
                     _logger.warning(f"Error decoding JSON arguments for {tool_name}: {e}")
 
                 self._tool_loop_inject_previous_result(turn, tool_name, tool_args)
+                self._tool_loop_fill_question(tool_name, tool_args, message)
 
                 tool_func = get_tool_function(tool_name)
                 
@@ -603,6 +610,7 @@ class ToolLoopMixin:
                 timeout=config['idle_timeout'],
                 max_tokens=int(getattr(self, '_gen_max_tokens', None) or 4096),
                 disable_thinking=bool(skip_table_footer),
+                session_id=getattr(self, '_llm_session_key', None),
             ):
                 if time.monotonic() - round_started > config['round_timeout']:
                     raise ProviderConnectionError(
@@ -633,6 +641,8 @@ class ToolLoopMixin:
                     for idx, tc in enumerate(llm_message.get('tool_calls') or []):
                         tool_calls_buffer[idx] = tc
                     usage_info = piece.get('usage') or {}
+                    if piece.get('cache_marks_refused'):
+                        usage_info = dict(usage_info, cache_marks_refused=True)
         except ProviderConnectionError:
             raise
         except Exception as e:

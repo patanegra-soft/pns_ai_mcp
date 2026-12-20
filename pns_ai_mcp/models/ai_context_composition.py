@@ -218,10 +218,44 @@ class AIContextComposition(models.Model):
         return virtual_map
 
     @api.model
+    def _catalog_locale_variants(self, virtual_map, user_locale):
+        """Add the user's variant of each composed base from the catalogue.
+
+        An agent links a pack by its base (``corporate_terms``); the variant
+        in the user's language (``corporate_terms_es_ES``) is the same pack.
+        It need not be ticked on every agent: the composition finds it, with
+        the same rule as ``get_context_for_country``.
+
+        Only open rows (no owner, no groups): this text may go into the
+        agent's cache, which every user reads. A variant someone keeps for
+        themselves must not ride in on whoever builds it.
+        """
+        from ..utils.knowledge_ownership import open_rows_domain
+
+        wanted = [
+            base for base, data in virtual_map.items()
+            if user_locale not in data['variants']
+            and data['context_type'] in ('domain', 'locale')
+        ]
+        if not wanted:
+            return
+        variants = self.search(open_rows_domain() + [
+            ('base_code', 'in', wanted),
+            ('locale', '=', user_locale),
+            ('active', '=', True),
+        ])
+        for ctx in variants:
+            data = virtual_map.get(ctx.base_code)
+            if data is not None and user_locale not in data['variants']:
+                data['variants'][user_locale] = ctx
+
+    @api.model
     def _lazy_load_locale_variants(self, virtual_map, user_locale):
-        """Add on-disk locale variants for composed bases (domain/locale)."""
+        """Add the user's locale variant of composed bases: catalogue, then disk."""
         import os
         from ..utils.ai_paths import module_kind_dir
+
+        self._catalog_locale_variants(virtual_map, user_locale)
 
         module_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         _ctx_dir = module_kind_dir(module_root, 'contexts')
