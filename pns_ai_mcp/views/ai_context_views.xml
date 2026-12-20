@@ -53,8 +53,6 @@
                         domain="[('context_type', '=', 'domain')]"/>
                 <filter name="type_locale" string="locale"
                         domain="[('context_type', '=', 'locale')]"/>
-                <filter name="type_discovery" string="discovery"
-                        domain="[('context_type', '=', 'discovery')]"/>
                 
                 <separator/>
 
@@ -182,7 +180,7 @@
         <field name="view_mode">tree,form</field>
         <field name="view_id" ref="view_ai_context_tree"/>
         <field name="search_view_id" ref="view_ai_context_search"/>
-        <field name="domain">[]</field>
+        <field name="domain">[('context_type', '!=', 'discovery')]</field>
         <field name="context">{
             'active_test': False,
             'search_default_my_locale': 1
