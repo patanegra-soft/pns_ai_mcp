@@ -17,6 +17,9 @@ class OpenRouterDriver(OpenAIDriver):
     # OpenRouter hands the marks to a model that caches with them (Claude,
     # Gemini) and drops them for one that caches on its own.
     cache_marks = True
+    # Sticky routing: one conversation stays on the machine that holds its
+    # cache (OpenRouter ``session_id``).
+    sticky_session = True
 
     @property
     def driver_name(self) -> str:
