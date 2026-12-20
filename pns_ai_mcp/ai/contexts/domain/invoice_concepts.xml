@@ -3,23 +3,15 @@
     <metadata>
         <code>invoice_concepts</code>
         <tipo>domain</tipo>
-        <description>Invoice field mappings, calculations and coding conventions</description>
+        <description>Invoices: unpaid and overdue invoices, customer payment history and risk, purchases by supplier, and accounting periods (month, quarter, year, YTD)</description>
     </metadata>
 
     <domain_knowledge>
         <module name="invoices" model="account.move">
-            <mappings>
-                <mapping name="invoice">account.move record</mapping>
-                <mapping name="customer">res.partner where id = account.move.partner_id</mapping>
-                <mapping name="base_amount">account.move.amount_untaxed (Taxable base or amount without VAT)</mapping>
-                <mapping name="total">account.move.amount_total (Invoice total)</mapping>
-                <mapping name="tax_amount">account.move.amount_total - account.move.amount_untaxed (Tax or VAT amount)</mapping>
-                <mapping name="tax_percentage">(account.move.amount_total * 100 / account.move.amount_untaxed) - 100</mapping>
-                <mapping name="invoice_lines">account.move.invoice_line_ids (Product codes and descriptions)</mapping>
-                <mapping name="unpaid_invoice">account.move where move_type IN ('out_invoice','out_refund') AND payment_state IN ('not_paid','partial') AND state='posted'</mapping>
-                <mapping name="pending_amount">account.move.amount_residual (remaining amount to collect)</mapping>
-                <mapping name="date_field">ALWAYS use invoice_date for invoice emission date. Field 'date' is the accounting entry date, NOT the invoice date.</mapping>
-            </mappings>
+            <definitions>
+                <definition name="unpaid_invoice">A customer invoice or refund (out_invoice, out_refund) that is posted and whose payment_state is not_paid or partial. What is left to collect is amount_residual.</definition>
+                <definition name="date_field">ALWAYS use invoice_date for the date the invoice was issued. Field 'date' is the accounting entry date, NOT the invoice date.</definition>
+            </definitions>
 
             <conventions>
                 <convention name="default_grouping">
@@ -51,6 +43,10 @@
 
                     24 calendar months cutoff: date(today.year - 2, today.month, 1)
                     NEVER use timedelta(days=730) — calendar months give consistent results across years.
+                </convention>
+                <convention name="purchase_coloring">
+                    When displaying purchase aggregations by supplier (in_invoice/in_refund grouped by partner),
+                    apply the 3-tier color convention by default to the total/volume column, even if not explicitly requested.
                 </convention>
                 <convention name="accounting_periods">
                     ALL accounting periods are NATURAL CALENDAR PERIODS, never rolling-day approximations.
