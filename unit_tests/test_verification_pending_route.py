@@ -29,10 +29,10 @@ def test_peek_does_not_rotate_the_card_token():
     assert 'mint_token=not peek' in chunk
 
 
-def test_held_cards_keep_their_token():
+def test_host_screen_cards_keep_their_token():
     ctrl = addon_file('controllers', 'verification_ui.py').read_text(encoding='utf-8')
-    assert 'held=held if isinstance(held, list) else None' in ctrl
+    assert 'host_screen_cards\n                if isinstance(host_screen_cards, list) else None' in ctrl
     src = addon_file('models', 'safe_operation.py').read_text(encoding='utf-8')
     start = src.index('def pending_card_payloads')
     chunk = src[start:start + 1200]
-    assert 'mint_token=mint_token and op.verification_id not in held' in chunk
+    assert 'mint_token=mint_token and op.verification_id not in on_screen' in chunk

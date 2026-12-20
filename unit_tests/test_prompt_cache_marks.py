@@ -107,6 +107,97 @@ def test_a_refused_mark_is_retried_plain(monkeypatch):
     assert isinstance(sent[1]['messages'][0]['content'], str)
 
 
+_ROUND_2 = _MESSAGES + [
+    {'role': 'assistant', 'content': '', 'tool_calls': [{
+        'id': 'c1', 'type': 'function',
+        'function': {'name': 'relaxaicode', 'arguments': '{}'},
+    }]},
+    {'role': 'tool', 'tool_call_id': 'c1', 'name': 'relaxaicode',
+     'content': '{"data": []}'},
+]
+
+
+def _marked_spots(messages):
+    """(index, role) of every message that carries a cache mark."""
+    spots = []
+    for idx, msg in enumerate(messages):
+        content = msg.get('content')
+        if isinstance(content, list) and any(
+            isinstance(p, dict) and p.get('cache_control') for p in content
+        ):
+            spots.append((idx, msg['role']))
+    return spots
+
+
+def test_round_two_keeps_the_mark_on_the_same_user_message(monkeypatch):
+    sent = _capture(monkeypatch)
+    driver = _init(OpenRouterDriver(), 'openrouter')
+    driver.chat_completion(_MESSAGES)
+    driver.chat_completion(_ROUND_2)
+    first, second = (_marked_spots(p['messages']) for p in sent)
+    assert first == [(0, 'system'), (1, 'user')]
+    assert second == first
+
+
+def test_a_tool_message_is_never_marked(monkeypatch):
+    sent = _capture(monkeypatch)
+    _init(OpenRouterDriver(), 'openrouter').chat_completion(_ROUND_2)
+    tool = sent[0]['messages'][-1]
+    assert tool == _ROUND_2[-1]
+
+
+def test_openrouter_sends_the_conversation_as_session_id(monkeypatch):
+    sent = _capture(monkeypatch)
+    _init(OpenRouterDriver(), 'openrouter').chat_completion(
+        _MESSAGES, session_id='pns_ai_chatboo:42',
+    )
+    assert sent[0]['session_id'] == 'pns_ai_chatboo:42'
+
+
+def test_plain_openai_never_sends_a_session_id(monkeypatch):
+    sent = _capture(monkeypatch)
+    _init(OpenAIDriver(), 'openai').chat_completion(
+        _MESSAGES, session_id='pns_ai_chatboo:42',
+    )
+    assert 'session_id' not in sent[0]
+
+
+def test_a_stream_that_lost_its_marks_says_so(monkeypatch):
+    import requests
+
+    calls = []
+
+    class _Stream(_Resp):
+        def iter_lines(self):
+            return [b'data: {"choices":[{"delta":{"content":"ok"}}]}',
+                    b'data: [DONE]']
+
+        def close(self):
+            pass
+
+    def _post(*a, **k):
+        calls.append(k['json'])
+        return _Stream(400 if len(calls) == 1 else 200)
+
+    monkeypatch.setattr(requests, 'post', _post)
+    pieces = list(_init(OpenRouterDriver(), 'openrouter').iter_chat(
+        _MESSAGES, session_id='s1',
+    ))
+    assert pieces[-1]['cache_marks_refused'] is True
+    assert calls[1]['session_id'] == 's1'
+    assert isinstance(calls[1]['messages'][0]['content'], str)
+
+
+def test_openrouter_cache_write_is_counted():
+    from utils.llm_usage import normalize_usage
+    usage = normalize_usage({
+        'prompt_tokens': 1000, 'completion_tokens': 10,
+        'prompt_tokens_details': {'cached_tokens': 800, 'cache_write_tokens': 150},
+    })
+    assert usage['cached_tokens'] == 800
+    assert usage['cache_creation_tokens'] == 150
+
+
 _CACHE_USAGE = {
     'input_tokens': 100,
     'cache_creation_input_tokens': 50,

@@ -140,15 +140,18 @@ class MCPVerificationUI(http.Controller):
         )
 
     @http.route('/pns_ai_mcp/verification/pending', type=JSON_ROUTE_TYPE, auth='user')
-    def pending(self, peek=False, held=None, **kwargs):
+    def pending(self, peek=False, host_screen_cards=None, **kwargs):
         """Read-only list of this user's pending cards (Security menu SoT).
 
         ``peek`` is for a badge that only counts: it must not rotate the token
-        of a card already painted in the chat. ``held`` lists the cards this
-        screen already paints; only the others get a token.
+        of a card already painted in the chat. ``host_screen_cards`` lists
+        the cards this screen already paints; only the others get a token.
         """
         items = request.env['ai.safe.operation'].pending_card_payloads(
             mint_token=not peek,
-            held=held if isinstance(held, list) else None,
+            host_screen_cards=(
+                host_screen_cards
+                if isinstance(host_screen_cards, list) else None
+            ),
         )
         return {'success': True, 'items': items}

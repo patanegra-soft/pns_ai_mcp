@@ -2,6 +2,13 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1095_owl2-3.1.1095_owl3-3.1.1095 (2026-12-20)
+
+- Un cliente MCP de fuera (Claude, Cursor, …) manda la pregunta de la persona con `relaxaicode`, y la primera llamada de cada pregunta recibe los contextos que le tocan, el mismo conocimiento de la empresa que usa el chat dentro de Odoo. Las reglas fijas llegan una vez por conversación, y los enlaces a registros llevan la dirección completa de Odoo.
+- Con un proveedor de decisión puesto, este lee todas las preguntas y decide qué contextos y servicios externos entran, también cuando la respuesta es no. Si le preguntas qué sabe, el asistente enumera sus contextos. Los chips de experto desaparecen: un contexto entra por la pregunta, como cualquier otro.
+- Los servidores de API externos salen en el prompt en una línea cada uno; la guía y las herramientas de un servidor llegan solo con la pregunta que lo nombra, y una herramienta que no tiene se rechaza con sus nombres reales.
+- Por OpenRouter, las rondas siguientes de un turno del chat ya aprovechan la caché del prompt, y el registro de IA enseña los tokens en caché. Nuevo rol de proveedor Investigación (buscar una pregunta en internet), para que lo usen otros módulos.
+
 ## owl1-3.1.1076_owl2-3.1.1076_owl3-3.1.1076 (2026-12-17)
 
 - Las autorizaciones se leen como una página: Confirmar abre primero Revisar y confirmar, con el plan en tarjetas y una tabla Paso a paso que enseña todos los valores de cada paso y, cuando ya se ejecutó, qué pasó con él, con enlaces a los registros y a Cambios aplicados. El JSON guardado sigue ahí como testigo.

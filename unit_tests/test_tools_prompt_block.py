@@ -110,3 +110,39 @@ def test_nested_required_in_signature():
         'active': True,
     }])
     assert 'post__list(body{data})' in block
+
+
+def test_the_always_on_part_is_one_line_per_usable_server():
+    """Which services exist, not their catalogues: those go with the question."""
+    from common.lib.api.tools_prompt_block import (
+        SERVERS_LIST_HEADER,
+        format_servers_list,
+    )
+
+    many = [dict(_TOOL, name='op_%d' % i) for i in range(300)]
+    block = format_servers_list([
+        {'code': 'svc-a', 'name': 'Service A', 'tools': many},
+        {'code': 'svc-b', 'name': 'svc-b', 'usage_guide': 'Read only.'},
+        {'code': 'svc-off', 'name': 'Off', 'tools': [_TOOL], 'active': False},
+        {'code': 'svc-empty', 'name': 'Empty', 'tools': []},
+    ])
+    assert block.startswith(SERVERS_LIST_HEADER)
+    assert '- svc-a: Service A' in block
+    assert '- svc-b\n' in block + '\n'
+    assert 'svc-off' not in block and 'svc-empty' not in block
+    assert 'op_0' not in block and 'Read only.' not in block
+    assert len(block) < len(format_tools_prompt_block([
+        {'code': 'svc-a', 'name': 'Service A', 'tools': many},
+    ]))
+    assert format_servers_list([]) == ''
+
+
+def test_the_refusal_lists_the_real_tool_names():
+    from common.lib.api.tools_prompt_block import tool_names_listed
+
+    assert tool_names_listed([_TOOL, _TOOL_NESTED, {'x': 1}]) == (
+        'list_items, post__list')
+    long = tool_names_listed(
+        [{'name': 'op_%d' % i} for i in range(5)], limit=2)
+    assert long == 'op_0, op_1, … (+3)'
+    assert tool_names_listed([]) == ''

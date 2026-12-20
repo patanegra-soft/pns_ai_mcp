@@ -360,18 +360,18 @@ def union_domain_codes(
     }
 
 
-def hold_domain_codes(
+def add_host_session_packs(
     codes: Sequence[str],
-    held: Optional[Sequence[str]] = None,
+    host_session_packs: Optional[Sequence[str]] = None,
 ) -> List[str]:
-    """``codes`` plus the packs the host keeps open this turn.
+    """``codes`` plus the packs the host's session keeps on every turn.
 
-    The host holds a pack because of its own state (an open page), not
+    The session keeps a pack because of its own state (an open page), not
     because of the words. A topic change does not drop it, and it does
     not count as matched by this sentence.
     """
     out = parse_domain_codes(codes)
-    for code in parse_domain_codes(held):
+    for code in parse_domain_codes(host_session_packs):
         if code not in out:
             out.append(code)
     return out
@@ -399,14 +399,16 @@ def format_inject_header(
     )
 
 
-def format_service_detect_hint(matches: Sequence[Dict[str, Any]]) -> str:
-    """Short post-catalogue hint when discover hits ``api_server`` codes.
+def format_service_detect_hint(service_codes: Sequence[str]) -> str:
+    """Short hint for the ``api_server`` codes this turn kept.
 
+    Takes the codes discovery decided on, never the word matches: a server
+    the decision provider turned down must not reach the prompt.
     Cheap: does not consume the 1–2 domain-pack budget. No vendor literals.
     """
     codes: List[str] = []
-    for match in matches or []:
-        code = (match.get('code') or '').strip()
+    for one in service_codes or []:
+        code = str(one or '').strip()
         if code and code not in codes:
             codes.append(code)
     if not codes:
@@ -415,7 +417,7 @@ def format_service_detect_hint(matches: Sequence[Dict[str, Any]]) -> str:
     return (
         '\n\n---\n[EXTERNAL_SERVICE codes=%s]\n'
         'Matched external service: use propose api_call with server code %s. '
-        'Do not inspect ai.api.server; the catalogue above lists the tools.\n'
+        'Its usage guide and tools follow; do not inspect ai.api.server.\n'
         % (listed, listed)
     )
 
@@ -558,6 +560,28 @@ PACK_CHOICE_INSTRUCTIONS = (
     'Pick none if it does not ask for any of these packs.'
 )
 NONE_PACK_TEXT = 'The message does not ask about any of these packs.'
+# Fixed option next to the packs: the user asks what the assistant itself
+# knows. The decision model reads this text in any language; no word list.
+CATALOG_PACK_CHOICE = 'catalog'
+CATALOG_PACK_TEXT = (
+    'The message asks what the assistant itself knows: which knowledge '
+    'packs, contexts, company terms or rules it has. Not a question about '
+    'business data.'
+)
+CATALOG_HEADER = (
+    '\n\n---\n[KNOWLEDGE_CATALOGUE] The user asks what you know. These are '
+    'the packs you load on demand (code: what each one covers). Your '
+    'standing knowledge (company terms, rules) comes with this list or is '
+    'already in your prompt. '
+    'Answer from both; do not invent packs.\n'
+)
+# The words shortlist services; the decision provider confirms one.
+SERVICE_CHOICE_INSTRUCTIONS = (
+    'Which external service does this message ask to use? '
+    'Pick none if it does not ask to use any of them.'
+)
+SERVICE_CHOICE_TEXT = 'The message asks to use the external service %s (%s).'
+NONE_SERVICE_TEXT = 'The message does not ask to use any of these services.'
 TOPIC_SAME_CHOICE = 'yes'
 TOPIC_CHOICE_INSTRUCTIONS = (
     'Does this message continue the subject of the previous message? '
@@ -651,39 +675,55 @@ def accept_topic_same(answer: Optional[Dict[str, Any]], min_confidence: Any) -> 
     return confidence >= floor
 
 
-def sentence_has_unique_winner(matches: Sequence[Dict[str, Any]]) -> bool:
-    """True when the top word-list score belongs to exactly one row."""
-    ranked = list(matches or [])
-    if not ranked:
-        return False
-    top = ranked[0].get('score')
-    tied = [row for row in ranked if row.get('score') == top]
-    return len(tied) == 1
-
-
 def build_pack_choice_criteria(
     entries: Sequence[Dict[str, Any]],
     descriptions: Optional[Dict[str, str]] = None,
 ) -> Optional[Dict[str, str]]:
-    """Option map for one Choice. ``None`` when the live index exceeds 254 packs.
+    """Option map for one Choice. ``None`` when the live index exceeds 253 packs.
 
     Keys are discovery targets. Text is the target context description, or
-    the code when that description is empty. ``none`` is always last.
+    the code when that description is empty. ``catalog`` (the user asks what
+    the assistant knows) and ``none`` are always last.
     """
     labels = descriptions or {}
     criteria: Dict[str, str] = {}
+    reserved = (NONE_PACK_CHOICE, CATALOG_PACK_CHOICE)
     for entry in entries or []:
         code = str(entry.get('code') or '').strip()
-        if not code or code == NONE_PACK_CHOICE or code in criteria:
+        if not code or code in reserved or code in criteria:
             continue
         text = str(labels.get(code) or '').strip() or code
-        if len(criteria) >= CHOICE_CARDINALITY - 1:
+        if len(criteria) >= CHOICE_CARDINALITY - len(reserved):
             return None
         criteria[code] = text
     if not criteria:
         return None
+    criteria[CATALOG_PACK_CHOICE] = CATALOG_PACK_TEXT
     criteria[NONE_PACK_CHOICE] = NONE_PACK_TEXT
     return criteria
+
+
+def format_pack_catalog(
+    entries: Sequence[Dict[str, Any]],
+    descriptions: Optional[Dict[str, str]] = None,
+) -> str:
+    """What the assistant knows: each domain pack's code and description.
+
+    Descriptions only, never bodies. Service rows are not packs.
+    """
+    labels = descriptions or {}
+    lines = []
+    seen = set()
+    for entry in filter_entries_by_kind(entries, TARGET_KIND_DOMAIN):
+        code = str(entry.get('code') or '').strip()
+        if not code or code in seen:
+            continue
+        seen.add(code)
+        text = str(labels.get(code) or '').strip()
+        lines.append('- %s: %s' % (code, text) if text else '- %s' % code)
+    if not lines:
+        return ''
+    return CATALOG_HEADER + '\n'.join(lines) + '\n'
 
 
 def accept_pack_choice(
@@ -752,8 +792,6 @@ def discovery_step_summary(
         head = 'decision · choice=%s%s' % (choice or '', conf)
     elif route == 'decision' and declined:
         head = 'decision · declined'
-    elif route == 'expert':
-        head = 'expert · %s' % (choice or '')
     else:
         head = 'words'
     return '%s · %s · %.2f ms' % (head, domain_part, float(elapsed_ms or 0.0))

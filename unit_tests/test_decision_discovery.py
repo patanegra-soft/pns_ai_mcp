@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (C) 2026 Patanegra Soft <https://patanegra.com>
-"""Decision Choice for discovery: unique winner, accept bar, step summary."""
+"""Decision Choice for discovery: it decides when it answers, accept bar, step summary."""
 from __future__ import annotations
 
 import json
@@ -24,20 +24,7 @@ def _entries():
     ]
 
 
-def test_unique_winner_skips_decision():
-    assert di.sentence_has_unique_winner(_entries()) is True
-
-
-def test_empty_and_tie_need_decision():
-    assert di.sentence_has_unique_winner([]) is False
-    tied = [
-        {'code': 'hr_payroll', 'score': 1},
-        {'code': 'custom_acme_staffhr', 'score': 1},
-    ]
-    assert di.sentence_has_unique_winner(tied) is False
-
-
-def test_choice_none_or_low_confidence_keeps_word_list():
+def test_choice_none_or_low_confidence_picks_nothing():
     criteria = di.build_pack_choice_criteria(
         _entries(),
         {'hr_payroll': 'Payslips and salary'},
@@ -218,17 +205,103 @@ def test_the_decision_chain_is_the_tick_not_the_protocol():
     assert "== 'decision'" not in registry
 
 
-def test_empty_match_asks_topic_not_which_pack():
-    """Miss + leftover state: same subject? Pack Choice does not run there."""
+def test_the_assistant_can_be_asked_what_it_knows():
+    """«What corporate terms do you have?» is no pack: the decision model picks catalog."""
+    criteria = di.build_pack_choice_criteria(
+        _entries() + [{'code': 'catalog'}, {'code': 'none'}],
+        {'hr_payroll': 'Payslips and salary'},
+    )
+    assert list(criteria)[-2:] == ['catalog', 'none']
+    assert criteria['catalog'] == di.CATALOG_PACK_TEXT
+    assert 'what the assistant itself knows' in di.CATALOG_PACK_TEXT
+    assert di.accept_pack_choice(
+        {'choice': 'catalog', 'confidence': 0.9}, criteria, 0.7,
+    ) == 'catalog'
+    assert di.codes_for_pack_choice(_entries(), 'catalog') == []
+
+
+def test_the_catalogue_lists_pack_descriptions_not_bodies():
+    entries = [
+        {'code': 'hr_payroll', 'target_kind': 'domain'},
+        {'code': 'company_terms', 'target_kind': 'domain'},
+        {'code': 'hr_payroll', 'target_kind': 'domain'},
+        {'code': 'weather_api', 'target_kind': 'api_server'},
+    ]
+    text = di.format_pack_catalog(
+        entries, {'hr_payroll': 'Payslips and salary'},
+    )
+    assert text.startswith(di.CATALOG_HEADER)
+    assert '- hr_payroll: Payslips and salary\n' in text
+    assert '- company_terms\n' in text
+    assert text.count('hr_payroll') == 1
+    assert 'weather_api' not in text
+    assert di.format_pack_catalog([], {}) == ''
+
+
+def test_a_catalog_choice_hands_the_list_to_every_host():
+    src = engine_source()
+    pick = src.split('def _maybe_decision_pack', 1)[1].split('\n    def ', 1)[0]
+    assert 'if chosen == CATALOG_PACK_CHOICE:' in pick
+    assert "'catalog': descriptions," in pick
+    hint = src.split('def _domain_index_runtime_hint', 1)[1].split(
+        '\n    def ', 1,
+    )[0]
+    assert "format_pack_catalog(domain_entries, decision['catalog'])" in hint
+    assert "mode = 'catalog'" in hint
+    assert 'parts.append(catalog)' in hint
+
+
+def test_the_decision_provider_reads_every_sentence_and_its_no_stands():
+    """Words count only when no provider answered; then a miss asks the topic."""
     src = engine_source()
     hint = src.split('def _domain_index_runtime_hint', 1)[1].split(
         '\n    def ', 1,
     )[0]
-    assert 'needs_topic_continuity(' in hint
-    assert 'self._maybe_topic_continuity(' in hint
-    assert hint.index('needs_topic_continuity(') < hint.index(
-        'self._maybe_decision_pack(',
+    assert hint.index('self._maybe_decision_pack(') < hint.index(
+        'needs_topic_continuity(',
     )
+    assert "if decision.get('answered'):" in hint
+    answered = hint.split("if decision.get('answered'):", 1)[1].split(
+        '        else:', 1,
+    )[0]
+    assert 'word_codes' not in answered
+    assert 'self._maybe_topic_continuity(' in hint
+    pick = src.split('def _maybe_decision_pack', 1)[1].split('\n    def ', 1)[0]
+    assert 'unique_winner' not in pick
+    assert pick.count("'answered': True,") == 3
+    assert not hasattr(di, 'sentence_has_unique_winner')
+
+
+def test_a_service_the_words_find_is_confirmed_by_the_decision_provider():
+    src = engine_source()
+    hint = src.split('def _domain_index_runtime_hint', 1)[1].split(
+        '\n    def ', 1,
+    )[0]
+    assert 'self._maybe_decision_service(' in hint
+    svc = src.split('def _maybe_decision_service', 1)[1].split('\n    def ', 1)[0]
+    assert 'if answer is None:\n            return codes, {}' in svc
+    assert "return ([chosen] if chosen else []), trace" in svc
+
+
+def test_a_service_the_decision_provider_turned_down_never_reaches_the_prompt():
+    """«does acme have unaccent?» named the company, not the Acme Hosting service.
+
+    The decision provider said none (0.34) and the log said no service, yet
+    the hint came from the word matches and told the model to use it.
+    """
+    src = engine_source()
+    hint = src.split('def _domain_index_runtime_hint', 1)[1].split(
+        '\n    def ', 1,
+    )[0]
+    assert 'service_hint = format_service_detect_hint(service_codes)' in hint
+    assert "format_service_detect_hint(\n            service_result" not in hint
+
+
+def test_empty_match_asks_topic_not_which_pack():
+    src = engine_source()
+    hint = src.split('def _domain_index_runtime_hint', 1)[1].split(
+        '\n    def ', 1,
+    )[0]
     assert 'self._prior_domain_codes = []' in hint
     assert "if prior_before and mode == 'injected' and not carried:" in hint
     run = src.split('def _run_stream_with_provider', 1)[1].split(

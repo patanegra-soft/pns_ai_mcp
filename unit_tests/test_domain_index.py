@@ -494,38 +494,38 @@ def test_union_keeps_previous_when_sentence_overlaps():
     assert out['carried'] == ['geo']
 
 
-def test_a_held_pack_survives_a_sentence_that_names_another_topic():
+def test_a_host_session_pack_survives_a_sentence_that_names_another_topic():
     """«Add a tab with business-area profit» names the data, not the open page."""
     merged = di.union_domain_codes(
         matched=['custom_acme_crm_team'], carried=['invoice_concepts'],
     )
     assert merged['carried'] == []
-    codes = di.hold_domain_codes(merged['codes'], ['page_tab'])
+    codes = di.add_host_session_packs(merged['codes'], ['page_tab'])
     assert codes == ['custom_acme_crm_team', 'page_tab']
     assert 'page_tab' not in merged['matched']
-    assert di.hold_domain_codes(['page_tab', 'geo'], ['page_tab']) == [
+    assert di.add_host_session_packs(['page_tab', 'geo'], ['page_tab']) == [
         'page_tab', 'geo',
     ]
-    assert di.hold_domain_codes(['geo'], None) == ['geo']
-    assert di.hold_domain_codes([], ['page_tab']) == ['page_tab']
+    assert di.add_host_session_packs(['geo'], None) == ['geo']
+    assert di.add_host_session_packs([], ['page_tab']) == ['page_tab']
 
 
-def test_every_discovery_path_keeps_the_held_packs():
+def test_every_discovery_path_keeps_the_host_session_packs():
     src = (
         _ROOT / 'common' / 'utils' / 'engine_discovery.py'
     ).read_text(encoding='utf-8')
     unions = src.count('merged = union_domain_codes(')
     assert unions == 3
     assert src.count(
-        "codes = hold_domain_codes(\n"
+        "codes = add_host_session_packs(\n"
         "            merged.get('codes') or [], "
-        "getattr(self, '_held_domain_codes', None),\n"
+        "getattr(self, '_host_session_packs', None),\n"
     ) == unions
     engine = (
         _ROOT / 'common' / 'utils' / 'agent_engine.py'
     ).read_text(encoding='utf-8')
-    assert 'held_domain_codes=None' in engine
-    assert 'self._held_domain_codes = parse_domain_codes(held_domain_codes)' in engine
+    assert 'host_session_packs=None' in engine
+    assert 'self._host_session_packs = parse_domain_codes(host_session_packs)' in engine
 
 
 def test_skill_domain_context_codes_from_index():
@@ -731,7 +731,7 @@ def test_domain_and_service_hits_coexist():
     )
     assert 'geo' in domain_res['codes']
     assert 'ext-svc' in service_res['codes']
-    hint = di.format_service_detect_hint(service_res['matches'])
+    hint = di.format_service_detect_hint(service_res['codes'])
     assert 'EXTERNAL_SERVICE' in hint
     assert 'ext-svc' in hint
     assert 'api_call' in hint
@@ -786,3 +786,23 @@ def test_build_detection_triggers_prompt_is_json_only():
     assert 'ReAct' not in system
     assert 'payroll' in system
     assert 'salary' in system
+
+
+def test_a_named_service_brings_its_own_catalogue_only():
+    """The prompt lists the servers; the matched one adds its guide and tools."""
+    from _load_addon import addon_file
+
+    src = addon_file('utils', 'engine_discovery.py').read_text(encoding='utf-8')
+    body = src.split('service_hint = format_service_detect_hint(service_codes)', 1)[1]
+    body = body.split("return ''.join(parts)", 1)[0]
+    assert "get_tools_prompt_block(\n                    codes=service_codes," in body
+    engine = addon_file('utils', 'agent_engine.py').read_text(encoding='utf-8')
+    live = engine.split('def live_catalogues', 1)[1].split('\nclass ', 1)[0]
+    assert 'get_servers_prompt_block()' in live
+    assert 'get_tools_prompt_block' not in live
+    validate = addon_file(
+        'controllers', 'safe_plan_validate.py').read_text(encoding='utf-8')
+    check = validate.split('def _api_call_schema_error', 1)[1]
+    assert '_(UNKNOWN_TOOL_MSG) % (srv.code, tool_name, listed)' in check
+    hint = di.format_service_detect_hint(['ext-svc'])
+    assert 'tools follow' in hint and 'catalogue above' not in hint

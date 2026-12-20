@@ -181,7 +181,10 @@ class TestRelaxAICodeSandboxEscapesE2E(TransactionCase):
         return _StubController(env)
 
     def _run(self, code):
-        resp = tool_relaxaicode(self._make_controller(), {'code': code})
+        resp = tool_relaxaicode(
+            self._make_controller(),
+            {'code': code, 'question': 'Run this code'},
+        )
         try:
             text = resp['content'][0]['text']
         except Exception:

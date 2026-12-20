@@ -367,6 +367,11 @@ def _context_inspect_error():
         'CONTEXT_CATALOGUE',
         "RelaxAICode cannot inspect ai.context "
         "(knowledge catalogue). Do not retry with relaxaicode. "
+        "The packs that match the user's request come back with each "
+        "relaxaicode result: send the request in 'question'. When the user "
+        "asks what you know (packs, contexts, company terms), the catalogue "
+        "comes back the same way: send that request in 'question' with any "
+        "small read. "
         "Only if get_context is among your tools: list packs with "
         "get_context(context_name='contexts_index_core') and load one with "
         "get_context(context_name='<code>'). Otherwise answer from live "

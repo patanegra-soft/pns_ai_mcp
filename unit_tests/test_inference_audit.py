@@ -176,7 +176,7 @@ def test_both_turn_closes_write_the_contexts():
 
 def test_discovery_rows_say_what_the_session_carried():
     src = (_ROOT / 'common' / 'utils' / 'engine_discovery.py').read_text(encoding='utf-8')
-    assert src.count("'prior': prior") == 3
+    assert src.count("'prior': prior") == 2
 
 
 def test_counting_usage_leaves_the_prompt_cache_alone():

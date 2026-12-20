@@ -44,6 +44,33 @@ from .engine_slash import SlashMixin
 _logger = logging.getLogger(__name__)
 
 
+def live_catalogues(env):
+    """``(whitelist_hint, api_block)``: the live lists the protocol refers to.
+
+    The trusted ``fetch_url`` domains and the external API servers (one
+    line each; a server's tools come turn-scoped when a question names it).
+    They change with the instance, so they are not in a pack; every caller
+    of the protocol gets the same two lists.
+    """
+    whitelist_hint = ''
+    try:
+        domains = env['ai.url.whitelist'].get_active_domains()
+        if domains:
+            whitelist_hint = (
+                "\n[fetch_url trusted domains 🟢: "
+                + ", ".join(domains) + "]"
+            )
+    except Exception:
+        pass  # model may not exist yet during install
+    # External API servers: which exist, with their exact codes.
+    block = ''
+    try:
+        block = env['ai.api.server'].get_servers_prompt_block() or ''
+    except Exception:
+        pass  # model may not exist yet during install
+    return whitelist_hint, block
+
+
 class TurnTimeExceeded(Exception):
     """The turn used its wall clock. The provider answered; do not fail over."""
 
@@ -554,8 +581,7 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
         self._base_context_codes = None
         self._turn_contexts_counted = False
         self._skill_domain_codes = []
-        self._held_domain_codes = []
-        self._expert_codes = []
+        self._host_session_packs = []
         self._has_prior_query = False
         self._reuse_prior_query = True
 
@@ -797,27 +823,8 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
         from datetime import date
         server_today = date.today().isoformat()
 
-        whitelist_hint = ''
-        try:
-            domains = self.env['ai.url.whitelist'].get_active_domains()
-            if domains:
-                whitelist_hint = (
-                    "\n[fetch_url trusted domains 🟢: "
-                    + ", ".join(domains) + "]"
-                )
-        except Exception:
-            pass  # model may not exist yet during install
-
-        # External MCP servers: inject the discovered tool catalogue so the agent
-        # calls REAL tool names instead of inventing them (search_read/list_tools).
-        external_tools_hint = ''
-        block = ''
-        try:
-            block = self.env['ai.api.server'].get_tools_prompt_block()
-            if block:
-                external_tools_hint = "\n\n" + block
-        except Exception:
-            pass  # model may not exist yet during install
+        whitelist_hint, block = live_catalogues(self.env)
+        external_tools_hint = "\n\n" + block if block else ''
 
         from .prompt_blocks import select_blocks, turn_facts
         prompt_content, self._prompt_blocks = select_blocks(
@@ -903,7 +910,7 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
             })
         return openai_tools
 
-    def run_stream(self, message, history, session_id, agent_code=None, provider=None, consumer_key=None, provider_id=None, prior_query_code=None, prior_query_data=None, screen_context_block=None, prior_active_skill_code=None, prior_active_skill_params=None, prior_domain_codes=None, images=None, recall_images=None, held_domain_codes=None, expert_codes=None):
+    def run_stream(self, message, history, session_id, agent_code=None, provider=None, consumer_key=None, provider_id=None, prior_query_code=None, prior_query_data=None, screen_context_block=None, prior_active_skill_code=None, prior_active_skill_params=None, prior_domain_codes=None, images=None, recall_images=None, host_session_packs=None):
         """
         ReAct loop with streaming. Intra-agent provider cascade on connection failure.
 
@@ -923,12 +930,10 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
                 the previous turn. Kept when this sentence matches
                 nothing or overlaps them. Dropped when this sentence names
                 other packs and shares none.
-            held_domain_codes: Optional list. Domain pack codes the host keeps
-                open this turn because of its own state. Injected whatever
-                the sentence names; never counted as matched by it.
-            expert_codes: Optional list. Experts the person picked (chips).
-                Their contexts load and discovery chooses nothing else.
-                Resolved as the caller: a context they cannot see is not loaded.
+            host_session_packs: Optional list. Domain pack codes the
+                host's session keeps on every turn because of its own state
+                (an open page). Injected whatever the sentence names; never
+                counted as matched by it.
         """
         from ..models.ai_execution_engine import ProviderConnectionError
 
@@ -939,12 +944,7 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
         from .domain_index import parse_domain_ages, parse_domain_codes
         self._prior_domain_codes = parse_domain_codes(prior_domain_codes)
         self._prior_domain_ages = parse_domain_ages(prior_domain_codes)
-        self._held_domain_codes = parse_domain_codes(held_domain_codes)
-        from .expert_mode import parse_expert_codes
-        self._expert_codes = parse_expert_codes(expert_codes)
-        if self._expert_codes:
-            self._prior_domain_codes = []
-            self._prior_domain_ages = {}
+        self._host_session_packs = parse_domain_codes(host_session_packs)
         self._injected_domain_codes = []
         self._injected_domain_ages = {}
         self._base_context_codes = None

@@ -388,19 +388,27 @@ def compute_danger_level(steps, env=None):
 # ── api_call: call a tool/operation on an external API server ─────────────
 
 def _api_call_schema_error(srv, tool_name, arguments):
-    """Fail before HTTP when catalogue inputSchema marks nested required keys.
+    """Fail before HTTP on a tool the server lacks, or on nested required keys.
 
-    Unknown tools skip this check (the driver still fails at call time).
+    A tool missing from a known catalogue is refused with the server's real
+    tool names: the prompt carries only the catalogue of the service the
+    question named, so the error teaches the rest. A server with no
+    discovered catalogue is not judged (the driver still fails at call time).
     Empty schemas are a no-op. Message is translated; English msgid is LLM-facing.
     """
-    from ..lib.api.validate_tool_args import check_tool_arguments
+    from ..lib.api.tools_prompt_block import tool_names_listed
+    from ..lib.api.validate_tool_args import UNKNOWN_TOOL_MSG, check_tool_arguments
 
+    catalogue = srv.get_tools_list() or []
     tool = None
-    for item in srv.get_tools_list() or []:
+    for item in catalogue:
         if isinstance(item, dict) and item.get('name') == tool_name:
             tool = item
             break
     if not tool:
+        listed = tool_names_listed(catalogue)
+        if listed:
+            return _(UNKNOWN_TOOL_MSG) % (srv.code, tool_name, listed)
         return None
     schema = tool.get('inputSchema') or tool.get('input_schema') or {}
     issue = check_tool_arguments(schema, arguments)

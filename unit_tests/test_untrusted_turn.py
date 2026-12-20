@@ -142,6 +142,7 @@ def test_screen_block_goes_as_delimited_user_data():
 def test_tool_env_carries_the_flag_once_data_arrived():
     # Environment has no with_context: the flag goes through env(context=...).
     assert 'self.env.with_context(' not in _AGENT
-    assert 'self.env.context, pns_ai_untrusted_turn=True,' in _AGENT
+    assert "if self._turn_untrusted:\n            ctx['pns_ai_untrusted_turn'] = True" in _AGENT
+    assert 'DummyController(self.env(context=ctx), self)' in _AGENT
     call = _AGENT.split('result = tool_func(_ctl, tool_args)', 1)[1].split('\n', 2)[1]
     assert 'self._turn_untrusted = True' in call

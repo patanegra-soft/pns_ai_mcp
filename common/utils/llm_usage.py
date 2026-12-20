@@ -127,6 +127,7 @@ def normalize_usage(usage):
     created = _as_int(
         usage.get('cache_creation_tokens')
         or usage.get('cache_creation_input_tokens')
+        or (details.get('cache_write_tokens') if isinstance(details, dict) else None)
     )
     prompt = _as_int(usage.get('prompt_tokens'))
     if not prompt:
