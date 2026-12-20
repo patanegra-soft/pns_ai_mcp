@@ -2131,7 +2131,6 @@ msgstr "locale"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_context__context_type__discovery
-#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_context_search
 msgid "discovery"
 msgstr "discovery"
 
