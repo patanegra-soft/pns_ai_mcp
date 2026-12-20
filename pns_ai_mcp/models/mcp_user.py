@@ -7,6 +7,8 @@ import secrets
 import string
 from datetime import timedelta
 
+import psycopg2
+
 from odoo import models, fields, api, _
 from odoo.exceptions import AccessError, UserError
 
@@ -232,7 +234,16 @@ class MCPUser(models.Model):
             rec.mcp_url = base + '/mcp' if base else False
 
     def _register_mcp_client(self, label, remote_ip=None):
-        """Persist external MCP client identity (survives worker restarts)."""
+        """Persist external MCP client identity (survives worker restarts).
+
+        A client such as Claude sends discover, tools/list and tools/call at
+        the same moment, and each request stamps this same row. Left in the
+        request's write queue, the clash surfaced at the next flush (the
+        discovery log of the tool call) and killed that transaction: the
+        question's log row and the matched service instructions were lost.
+        The stamp is bookkeeping, so it is written in its own savepoint and a
+        clash only drops this stamp; the request goes on.
+        """
         if not label:
             return
         vals = {
@@ -241,7 +252,11 @@ class MCPUser(models.Model):
         }
         if remote_ip:
             vals['last_mcp_client_ip'] = str(remote_ip)[:64]
-        self.sudo().write(vals)
+        try:
+            with self.env.cr.savepoint():
+                self.sudo().write(vals)
+        except psycopg2.Error as exc:
+            _logger.info('MCP: last client stamp skipped (concurrent request): %s', exc)
 
     @api.model
     def _get_last_mcp_client_label(self, user_id):
