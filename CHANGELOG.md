@@ -2,6 +2,10 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1096_owl2-3.1.1096_owl3-3.1.1096 (2026-12-20)
+
+- An outside MCP client that sends several requests at once (Claude does) no longer loses, now and then, the question in the AI Log and the matching knowledge on its first call. Before, the client could fall back to proposing an operation it did not need.
+
 ## owl1-3.1.1095_owl2-3.1.1095_owl3-3.1.1095 (2026-12-20)
 
 - An outside MCP client (Claude, Cursor, …) sends the person's question with `relaxaicode`, and the first call of each question gets back the contexts that match it, the same company knowledge the chat inside Odoo uses. The standing rules come once per conversation, and record links carry the full Odoo address.
