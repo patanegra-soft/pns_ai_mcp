@@ -58,8 +58,12 @@ def suggest_model_names(wanted, available, *, limit=5, cutoff=0.45):
     return out[:limit]
 
 
-def format_missing_model_hint(wanted, suggestions, *, locale='en_US'):
-    """Hint text for the missing-model KeyError."""
+def format_missing_model_hint(wanted, suggestions):
+    """Hint text for the missing-model KeyError.
+
+    It points at the registry (``find_models``), never at a glossary: which
+    model a word means is introspection, not a knowledge pack.
+    """
     wanted = (wanted or '').strip() or '?'
     lines = [
         f"Error executing code: '{wanted}'",
@@ -76,8 +80,4 @@ def format_missing_model_hint(wanted, suggestions, *, locale='en_US'):
             "[HINT] No close match among installed models. Search by word "
             "with find_models('<word>')."
         )
-    lines.append(
-        f"[OPTIONAL] For business-term → model mappings (invoice, employee…), "
-        f"consult corporative_terms_{locale} / contexts_index_core."
-    )
     return '\n'.join(lines)

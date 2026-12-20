@@ -205,14 +205,7 @@ def _exec_error_response(controller, exec_error, code, safe_context, agent_llm,
         # In Python 3, str(KeyError('x')) is 'x'. It has no "KeyError: " prefix
         model_name = error_msg.strip("'").strip('"')
         if model_name:
-            _locale = safe_context.get(
-                'user_lang', safe_context.get('userlang', 'en_US'),
-            )
-            error_response = _keyerror_missing_model_response(
-                model_name,
-                env=env,
-                locale=_locale,
-            )
+            error_response = _keyerror_missing_model_response(model_name, env=env)
             _log_relaxaicode_execution(
                 controller, code, error_response,
                 f"Error executing code: {error_msg}",
@@ -354,16 +347,10 @@ def _tool_error_response(controller, e):
         model_name = error_msg.strip("'").strip('"')
         if model_name:
             try:
-                _locale = controller._get_user_locale()
-            except Exception:
-                _locale = 'en_US'
-            try:
                 _env = controller._get_env_for_operation('read')
             except Exception:
                 _env = None
-            return _keyerror_missing_model_response(
-                model_name, env=_env, locale=_locale,
-            )
+            return _keyerror_missing_model_response(model_name, env=_env)
 
     # Add hints for common errors
     if "Non-stored field" in error_msg and "cannot be searched" in error_msg:

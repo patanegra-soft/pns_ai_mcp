@@ -3,11 +3,11 @@
     <metadata>
         <code>partners</code>
         <tipo>domain</tipo>
-        <description>res.partner knowledge - customers, suppliers, location search</description>
-        <version>1.6</version>
+        <description>Contacts: who counts as a customer, finding a contact by a spoken or unsure name, homonyms, postal addresses and location search</description>
+        <version>1.7</version>
         <created_at>2025-01-25</created_at>
         <created_by>Administrator</created_by>
-        <modified_at>2026-09-20</modified_at>
+        <modified_at>2026-12-20</modified_at>
         <modified_by>Administrator</modified_by>
     </metadata>
     
@@ -17,9 +17,7 @@
                 <rule>Clients: `res.partner` with at least one **posted** sales invoice (`account.move` `move_type` in `out_invoice`/`out_refund`, `state='posted'`) as invoice `partner_id` / commercial partner. NEVER `customer_rank`. NEVER `customer=True`. NEVER calendar attendees (`partner_ids`) alone. NEVER `hr.employee`.</rule>
                 <rule>Spoken, unsure or transposed names ("something like…"): call PRELOADED `search_by_affinity('res.partner', needles)` (optional `fields=['name','display_name','email','ref','vat']`). It hands back ranked **dicts** (`hit['id']`), not partners: `browse` those ids to read `city`, `vat`, `email` or any other column. Full-token `ilike` misses letter swaps. Do not say "no contact" until affinity returns empty.</rule>
                 <rule>A spoken name that returns SEVERAL plausible partners is the normal case (homonyms, branches, the parent and its contacts): return those candidates as rows (`id`, `display_name`, plus what separates them — `city`, `vat`, `email`, parent) and ask which one. Do not keep the first hit, do not pick by affinity score, and do not silently prefer the one with invoices. See the core rule on ambiguous records.</rule>
-                <rule>Use `supplier_rank > 0` for Suppliers.</rule>
-                <rule>VAT/NIF is in `vat` field.</rule>
-                <rule>Postal address: prefer the computed field `contact_address` (single formatted string). Atomic parts: `street`, `street2`, `zip`, `city`, `state_id`, `country_id`. NEVER `contact_address_complete` (not a standard `res.partner` field; raises AttributeError). If unsure which address fields exist, check `Partner._fields` or assemble from the atomic parts.</rule>
+                <rule>Postal address: prefer the computed field `contact_address` (single formatted string). NEVER `contact_address_complete` (not a standard `res.partner` field; raises AttributeError). If unsure which address fields exist, check `Partner._fields` or assemble from the atomic parts.</rule>
             </rules>
             <patterns>
                 <pattern name="clients_via_posted_invoices">

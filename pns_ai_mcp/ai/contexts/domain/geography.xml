@@ -3,11 +3,11 @@
     <metadata>
         <code>geography</code>
         <tipo>domain</tipo>
-        <description>Geographic knowledge - country/province/city model, administrative levels (region is NOT a state), resolution funnel, and HONEST handling of missing geo data (report, never invent)</description>
-        <version>1.2</version>
+        <description>Places: countries, provinces and regions (a region is NOT a state), matching place names, towns, resolution order, and HONEST handling of missing geo data (report, never invent)</description>
+        <version>1.3</version>
         <created_at>2026-07-13</created_at>
         <created_by>Administrator</created_by>
-        <modified_at>2026-09-20</modified_at>
+        <modified_at>2026-12-20</modified_at>
         <modified_by>Administrator</modified_by>
     </metadata>
 
@@ -15,14 +15,9 @@
         <module name="geography" model="res.partner">
             <overview>Geography in Odoo is standard and country-agnostic: administrative divisions live in dedicated models and records link to them by RELATION, never by free text. Resolve place names against those models; do NOT parse addresses by hand.</overview>
 
-            <model_mapping>
-                <field concept="Country / País">res.partner.country_id -&gt; res.country (name, code)</field>
-                <field concept="Province / State / Provincia / Estado">res.partner.state_id -&gt; res.country.state (name, code, country_id)</field>
-                <field concept="City / Ciudad (a partner's own address text)">res.partner.city (plain Char, NOT a relation)</field>
-                <field concept="Municipality / Town / Población / Municipio (as a REFERENCE place, e.g. 'which province is town X in')">res.city (name, state_id, country_id) — the gazetteer that maps a town to its province via state_id, WHEN POPULATED. Check first: if env['res.city'].search_count([]) == 0 the table is EMPTY and there is NO in-DB municipality source; say so, do NOT fuzzy-match towns against unrelated tables.</field>
-                <field concept="ZIP / Postal code / Código postal">res.partner.zip (plain Char, NOT a relation)</field>
-                <note>state_id and country_id are Many2one RELATIONS; city and zip are free text. Every province belongs to a country (res.country.state.country_id), so disambiguate by country when a province name is ambiguous.</note>
-            </model_mapping>
+            <municipalities>
+                <rule>A town as a REFERENCE place ("which province is town X in") resolves through res.city only WHEN IT IS POPULATED. Check first: if env['res.city'].search_count([]) == 0 the table is EMPTY and there is NO in-DB municipality source; say so, do NOT fuzzy-match towns against unrelated tables.</rule>
+            </municipalities>
 
             <administrative_levels severity="critical">
                 <rule>Odoo stores EXACTLY ONE subdivision level below the country: res.country.state. WHICH real-world level that is depends on the country (province in ES, state in US, département/région in FR, Bundesland in DE…). There is NO model for any grouping ABOVE that level.</rule>

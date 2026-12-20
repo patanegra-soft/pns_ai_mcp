@@ -1,18 +1,18 @@
 ---
 code: email
 tipo: domain
-description: Email in Odoo — mail.mail (mailbox) vs mail.notification (delivery)
-version: 1.3
+description: Emails sent to or received from an address or domain, and whether they were delivered or bounced
+version: 1.4
 ---
 
 # Email (mail.mail + mail.notification)
 
 There are **two** models. Mixing them up produces "there are no emails" while the mailbox does show them.
 
-| User question | Model | Useful fields |
-|---|---|---|
-| Are there emails **to/from** a domain or address? (Sent/Received mailbox) | **`mail.mail`** | `email_to`, `email_from`, `subject`, `state`, `date` / `create_date`, `mail_message_id` |
-| Delivery status / bounce? | **`mail.notification`** | `notification_type='email'`, `notification_status`, `mail_message_id`, `res_partner_id` |
+| User question | Model |
+|---|---|
+| Are there emails **to/from** a domain or address? (Sent/Received mailbox) | **`mail.mail`** |
+| Delivery status / bounce? | **`mail.notification`** (`notification_type='email'`) |
 
 **Common trap:** searching only `mail.message` with `partner_ids` / `author_id`.
 **Sent** emails usually carry the recipient in `mail.mail.email_to` (text), **without**
@@ -44,22 +44,12 @@ result = [{
 } for m in mails]
 ```
 
-`state` on **`mail.mail`**: `outgoing` / `sent` / `received` / `exception` / `cancel`
-(that is the outgoing queue, not the bounce table).
+`state` on **`mail.mail`** is the outgoing queue, not the bounce table.
 
 ## 2. Delivery tracking (sent / bounced)
 
-**Model:** `mail.notification`  
-**Field:** `notification_status`  
+**Model:** `mail.notification`, field `notification_status`.
 ALWAYS filter `notification_type = 'email'`.
-
-| Value | Meaning |
-|-------|---------|
-| `ready` | Waiting to be sent |
-| `sent` | Sent |
-| `bounce` | Bounced |
-| `exception` | Sending error |
-| `canceled` | Canceled |
 
 ```python
 [('notification_type', '=', 'email')]

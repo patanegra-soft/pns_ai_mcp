@@ -177,7 +177,7 @@ def _relaxaicode_log_prompt(code, context_data):
     }
 
 
-def _keyerror_missing_model_response(model_name, env=None, locale='en_US'):
+def _keyerror_missing_model_response(model_name, env=None):
     """Model KeyError: suggest registry neighbours (no domain context)."""
     from ..utils.model_name_suggest import (
         format_missing_model_hint,
@@ -190,22 +190,14 @@ def _keyerror_missing_model_response(model_name, env=None, locale='en_US'):
     except Exception:
         available = ()
     suggestions = suggest_model_names(model_name, available)
-    enhanced_msg = format_missing_model_hint(
-        model_name, suggestions, locale=locale or 'en_US',
-    )
+    enhanced_msg = format_missing_model_hint(model_name, suggestions)
     details = {
         'error_type': 'KeyError',
         'model_name': model_name,
-        'suggested_action': 'use_suggested_model' if suggestions else 'list_registry',
+        'suggested_action': 'use_suggested_model' if suggestions else 'find_models',
     }
     if suggestions:
         details['suggested_models'] = suggestions
-    else:
-        details['suggested_action'] = 'consult_contexts'
-        details['suggested_contexts'] = [
-            'contexts_index_core',
-            f'corporative_terms_{locale or "en_US"}',
-        ]
     return _format_error_response(
         -32603,
         enhanced_msg,
