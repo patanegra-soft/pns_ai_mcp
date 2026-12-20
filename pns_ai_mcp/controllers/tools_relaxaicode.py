@@ -35,6 +35,12 @@ from .relaxaicode_outcome import (
     _success_response,
     _too_large_response,
 )
+from .relaxaicode_knowledge import (
+    join_turn,
+    knowledge_for_question,
+    with_knowledge,
+    with_turn,
+)
 
 
 @mcp_tool(
@@ -47,7 +53,10 @@ from .relaxaicode_outcome import (
         'timedelta, json, operator, math, re, …). Optional imports ONLY from the '
         'AST whitelist — never os/sys/odoo/subprocess/pickle. Return list-of-dicts '
         'for tables; the server renders HTML. If a value can vary between calls, '
-        'pass it as a parameter (same-kind filters → one list, not many positionals).'
+        'pass it as a parameter (same-kind filters → one list, not many positionals). '
+        'Always send "question": the user\'s request in their own words. Odoo '
+        'answers with the business knowledge that matches it (company terms, '
+        'payroll, accounting, geography); apply it to your answer.'
     ),
     is_write=True,  # May be a write, depending on the code
     # Code that writes is refused before it runs, and box A rolls back.
@@ -65,6 +74,32 @@ from .relaxaicode_outcome import (
                     "If a value can vary between calls, pass it as a parameter "
                     "(same-kind filters → one list arg, not many positionals). "
                     "Prefer preloaded modules; imports only from whitelist."
+                ),
+            },
+            "question": {
+                "type": "string",
+                "description": (
+                    "The user's request this call serves, in the user's own "
+                    "words and language (not a summary of the code). The "
+                    "same text on every call for one request."
+                ),
+            },
+            "odoo_question_turn": {
+                "type": "string",
+                "description": (
+                    "The odoo_question_turn the previous relaxaicode result "
+                    "gave for this same question of the user. Send it back on "
+                    "every later call for that question; leave it out on a "
+                    "new question."
+                ),
+            },
+            "odoo_protocol_fingerprint": {
+                "type": "string",
+                "description": (
+                    "The odoo_protocol_fingerprint value an earlier relaxaicode "
+                    "result gave in this conversation. Send it back on every "
+                    "later call; Odoo then leaves out the standing protocol "
+                    "you already have."
                 ),
             },
             "context": {
@@ -101,13 +136,29 @@ from .relaxaicode_outcome import (
                 "description": "Output format. 'markdown' (default): tables/lists. 'csv': Comma/Semicolon separated values (text). 'json': Pretty-printed JSON string."
             }
         },
-        "required": []
+        "required": ["question"]
     }
 )
 def tool_relaxaicode(
     controller,
     arguments: dict
 ):
+    # Without a host engine, the question runs discovery here and the
+    # matched packs go back with the result (relaxaicode_knowledge). A later
+    # call for the same question sends its odoo_question_turn back: it joins that turn and
+    # discovery is not run again.
+    question = arguments.get('question')
+    joined = join_turn(
+        controller, arguments.get('odoo_question_turn'), question,
+    )
+    knowledge = '' if joined else knowledge_for_question(
+        controller, question, arguments.get('odoo_protocol_fingerprint'),
+    )
+    response = _run_relaxaicode(controller, arguments)
+    return with_turn(controller, with_knowledge(response, knowledge))
+
+
+def _run_relaxaicode(controller, arguments):
     # MCP tool: runs native Python code in the relaxaicode environment
     # Isolated "box A" cursor (rollback + close in the finally).
     ro_cr = None

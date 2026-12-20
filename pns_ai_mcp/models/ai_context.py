@@ -254,23 +254,6 @@ class AIContext(models.Model):
              'Derived deterministically from code + explicit locale.',
     )
 
-    expert_tags = fields.Char(
-        string='Expert',
-        compute='_compute_expert_tags',
-        store=True,
-        index=True,
-        help='Read from the header of the content (expert: ACL). A chat chip '
-             'with this name loads every context that carries it, and '
-             'discovery does not pick others.',
-    )
-
-    @api.depends('content')
-    def _compute_expert_tags(self):
-        from ..utils.expert_mode import expert_tags_from_content
-        for record in self:
-            tags = expert_tags_from_content(record.content)
-            record.expert_tags = ', '.join(tags) if tags else False
-
     @api.depends('code', 'locale')
     def _compute_base_code(self):
         for record in self:

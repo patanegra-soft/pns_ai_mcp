@@ -28,6 +28,61 @@ TOOLS_PROMPT_HEADER = (
 )
 
 
+SERVERS_LIST_HEADER = (
+    'External API servers callable via safe_plan_request → api_call. '
+    'Use ONLY these exact server codes, verbatim (they may have suffixes; '
+    'there is no shorter code). A server\'s usage guide and tools come with '
+    'the question that names that service. When you need a server whose '
+    'tools you were not given, propose the api_call with your best tool '
+    'name: the proposal is refused with that server\'s real tool names; '
+    'pick one and propose again. Never invent a server code. Relaxaicode on '
+    'ai.api.server is rejected.'
+)
+
+
+def _usable(srv):
+    """An active server row with a catalogue or a usage guide."""
+    if not isinstance(srv, dict) or srv.get('active', True) is False:
+        return False
+    tools = srv.get('tools') or []
+    guide = (srv.get('usage_guide') or '').strip()
+    return bool((isinstance(tools, list) and tools) or guide)
+
+
+def format_servers_list(servers):
+    """One line per usable server (code: name), or ``''``.
+
+    The always-on part: which services exist. Their tools and guides go
+    turn-scoped, only for the service a question names.
+    """
+    lines = []
+    for srv in servers or []:
+        if not _usable(srv):
+            continue
+        code = srv.get('code') or '?'
+        name = srv.get('name') or code
+        lines.append('- %s: %s' % (code, name) if name != code else '- %s' % code)
+    if not lines:
+        return ''
+    return SERVERS_LIST_HEADER + '\n' + '\n'.join(lines)
+
+
+def tool_names_listed(tools, limit=400):
+    """The server's tool names, comma-separated, for the unknown-tool refusal.
+
+    The error teaches: the prompt does not carry every catalogue, so a
+    proposal on a tool the server lacks is refused with these names.
+    """
+    names = [
+        str(t.get('name')) for t in tools or []
+        if isinstance(t, dict) and t.get('name')
+    ]
+    listed = ', '.join(names[:limit])
+    if len(names) > limit:
+        listed += ', … (+%d)' % (len(names) - limit)
+    return listed
+
+
 def format_tool_arg_token(name, schema):
     """Compact arg token: ``body{data}`` when object has nested required keys."""
     if not isinstance(schema, dict):
@@ -52,15 +107,10 @@ def format_tools_prompt_block(servers, max_tools_per_server=40, compact_chunk=24
     """
     groups = []
     for srv in servers or []:
-        if not isinstance(srv, dict):
-            continue
-        if srv.get('active', True) is False:
+        if not _usable(srv):
             continue
         tools = srv.get('tools') or []
-        has_tools = isinstance(tools, list) and tools
         guide = (srv.get('usage_guide') or '').strip()
-        if not has_tools and not guide:
-            continue
         code = srv.get('code') or '?'
         name = srv.get('name') or code
         lines = ['• server "%s" (%s):' % (code, name)]

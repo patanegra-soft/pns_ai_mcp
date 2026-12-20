@@ -68,6 +68,8 @@ LEFTOVER_COLUMNS = (
     # Not key_pin: it is a field again.
     ('ai_mcp_user', 'key_pin_used'),
     ('ai_mcp_user', 'key_pin_killed'),
+    # Expert mode is gone (3.1.1090): a pack enters through the question.
+    ('ai_context', 'expert_tags'),
 )
 
 

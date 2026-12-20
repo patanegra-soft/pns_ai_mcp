@@ -657,6 +657,20 @@ class AIExecutionEngine(models.AbstractModel):
                     result_data['content'] = preview
                 if calls:
                     result_data['tool_calls'] = calls
+        prompt_data = {
+            'agent_code': agent_code,
+            'provider': provider.name if provider else None,
+            'provider_id': provider.id if provider else None,
+        }
+        # What the prompt cache did on this call: tokens read and written,
+        # and whether the gateway refused the marks (the call went without).
+        from ..utils.llm_usage import normalize_usage
+        counted = normalize_usage(usage)
+        for key in ('cached_tokens', 'cache_creation_tokens'):
+            if counted.get(key):
+                prompt_data[key] = counted[key]
+        if isinstance(usage, dict) and usage.get('cache_marks_refused'):
+            prompt_data['cache_marks_refused'] = True
         try:
             Log._create_log_entry(
                 user_id=user_id or self.env.user.id,
@@ -664,11 +678,7 @@ class AIExecutionEngine(models.AbstractModel):
                 tool_name='llm_response',
                 request_type='LLM',
                 result_summary=result_summary,
-                prompt_data={
-                    'agent_code': agent_code,
-                    'provider': provider.name if provider else None,
-                    'provider_id': provider.id if provider else None,
-                },
+                prompt_data=prompt_data,
                 result_data=result_data,
                 agent_llm=model_label,
                 prompt_tokens=prompt_tokens,
