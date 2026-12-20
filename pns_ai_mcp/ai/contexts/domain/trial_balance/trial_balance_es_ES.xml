@@ -6,7 +6,7 @@
         <locale_code>es_ES</locale_code>
         <description>Trial balance - accounts with debits, credits and balance by date range (Spain)</description>
         <created_at>2026-02-19</created_at>
-        <modified_at>2026-02-19</modified_at>
+        <modified_at>2026-12-20</modified_at>
     </metadata>
     
     <domain_knowledge>
@@ -14,9 +14,8 @@
             <description>Trial balance. Group journal items by account (account_id), sum debits and credits.</description>
             <rules>
                 <rule>Filter only posted moves: move_id.state = 'posted'.</rule>
-                <rule>Use debit, credit fields in account.move.line. Balance = debit - credit.</rule>
-                <rule>Dates: date in account.move.line (or date in account.move if filtering by move).</rule>
-                <rule>Accounts: account_id (account.account). Exclude lines without account: ('account_id', '!=', False).</rule>
+                <rule>Balance = debit - credit.</rule>
+                <rule>Exclude lines without account: ('account_id', '!=', False).</rule>
                 <rule>Sorting: sorted(result, key=operator.itemgetter('codigo')). operator is preloaded. Do NOT sort records directly.</rule>
                 <rule>Variables: define start_date and end_date (str 'YYYY-MM-DD') before the domain.</rule>
                 <rule severity="critical">OUTPUT COLUMNS: The final output MUST ALWAYS contain exactly these columns, regardless of the grouping level: 1. número de cuenta or dígitos al nivel requerido (codigo), 2. nombre de la cuenta o agrupación (cuenta), 3. debe, 4. haber, 5. saldo.</rule>
