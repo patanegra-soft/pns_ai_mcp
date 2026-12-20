@@ -9,10 +9,7 @@
     <domain_knowledge>
         <documents>
             <document type="budget" model="sale.order">
-                <discount>
-                    <!-- Standard Odoo line Discount (%): spoken 50% → write 50. -->
-                    <line field="discount" model="sale.order.line" unit="percent"/>
-                </discount>
+                <discount>A line discount is a percent: spoken 50% → write 50, not 0.5.</discount>
                 <conventions>
                     <convention name="cite_one_document">
                         When this turn is a read of one concrete business document,
@@ -178,12 +175,5 @@
                 </conventions>
             </document>
         </documents>
-        <mappings>
-            <mapping name="customer_invoice">account.move (out_invoice / out_refund / proforma-on-move) → partner_id, invoice_line_ids.product_id</mapping>
-            <mapping name="vendor_bill">account.move (in_invoice / in_refund) → partner_id, invoice_line_ids.product_id</mapping>
-            <mapping name="sale">sale.order (quotation or sales order) → partner_id, order_line.product_id</mapping>
-            <mapping name="purchase">purchase.order → partner_id, order_line.product_id</mapping>
-            <mapping name="picking">stock.picking → partner_id when set, move_ids.product_id</mapping>
-        </mappings>
     </domain_knowledge>
 </context>
