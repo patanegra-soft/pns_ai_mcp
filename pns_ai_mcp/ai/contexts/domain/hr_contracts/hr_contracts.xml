@@ -5,10 +5,10 @@
         <tipo>domain</tipo>
         <description>[RECOMMENDED] Employment contracts: employee master first, hr.contract only if installed, never contract.contract</description>
         <author>System</author>
-        <version>1.0</version>
+        <version>1.1</version>
         <created_at>2026-07-23</created_at>
         <created_by>Administrator</created_by>
-        <modified_at>2026-07-23</modified_at>
+        <modified_at>2026-12-20</modified_at>
         <modified_by>Administrator</modified_by>
         <is_fallback>true</is_fallback>
     </metadata>
@@ -40,13 +40,7 @@ to step 1 and say so; do **not** switch to commercial contracts.
 
 Always start here. Prefer active employees unless the user asks for leavers.
 
-Typical columns (guard optional fields with `in emp._fields`):
-
-- name, identification_id
-- job_id / job_title, department_id
-- resource_calendar_id, company_id
-- work_email, work_phone
-- active (and departure fields if present in this Odoo version)
+Show the employee profile. Guard optional fields with `in emp._fields`.
 
 Honest messaging: if the database has employees but no `hr.contract`, say that
 contract wage/type/dates are **not modelled** in this instance and show the
