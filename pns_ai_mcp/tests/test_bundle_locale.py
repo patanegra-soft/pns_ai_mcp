@@ -79,6 +79,27 @@ class TestAgentLocale(TransactionCase):
         self.assertIn('demo_balance_es_ES', content)
         self.assertNotIn('demo_balance_de_DE', content)
 
+    def test_an_agent_that_links_the_base_gets_the_users_variant(self):
+        """Linking ``demo_glossary`` is enough: the es_ES user reads the es_ES text."""
+        generic = self._create_context('demo_glossary', context_type='locale')
+        es = self._create_context('demo_glossary_es_ES', context_type='locale')
+        agent = create_test_agent(
+            self.env, 'test_agent_base_only', context_ids=[(6, 0, generic.ids)],
+        )
+        self.assertNotIn(es, agent.context_ids)
+        codes = self.Context.assembled_context_codes(
+            agent.context_ids, user_locale='es_ES',
+        )
+        self.assertEqual(codes, ['demo_glossary_es_ES'])
+        content = agent._build_shared_content(user_locale='es_ES')
+        self.assertIn('demo_glossary_es_ES', content)
+        english = self.Context.assembled_context_codes(
+            agent.context_ids, user_locale='en_US',
+        )
+        self.assertEqual(english, ['demo_glossary'])
+        # The cache is rebuilt when the variant changes, not only the base.
+        self.assertIn('%d:' % es.id, agent._context_signature())
+
     def test_assembled_codes_name_the_parts(self):
         generic = self._create_context('demo_terms', context_type='locale')
         es = self._create_context('demo_terms_es_ES', context_type='locale')

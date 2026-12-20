@@ -2762,6 +2762,15 @@ msgstr ""
 
 #. module: pns_ai_mcp
 #. odoo-python
+#: code:addons/pns_ai_mcp/controllers/safe_plan_validate.py:0
+msgid ""
+"Server '%s' has no tool '%s'. Use an exact tool name from its catalogue: %s"
+msgstr ""
+"El servidor '%s' no tiene la herramienta '%s'. Usa un nombre exacto de su "
+"catálogo: %s"
+
+#. module: pns_ai_mcp
+#. odoo-python
 #: code:addons/pns_ai_mcp/controllers/safe_plan.py:0
 msgid "Property at %s must be %s (tool inputSchema)."
 msgstr "La propiedad en %s debe ser %s (inputSchema de la herramienta)."
@@ -11124,6 +11133,11 @@ msgid "Embedding"
 msgstr "Embedding"
 
 #. module: pns_ai_mcp
+#: model:ai.provider.role,name:pns_ai_mcp.ai_provider_role_research
+msgid "Research"
+msgstr "Investigación"
+
+#. module: pns_ai_mcp
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_provider__protocol__systemone
 msgid "SystemOne (Choice)"
 msgstr "SystemOne (Choice)"
@@ -12147,6 +12161,17 @@ msgstr ""
 "Convierte un texto en un vector para buscar documentos por su significado. "
 "Un modelo de chat no puede hacerlo: si nadie lo tiene, no se busca por "
 "significado."
+
+#. module: pns_ai_mcp
+#: model:ai.provider.role,description:pns_ai_mcp.ai_provider_role_research
+msgid ""
+"Looks a question up on the internet, reads the pages it finds and answers "
+"with their links. A chat model without web access cannot do it, so nobody "
+"holding it means no internet research."
+msgstr ""
+"Busca una pregunta en internet, lee las páginas que encuentra y responde "
+"con sus enlaces. Un modelo de chat sin acceso a la web no puede hacerlo: si "
+"nadie lo tiene, no se investiga en internet."
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
@@ -14051,22 +14076,6 @@ msgstr ""
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_openapi_spec_generate_wizard__state__preview
 msgid "Preview"
 msgstr "Vista previa"
-
-#. module: pns_ai_mcp
-#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_context__expert_tags
-msgid "Expert"
-msgstr "Experto"
-
-#. module: pns_ai_mcp
-#: model:ir.model.fields,help:pns_ai_mcp.field_ai_context__expert_tags
-msgid ""
-"Read from the header of the content (expert: ACL). A chat chip with this "
-"name loads every context that carries it, and discovery does not pick "
-"others."
-msgstr ""
-"Se lee de la cabecera del contenido (expert: ACL). Un chip del chat con este"
-" nombre carga todos los contextos que lo llevan, y el descubrimiento no "
-"elige otros."
 
 #. module: pns_ai_mcp
 #: model:ir.model,name:pns_ai_mcp.model_ai_mcp_oauth_token

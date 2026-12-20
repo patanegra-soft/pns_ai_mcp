@@ -22,6 +22,13 @@ from odoo.addons.pns_ai_mcp.controllers.tools_relaxaicode import (
 )
 
 
+def result_text(resp):
+    """The tool's result alone: the first content item, as the engine keeps it."""
+    content = resp.get('content') if isinstance(resp, dict) else None
+    first = content[0] if isinstance(content, list) and content else resp
+    return json.dumps(first, default=str, ensure_ascii=False)
+
+
 class _SameCursorController(object):
     """Runs the tool on the test cursor: a box A cursor would leave the test."""
 
@@ -100,8 +107,11 @@ class TestSandboxLiveHandles(TransactionCase):
         resp = tool_relaxaicode(
             _SameCursorController(self.env),
             {'code': "result = [{'name': env.user.name, 'lang': env.lang}]",
+             'question': 'Who am I and in which language?',
              'return_mode': 'inspect_result'},
         )
-        text = json.dumps(resp, default=str, ensure_ascii=False)
+        # The first item is the result; the knowledge for the question comes
+        # after it and quotes the protocol, which itself names "ERROR (".
+        text = result_text(resp)
         self.assertNotIn('ERROR (', text, text[:400])
         self.assertIn(self.env.user.name, text)
