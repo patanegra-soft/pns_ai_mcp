@@ -2,6 +2,15 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1102_owl2-3.1.1102_owl3-3.1.1102 (2026-12-26)
+
+- Odoo 14 and later: the Tools buttons of the AI lists (agents, providers, roles, contexts, skills, users, approvals, accreditations, servers, whitelist, history) are drawn by pns_base, in the same place as everywhere else. Same actions as before; the chips beside them stay.
+- Odoo 16 and later: the copy buttons of the API key and the agent cache use pns_base's. Same words as before.
+
+## owl1-3.1.1100_owl2-3.1.1100_owl3-3.1.1100 (2026-12-21)
+
+- In Agent Statistics, "Indexed packs excluded" counts only the packs this agent has and leaves out of its bundle, not every pack in the index. An agent with no domain packs says so.
+
 ## owl1-3.1.1099_owl2-3.1.1099_owl3-3.1.1099 (2026-12-20)
 
 - The AI's knowledge packs keep only business rules: what a word means for the company, conventions and traps. They no longer list Odoo models and fields, which the AI reads from the database itself, so a pack cannot go stale when a module changes.

@@ -1,5 +1,5 @@
 /**
- * Tools button and the key list chip for AI Users (Odoo 14-15).
+ * AI Users list (Odoo 14-15): Tools (drawn by pns_base) and the key list chip.
  *
  * SPDX-License-Identifier: Apache-2.0
  * Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
@@ -10,7 +10,14 @@ odoo.define('pns_ai_mcp.mcp_user_tree', function (require) {
     var ListController = require('web.ListController');
     var core = require('web.core');
     var desk = require('pns_ai_mcp.key_pin_desk');
+    var tools = require('pns_base.tools');
     var _t = core._t;
+
+    tools.add('pns_ai_mcp.mcp_user_tree', {
+        model: 'ai.mcp.user',
+        action: 'pns_ai_mcp.action_user_tools_wizard',
+        title: function () { return _t("User Tools"); },
+    });
 
     function paintChip(controller) {
         if (!desk.enabled || !controller.$buttons || !controller.$buttons.length) {
@@ -62,22 +69,7 @@ odoo.define('pns_ai_mcp.mcp_user_tree', function (require) {
                 return;
             }
 
-            const self = this;
-
-            if (!this.$buttons.find('.o_mcp_btn_tools').length) {
-                const $toolsBtn = $('<button>', {
-                    type: 'button',
-                    class: 'btn btn-secondary o_mcp_btn_sm o_mcp_btn_tools',
-                    html: "<i class='fa fa-cog'></i> " + _t("Tools"),
-                    title: _t("User Tools"),
-                    style: 'margin-left: 4px;',
-                    click: function () {
-                        self.do_action('pns_ai_mcp.action_user_tools_wizard');
-                    },
-                });
-                self.$buttons.append($toolsBtn);
-            }
-            paintChip(self);
+            paintChip(this);
         },
     });
 

@@ -1,5 +1,5 @@
 /**
- * Tools button and flow legend on the ai.log list (Odoo 14).
+ * ai.log list (Odoo 14-15): Tools (drawn by pns_base) and the flow legend.
  *
  * SPDX-License-Identifier: Apache-2.0
  * Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
@@ -11,6 +11,15 @@ odoo.define('pns_ai_mcp.mcp_log_tree', function (require) {
     var ListRenderer = require('web.ListRenderer');
     require('web.EditableListRenderer');
     var core = require('web.core');
+    var tools = require('pns_base.tools');
+
+    // The ai.log surface stays in English on purpose (i18n_exempt_ui).
+    tools.add('pns_ai_mcp.mcp_log_tree', {
+        model: 'ai.log',
+        action: 'pns_ai_mcp.action_log_tools_wizard',
+        label: 'Tools',
+        title: 'History tools',
+    });
 
     // O14 takes an absolute `width` from the arch only as a minimum, then
     // spreads the spare room over every column. O19 keeps it fixed.
@@ -43,32 +52,6 @@ odoo.define('pns_ai_mcp.mcp_log_tree', function (require) {
     });
 
     ListController.include({
-        renderButtons: function ($node) {
-            this._super.apply(this, arguments);
-            
-            if (this.modelName === 'ai.log') {
-                // Stricter checks to avoid errors when duplicating tabs
-                if (!this.$buttons || typeof this.$buttons !== 'object' || !this.$buttons.length) {
-                    return;
-                }
-
-                var self = this;
-
-                this.$buttons.find('.o_mcp_log_ops_button').remove();
-                var $opsBtn = $('<button>', {
-                    type: 'button',
-                    class: 'btn btn-secondary o_mcp_btn_sm o_mcp_log_ops_button',
-                    html: "<i class='fa fa-cog'></i> Tools",
-                    title: "History tools",
-                    style: 'margin-left: 4px;',
-                    click: function () {
-                        self.do_action('pns_ai_mcp.action_log_tools_wizard');
-                    },
-                });
-                this.$buttons.append($opsBtn);
-            }
-        },
-
         on_attach_callback: function () {
             this._super.apply(this, arguments);
             if (this.modelName === 'ai.log') {
