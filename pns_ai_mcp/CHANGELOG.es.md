@@ -2,6 +2,15 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1102_owl2-3.1.1102_owl3-3.1.1102 (2026-12-26)
+
+- Odoo 14 y posteriores: los botones Herramientas de las listas de IA (agentes, proveedores, roles, contextos, skills, usuarios, aprobaciones, acreditaciones, servidores, lista blanca, historial) los pinta pns_base, en el mismo sitio que en todas partes. Abren lo mismo que antes; los indicadores de al lado siguen.
+- Odoo 16 y posteriores: los botones de copiar de la clave API y de la caché del agente usan el de pns_base. Dicen lo mismo que antes.
+
+## owl1-3.1.1100_owl2-3.1.1100_owl3-3.1.1100 (2026-12-21)
+
+- En Estadísticas del agente, «Packs indexados excluidos» cuenta solo los packs que el agente tiene y deja fuera de su bundle, no todos los del índice. Un agente sin packs de dominio lo dice.
+
 ## owl1-3.1.1099_owl2-3.1.1099_owl3-3.1.1099 (2026-12-20)
 
 - Los paquetes de conocimiento de la IA guardan solo reglas de negocio: qué significa una palabra para la empresa, convenciones y trampas. Ya no enumeran modelos ni campos de Odoo, que la IA lee de la propia base de datos, así que un paquete no se queda viejo cuando cambia un módulo.
