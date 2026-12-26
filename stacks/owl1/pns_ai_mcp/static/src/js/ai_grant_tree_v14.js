@@ -1,5 +1,6 @@
 /**
- * Tools button for the Accreditations list (Odoo 14).
+ * Accreditations list (Odoo 14-15): Tools (drawn by pns_base) and the
+ * promiscuous mode chip beside it.
  *
  * SPDX-License-Identifier: Apache-2.0
  * Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
@@ -8,8 +9,17 @@ odoo.define('pns_ai_mcp.ai_grant_tree', function (require) {
     "use strict";
 
     var ListController = require('web.ListController');
+    var tools = require('pns_base.tools');
     var core = require('web.core');
     var _t = core._t;
+
+    var ACTION = 'pns_ai_mcp.action_grant_tools_wizard';
+
+    tools.add('pns_ai_mcp.ai_grant_tree', {
+        model: 'ai.grant',
+        action: ACTION,
+        title: function () { return _t("Accreditation Tools"); },
+    });
 
     ListController.include({
         renderButtons: function () {
@@ -24,20 +34,6 @@ odoo.define('pns_ai_mcp.ai_grant_tree', function (require) {
             }
 
             var self = this;
-
-            var $toolsBtn = $('<button>', {
-                type: 'button',
-                class: 'btn btn-secondary o_mcp_btn_sm',
-                html: "<i class='fa fa-cog'></i> " + _t("Tools"),
-                title: _t("Accreditation Tools"),
-                style: 'margin-left: 4px;',
-                click: function () {
-                    self.do_action('pns_ai_mcp.action_grant_tools_wizard');
-                },
-            });
-
-            self.$buttons.append($toolsBtn);
-
             var $buttons = self.$buttons;
             self._rpc({model: 'ai.grant', method: 'open_mode_state', args: []}).then(function (on) {
                 var look = on
@@ -51,7 +47,7 @@ odoo.define('pns_ai_mcp.ai_grant_tree', function (require) {
                     title: _t("Accreditation Tools"),
                     style: 'margin-left: 8px; border-radius: 12px; ' + look,
                     click: function () {
-                        self.do_action('pns_ai_mcp.action_grant_tools_wizard');
+                        self.do_action(ACTION);
                     },
                 }));
             });

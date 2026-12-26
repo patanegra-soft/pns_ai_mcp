@@ -6,12 +6,11 @@
  * SPDX-License-Identifier: Apache-2.0
  * Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
  */
-import { registry } from "@web/core/registry";
-import { Component, onMounted, xml } from "@odoo/owl";
-import { DropdownItem } from "@web/core/dropdown/dropdown_item";
+import { onMounted } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 import { ListController } from "@web/views/list/list_controller";
+import { addTools } from "@pns_base/js/pns_tools";
 
 const MODEL = "ai.grant";
 
@@ -52,21 +51,4 @@ patch(ListController.prototype, {
     },
 });
 
-class GrantToolsCogItem extends Component {
-    static template = xml`<DropdownItem onSelected.bind="this.openWizard"><i class="fa fa-cog me-2"></i> <t t-out="this.toolsLabel"/></DropdownItem>`;
-    static components = { DropdownItem };
-
-    get toolsLabel() {
-        return _t("Tools");
-    }
-
-    openWizard() {
-        this.env.services.action.doAction("pns_ai_mcp.action_grant_tools_wizard");
-    }
-}
-
-registry.category("cogMenu").add("grant_tools", {
-    Component: GrantToolsCogItem,
-    groupNumber: 20,
-    isDisplayed: (env) => env.config.viewType === "list" && env.searchModel?.resModel === MODEL,
-});
+addTools("grant_tools", { model: MODEL, action: "pns_ai_mcp.action_grant_tools_wizard" });

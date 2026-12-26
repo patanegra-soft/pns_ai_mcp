@@ -186,7 +186,7 @@ def test_log_labels_are_unique_english():
         'mcp_log_action_buttons.js',
     )
     assert '_t("Tools")' not in owl2_js
-    assert 'return "Tools"' in owl2_js
+    assert 'label: "Tools"' in owl2_js
 
 
 def test_po_keeps_log_result_in_english():

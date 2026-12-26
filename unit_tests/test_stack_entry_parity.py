@@ -36,8 +36,11 @@ def _js_actions(stack):
     found = set()
     for path in (_base(stack) / 'static' / 'src').rglob('*.js'):
         text = path.read_text(encoding='utf-8')
+        # Every action xmlid the screen code names: a doAction("x"), an
+        # entry pns_base draws (action: "x"), or a constant that holds it.
+        text = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
         found |= set(re.findall(
-            r"""(?:do_action|doAction)\(\s*['"](%s\.[A-Za-z0-9_]+)['"]""" % MODULE, text))
+            r"""['"](%s\.action_[A-Za-z0-9_]+)['"]""" % MODULE, text))
     return found
 
 

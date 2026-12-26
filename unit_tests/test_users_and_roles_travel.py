@@ -96,12 +96,12 @@ def test_roles_tools_are_wired_in_every_stack():
     for stack in ('owl2', 'owl3'):
         addon = _ROOT / 'stacks' / stack / 'pns_ai_mcp'
         js = (addon / 'static' / 'src' / 'js' / 'ai_provider_role_action_buttons.js').read_text(encoding='utf-8')
-        assert 'resModel === "ai.provider.role"' in js
+        assert 'model: "ai.provider.role"' in js
         assert 'pns_ai_mcp.action_provider_role_tools_wizard' in js
         assert 'ai_provider_role_action_buttons.js' in (addon / '__manifest__.py').read_text(encoding='utf-8')
     owl1 = _ROOT / 'stacks' / 'owl1' / 'pns_ai_mcp'
     js = (owl1 / 'static' / 'src' / 'js' / 'ai_provider_role_tree_v14.js').read_text(encoding='utf-8')
-    assert "this.modelName !== 'ai.provider.role'" in js
+    assert "model: 'ai.provider.role'" in js
     assert 'ai_provider_role_tree_v14.js' in (owl1 / 'views' / 'assets.xml').read_text(encoding='utf-8')
     assert 'ai_provider_role_tree_v14.js' in (owl1 / '__manifest_o15__.py').read_text(encoding='utf-8')
 

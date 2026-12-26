@@ -1,5 +1,6 @@
 /**
- * Tools button for the Approvals (safe_operation) list (Odoo 14).
+ * Approvals (safe_operation) list (Odoo 14-15): Tools (drawn by pns_base)
+ * and the reload when a plan changes.
  *
  * SPDX-License-Identifier: Apache-2.0
  * Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
@@ -9,7 +10,14 @@ odoo.define('pns_ai_mcp.safe_operation_tree', function (require) {
 
     var ListController = require('web.ListController');
     var core = require('web.core');
+    var tools = require('pns_base.tools');
     var _t = core._t;
+
+    tools.add('pns_ai_mcp.safe_operation_tree', {
+        model: 'ai.safe.operation',
+        action: 'pns_ai_mcp.action_safe_operation_tools_wizard',
+        title: function () { return _t("Authorization Tools"); },
+    });
 
     var SafePlanHost = {
         _bindSafePlanBus: function () {
@@ -77,32 +85,6 @@ odoo.define('pns_ai_mcp.safe_operation_tree', function (require) {
                 this._bindSafePlanBus();
             }
             return def;
-        },
-        renderButtons: function () {
-            this._super.apply(this, arguments);
-
-            if (this.modelName !== 'ai.safe.operation') {
-                return;
-            }
-
-            if (!this.$buttons || typeof this.$buttons !== 'object' || !this.$buttons.length) {
-                return;
-            }
-
-            var self = this;
-
-            var $toolsBtn = $('<button>', {
-                type: 'button',
-                class: 'btn btn-secondary o_mcp_btn_sm',
-                html: "<i class='fa fa-cog'></i> " + _t("Tools"),
-                title: _t("Authorization Tools"),
-                style: 'margin-left: 4px;',
-                click: function () {
-                    self.do_action('pns_ai_mcp.action_safe_operation_tools_wizard');
-                },
-            });
-
-            self.$buttons.append($toolsBtn);
         },
     }));
 });
