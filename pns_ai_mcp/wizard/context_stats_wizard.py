@@ -81,6 +81,7 @@ class AIContextStatsWizard(models.TransientModel):
 
         Monolithic = all linked shared contexts.
         Optimized = linked minus discovery-indexed codes.
+        Excluded = codes of the linked contexts that left, not the whole index.
         """
         Context = self.env['ai.context']
         indexed = Context.sudo().get_discovery_indexed_codes(user_locale)
@@ -91,7 +92,8 @@ class AIContextStatsWizard(models.TransientModel):
             return (ctx.base_code or ctx.code) in indexed or ctx.code in indexed
 
         opt = linked.filtered(lambda c: not _is_indexed(c))
-        return linked, opt, indexed
+        excluded = {c.base_code or c.code for c in linked - opt}
+        return linked, opt, excluded
 
     @api.model
     def _html_for_agent(self, agent, as_ktokens=False):
@@ -361,7 +363,7 @@ class AIContextStatsWizard(models.TransientModel):
                 f'<code style="font-size:11px;word-break:break-all;">{codes}</code>'
                 f'</details>'
             )
-        elif not turn_scoped_codes:
+        else:
             opt_body += (
                 '<div class="text-muted" style="font-size:11px;margin-top:4px;">'
                 f'{_("No discovery-indexed packs on this agent composition.")}'
