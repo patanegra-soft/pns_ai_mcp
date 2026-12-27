@@ -235,6 +235,14 @@ class SafeOperation(models.Model):
         copy=False,
         groups='base.group_system',
     )
+    # Review and confirm was last opened: a high-danger request waits a few
+    # seconds after it before Confirm runs, wherever the dialog was opened.
+    review_opened_at = fields.Datetime(
+        string='Review opened at',
+        readonly=True,
+        copy=False,
+        groups='base.group_system',
+    )
 
     # ── Temporal scope (for fetch_url reuse) ──────────────────────────────
     valid_from = fields.Datetime(
@@ -597,6 +605,17 @@ class SafeOperation(models.Model):
             return False
         delta = fields.Datetime.now() - issued
         return delta.total_seconds() >= HIGH_CONFIRM_WAIT_SECONDS
+
+    def _review_wait_left(self):
+        """Seconds a high-danger request still waits after Review and confirm opened."""
+        self.ensure_one()
+        if self.danger_level != 'high':
+            return 0
+        opened = self.sudo().review_opened_at
+        if not opened:
+            return HIGH_CONFIRM_WAIT_SECONDS
+        elapsed = (fields.Datetime.now() - opened).total_seconds()
+        return max(0, int(HIGH_CONFIRM_WAIT_SECONDS - elapsed + 0.999))
 
     def _consume_confirm_token(self):
         """Drop the hash after the card has confirmed and applied."""
@@ -1838,6 +1857,13 @@ class SafeOperation(models.Model):
             raise UserError(_(
                 'Operation %s has expired and can no longer be confirmed.'
             ) % self.verification_id)
+
+        left = self._review_wait_left()
+        if left:
+            raise UserError(_(
+                'High risk: read the request before confirming. '
+                'Confirm again in %s seconds.'
+            ) % left)
 
         out = self._resolve_confirm_and_execute(confirmed_uid=self.env.user.id)
         if out.get('busy') and not out.get('success'):

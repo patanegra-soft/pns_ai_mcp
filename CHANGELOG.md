@@ -2,6 +2,11 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1104_owl2-3.1.1104_owl3-3.1.1104 (2026-12-27)
+
+- A chat can send the person to the Review and confirm dialog of Authorizations instead of drawing its own card: one dialog, wherever a request is approved. Two new routes give a chat that dialog and, once it closes, how the request ended.
+- High-risk requests wait 5 seconds after Review and confirm opens before Confirm runs, in Authorizations too.
+
 ## owl1-3.1.1103_owl2-3.1.1103_owl3-3.1.1103 (2026-12-27)
 
 - Payroll in Spain: income tax (4751) and social security (476) are read only in the journal entries that carry salaries (640). A supplier bill with a withholding, from a freelancer, is no longer shown as a payslip. Somebody who cannot see any payroll entry is told there is none to show.
