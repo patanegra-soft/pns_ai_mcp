@@ -119,6 +119,10 @@ class MCPVerificationUI(http.Controller):
             verification.cancel_by_user(cancelled_uid=request.env.user.id)
         except Exception as e:
             return {'success': False, 'error': str(e)}
+        return self._cancelled_payload(verification)
+
+    def _cancelled_payload(self, verification, idempotent=False):
+        """What the chat says after a cancel: the ack and the note for the AI."""
         from ..controllers.safe_plan import (
             attach_verification_chat_hints,
             build_verification_followup_message,
@@ -126,18 +130,59 @@ class MCPVerificationUI(http.Controller):
         data = verification.get_operation_data() or {}
         title = data.get('title') or verification.display_name or ''
         steps = data.get('plan_steps') or []
+        payload = {
+            'success': True,
+            'status': 'cancelled',
+            'verification_id': verification.verification_id,
+            'followup_message': build_verification_followup_message(
+                title, action='cancel',
+            ),
+        }
+        if idempotent:
+            payload['idempotent'] = True
         return attach_verification_chat_hints(
-            {
-                'success': True,
-                'status': 'cancelled',
-                'verification_id': verification_id,
-                'followup_message': build_verification_followup_message(
-                    title, action='cancel',
-                ),
-            },
-            title, action='cancel', steps=steps,
-            env=request.env,
+            payload, title, action='cancel', steps=steps, env=request.env,
         )
+
+    @http.route('/pns_ai_mcp/verification/review', type=JSON_ROUTE_TYPE, auth='user')
+    def review(self, verification_id=None, **kwargs):
+        """The Review and confirm action of Authorizations, for a chat to open.
+
+        One dialog wherever the person approves: Confirm and Reject live there.
+        """
+        verification, error = self._get_owned_verification(verification_id)
+        if error:
+            return {'success': False, 'error': error}
+        if verification.executed or verification.status != 'pending':
+            return {
+                'success': False,
+                'error': 'not_pending',
+                'status': verification.status,
+                'verification_id': verification.verification_id,
+            }
+        mine = request.env['ai.safe.operation'].browse(verification.id)
+        return {'success': True, 'action': mine.action_review()}
+
+    @http.route('/pns_ai_mcp/verification/outcome', type=JSON_ROUTE_TYPE, auth='user')
+    def outcome(self, verification_id=None, **kwargs):
+        """How a request ended, for a chat that sent the person to Review and confirm.
+
+        Reads only: it never confirms nor applies. ``pending`` and
+        ``confirmed`` mean it is not over yet.
+        """
+        verification, error = self._get_owned_verification(verification_id)
+        if error:
+            return {'success': False, 'error': error}
+        if verification.executed or verification.status == 'executed':
+            # Already applied: this branch of _resolve_execute only reads.
+            return verification._resolve_execute()
+        if verification.status == 'cancelled':
+            return self._cancelled_payload(verification, idempotent=True)
+        return {
+            'success': verification.status in ('pending', 'confirmed'),
+            'status': verification.status,
+            'verification_id': verification.verification_id,
+        }
 
     @http.route('/pns_ai_mcp/verification/pending', type=JSON_ROUTE_TYPE, auth='user')
     def pending(self, peek=False, host_screen_cards=None, **kwargs):
