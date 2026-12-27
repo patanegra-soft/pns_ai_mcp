@@ -80,6 +80,14 @@ def _primary_operation_type(steps):
 _PROPOSE_SCHEMA = {
     'type': 'object',
     'properties': {
+        'odoo_question_turn': {
+            'type': 'string',
+            'description': (
+                'The odoo_question_turn an earlier result gave for this same '
+                'question of the user. Send it back; leave it out on a new '
+                'question.'
+            ),
+        },
         'steps': {
             'type': 'array',
             'description': (
@@ -531,7 +539,17 @@ def tool_safe_plan_request(controller, arguments):
     annotations={'readOnlyHint': True, 'openWorldHint': False},
     input_schema={
         'type': 'object',
-        'properties': {'verification_id': {'type': 'string'}},
+        'properties': {
+            'verification_id': {'type': 'string'},
+            'odoo_question_turn': {
+                'type': 'string',
+                'description': (
+                    'The odoo_question_turn an earlier result gave for this '
+                    'same question of the user. Send it back; leave it out '
+                    'on a new question.'
+                ),
+            },
+        },
         'required': [],
     },
 )

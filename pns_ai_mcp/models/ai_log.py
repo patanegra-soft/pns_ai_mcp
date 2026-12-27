@@ -384,22 +384,6 @@ class AILog(models.Model):
         for rec in self:
             rec.category = self._category_for(rec.primitive, rec.endpoint)
 
-    @staticmethod
-    def _humanize_endpoint(endpoint):
-        return (endpoint.replace('relaxaicode', 'Python')
-                        .replace('get_context', 'context')
-                        .replace('safe_plan_request', 'plan')
-                        .replace('safe_plan_status', 'plan status')
-                        .replace('propose_safe_operations', 'plan')
-                        .replace('get_safe_operation_status', 'plan status')
-                        .replace('fetch_native_mcp_resource', 'resource')
-                        .replace('audit_translations', 'i18n')
-                        .replace('get_corporative_terms', 'glossary')
-                        .replace('get_context_usage_stats', 'analytics')
-                        .replace('clean_system', 'maintenance')
-                        .replace('search_memory', 'memory')
-                        .replace('domain_index', 'domains'))
-
     @api.depends('client_label', 'origin')
     def _compute_client_display(self):
         labels = dict(self._fields['origin'].selection or [])
@@ -410,6 +394,25 @@ class AILog(models.Model):
     def init(self):
         super().init()
         self._align_mcp_discovery_flow()
+        self._align_tool_flow_label()
+
+    @api.model
+    def _align_tool_flow_label(self):
+        """Leftover: the chat's tool rows called a tool by a nickname
+        (Python, plan, plan status); it is the tool's own name, as from an
+        MCP client."""
+        label = (
+            "'AI Engine -> Tool: ' || endpoint || CASE "
+            "WHEN category = 'code' THEN ' (code)' "
+            "WHEN access_mode = 'write' THEN ' (supervised)' ELSE '' END"
+        )
+        self.env.cr.execute(
+            "UPDATE %s SET flow_label = %s "
+            "WHERE flow = 'tool_call' AND primitive = 'tool' "
+            "AND COALESCE(origin, '') <> 'mcp_client' "
+            "AND flow_label IS DISTINCT FROM %s" % (self._table, label, label),
+        )
+        return self.env.cr.rowcount
 
     @api.model
     def _align_mcp_discovery_flow(self):
@@ -482,7 +485,8 @@ class AILog(models.Model):
                     rec.flow = 'llm_request'
                     rec.flow_label = 'AI Engine -> LLM (%s)' % ep
             elif prim == 'tool':
-                tl = self._humanize_endpoint(ep)
+                # The tool's own name, as an MCP client row says it.
+                tl = ep
                 rec.flow = 'tool_call'
                 if cat == 'code':
                     rec.flow_label = 'AI Engine -> Tool: %s (code)' % tl

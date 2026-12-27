@@ -8,7 +8,7 @@ from odoo.addons.pns_base.utils.compat import ODOO_VERSION
 
 class AiSafeChoice(models.Model):
     _name = 'ai.safe.choice'
-    _description = 'AI Safe Plan — view choice (before Confirm)'
+    _description = 'Supervised operation — view choice (before Confirm)'
     _order = 'id desc'
 
     choice_id = fields.Char(
@@ -46,7 +46,7 @@ class AiSafeChoice(models.Model):
         ], limit=1)
         if not seq:
             seq = self.env['ir.sequence'].sudo().create({
-                'name': 'Safe Plan choice',
+                'name': 'Supervised operation choice',
                 'code': 'pns_ai_mcp.safe_choice',
                 'implementation': 'standard',
                 'prefix': 'CHC',
