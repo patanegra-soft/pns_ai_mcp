@@ -4,9 +4,12 @@
 """Closing a turn: final answer, blocked replies, the done event."""
 
 import logging
+import time
 
 from odoo import _
+from .direct_return_policy import OUT_OF_ROUNDS
 from .llm_usage import add_usage, advertise_cost, usage_since
+from .mcp_tool_payload import append_local_closing
 from .agent_stream_text import (
     NO_TOOL_FINAL_NUDGE,
     PROGRESS_FILLER_NUDGE,
@@ -103,6 +106,68 @@ class TurnCloseMixin:
                 if human:
                     notice += '\n\n' + human
             yield {"event": "token", "content": notice}
+
+    def _tool_loop_out_of_rounds(
+            self, *, turn, config, provider, agent_code, model_name,
+            messages, round_n, turn_usage,
+    ):
+        """The rounds ran out while the model still asked for tools.
+
+        One last call, without tools: the model answers with what it has
+        and says which parts it did not get to. It is logged like any other
+        round. If it fails or says nothing, a fixed notice. A table already
+        in the bubble stays; the text goes under it. Returns the tokens of
+        that call (0 when none).
+        """
+        convo = list(messages) + [{'role': 'user', 'content': OUT_OF_ROUNDS}]
+        prose = ''
+        usage_info = {}
+        try:
+            Engine = self.env['ai.execution.engine']
+            Engine._log_provider_llm_request(
+                provider,
+                agent_code=agent_code,
+                round_n=round_n + 1,
+                num_messages=len(convo),
+                num_tools=0,
+                model_label=model_name,
+                user_id=self._turn_uid,
+                turn=self._turn_corr,
+                turn_step=self._next_step(),
+                source_channel=self._source_channel,
+                client_label=self._client_label,
+            )
+            prose, usage_info, _live = yield from self._tool_loop_stream(
+                config, provider, model_name, convo, [], round_n + 1,
+                True, time.monotonic(), True, {}, '', {},
+            )
+            prose = strip_think_blocks(prose or '').strip()
+            self._tool_loop_log_response(
+                provider, agent_code, prose, {}, model_name, usage_info,
+            )
+            if usage_info:
+                add_usage(turn_usage, usage_info)
+        except Exception:
+            _logger.warning(
+                'AgentEngine: closing reply after the last round failed',
+                exc_info=True,
+            )
+            prose = ''
+        if not prose:
+            prose = _(
+                'I ran out of steps for this question and some parts are not '
+                'done. Ask me for what is missing.'
+            )
+        messages.append({'role': 'assistant', 'content': prose})
+        turn.finished_with_answer = True
+        shown = turn.direct_formatted or turn.delivered_html
+        if shown:
+            turn.direct_formatted = append_local_closing(shown, prose)
+            turn.delivered_html = turn.direct_formatted
+            yield {'event': 'replace', 'content': turn.direct_formatted}
+        else:
+            yield {'event': 'token', 'content': prose}
+        return int((usage_info or {}).get('total_tokens') or 0)
 
     def _tool_loop_final_answer(
         self, *,
