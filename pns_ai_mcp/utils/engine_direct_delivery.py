@@ -358,24 +358,16 @@ class DirectDeliveryMixin:
                 yield {"event": "replace", "content": turn.direct_formatted or ''}
             return True
         elif round_n >= MAX_ROUNDS:
-            # Last allowed round: deliver the table without asking for an extra LLM footer.
+            # Last allowed round and the model was still calling tools: the
+            # table stays, and the close of the loop asks the model, without
+            # tools, what it has and what it did not get to
+            # (``_tool_loop_out_of_rounds``). No «Here you go» on a cut.
             # An unmarked lookup (catalog + records) is not the answer.
             if turn.last_tool_unmarked_probe and not turn.delivered_marked:
                 return True
-            if turn.local_warm_footer and turn.direct_formatted:
-                from .mcp_tool_payload import append_local_warm_footer
-                turn.direct_formatted = append_local_warm_footer(
-                    turn.direct_formatted,
-                    footer_text=turn.local_footer_text or _('Here you go. If you need anything else, just tell me.'),
-                )
-            elif not skip_table_footer and turn.direct_formatted:
-                from .mcp_tool_payload import append_local_warm_footer
-                turn.direct_formatted = append_local_warm_footer(
-                    turn.direct_formatted,
-                    footer_text=_('Here you go. If you need anything else, just tell me.'),
-                )
-            turn.finished_with_answer = True
+            turn.rounds_ran_out = True
             if turn.direct_formatted:
+                turn.delivered_html = turn.direct_formatted
                 yield {"event": "replace", "content": turn.direct_formatted}
             return True
         else:
