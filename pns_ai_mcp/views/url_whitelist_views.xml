@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Safe Plan URL Whitelist — CRUD of trusted domains for fetch_url.
+    URL whitelist of supervised operations — CRUD of trusted domains for fetch_url.
     Domains here = 🟢 (fast-track). Domains outside = 🔴 (cooldown 5s + warning).
 -->
 <odoo>

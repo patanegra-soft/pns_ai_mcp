@@ -2,6 +2,18 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1111_owl2-3.1.1111_owl3-3.1.1111 (2026-12-27)
+
+- Histórico: cuando un cliente de IA de fuera propone una operación supervisada o mira su estado para la misma pregunta, la fila entra en el turno de esa pregunta (su descubrimiento y sus lecturas) en vez de abrir uno propio. Esas herramientas también devuelven al cliente el código del turno.
+
+## owl1-3.1.1110_owl2-3.1.1110_owl3-3.1.1110 (2026-12-27)
+
+- Una sola palabra en pantalla: lo que propone la IA y confirma una persona es una operación supervisada en todas partes (ajustes, ayudas, mensajes), como en Autorizaciones y en el histórico. Fuera de la pantalla Safe Plan, Caja B y «plan seguro».
+
+## owl1-3.1.1109_owl2-3.1.1109_owl3-3.1.1109 (2026-12-27)
+
+- Histórico: una herramienta se llama igual la llame quien la llame. Las filas del chat decían Python, plan o plan status donde las de un cliente de IA de fuera decían relaxaicode, safe_plan_request o safe_plan_status. Las filas ya guardadas se corrigen al actualizar.
+
 ## owl1-3.1.1108_owl2-3.1.1108_owl3-3.1.1108 (2026-12-27)
 
 - Cuando parte de lo leído está escondido para quien pregunta, la IA ya no dice que una cuenta, un diario o un contacto no existe, ni nombra uno estándar que «debería» estar: dice que no lo encuentra con el acceso de esa persona.

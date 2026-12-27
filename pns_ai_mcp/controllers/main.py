@@ -1371,8 +1371,18 @@ class MCPServerController(http.Controller):
                 if tool_metadata and tool_metadata.get('is_write'):
                     operation_type = 'write'
                     
+                # A tool that does not log itself joins the caller's turn
+                # when it sends the code back (relaxaicode joins its own).
+                logs_itself = bool((tool_metadata or {}).get('logs_itself'))
+                if not logs_itself and arguments.get('odoo_question_turn'):
+                    from .relaxaicode_knowledge import join_turn
+                    join_turn(self, arguments.get('odoo_question_turn'), None)
+
                 # Execute tool (Validation is handled inside decorator)
                 result = tool_function(self, arguments)
+                if not logs_itself:
+                    from .relaxaicode_knowledge import with_turn
+                    result = with_turn(self, result)
 
                 # [LEGACY ROBUSTNESS] Centralized Logging REMOVED
                 # We rely on individual tools to log their own operations.
