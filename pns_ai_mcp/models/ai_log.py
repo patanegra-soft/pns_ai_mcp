@@ -407,6 +407,22 @@ class AILog(models.Model):
             name = (rec.client_label or '').strip()
             rec.client_display = name or labels.get(rec.origin) or rec.origin or ''
 
+    def init(self):
+        super().init()
+        self._align_mcp_discovery_flow()
+
+    @api.model
+    def _align_mcp_discovery_flow(self):
+        """Leftover: discovery asked by an MCP client was stored as an MCP
+        client row; it is Discovery, as from the chat."""
+        self.env.cr.execute(
+            "UPDATE %s SET flow = 'domain_index', "
+            "flow_label = COALESCE(NULLIF(result_summary, ''), 'Discovery') "
+            "WHERE origin = 'mcp_client' AND endpoint = 'domain_index' "
+            "AND flow = 'external'" % self._table,
+        )
+        return self.env.cr.rowcount
+
     @api.depends('origin', 'primitive', 'endpoint', 'access_mode', 'category', 'result_summary')
     def _compute_flow(self):
         for rec in self:
@@ -418,6 +434,12 @@ class AILog(models.Model):
 
             # External MCP clients run their own model; Odoo only sees the
             # primitive call. Be honest: there is no local orchestrator here.
+            # Discovery of the packs is Odoo's work (the decision provider),
+            # whoever asked: it paints as Discovery for an MCP client too.
+            if origin == 'mcp_client' and ep == 'domain_index':
+                rec.flow = 'domain_index'
+                rec.flow_label = rs or 'Discovery'
+                continue
             if origin == 'mcp_client':
                 verb = {
                     'tool': 'Tool',
