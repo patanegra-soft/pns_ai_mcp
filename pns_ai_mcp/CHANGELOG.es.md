@@ -2,6 +2,11 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1104_owl2-3.1.1104_owl3-3.1.1104 (2026-12-27)
+
+- Un chat puede mandar a la persona al diálogo Revisar y confirmar de Autorizaciones en vez de pintar su propia tarjeta: un solo diálogo, se apruebe donde se apruebe. Dos rutas nuevas le dan al chat ese diálogo y, al cerrarse, cómo acabó la petición.
+- Las peticiones de riesgo alto esperan 5 segundos desde que se abre Revisar y confirmar antes de que Confirmar se ejecute, también en Autorizaciones.
+
 ## owl1-3.1.1103_owl2-3.1.1103_owl3-3.1.1103 (2026-12-27)
 
 - Nóminas en España: el IRPF (4751) y la Seguridad Social (476) se leen solo en los asientos que llevan sueldos (640). Una factura de proveedor con retención, de un profesional, ya no sale como nómina. A quien no ve ningún asiento de nómina se le dice que no hay ninguna que enseñar.
