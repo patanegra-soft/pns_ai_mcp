@@ -66,6 +66,10 @@ class SafeOperationView(models.Model):
     def action_review(self):
         """Confirm opens the request first: what is asked is read before it is approved."""
         self.ensure_one()
+        check_access(self, 'read')
+        if self.status == 'pending' and self._can_resolve():
+            # A high-danger request waits from here before Confirm runs.
+            self.sudo().write({'review_opened_at': fields.Datetime.now()})
         view = self.env.ref('pns_ai_mcp.view_ai_safe_operation_review_form')
         return {
             'type': 'ir.actions.act_window',
