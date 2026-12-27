@@ -5072,8 +5072,8 @@ msgstr "La URL del tipo de cambio debe empezar por http:// o https://."
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
-msgid "Safe Plan"
-msgstr "Plan seguro"
+msgid "Supervised operations"
+msgstr "Operaciones supervisadas"
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/models/res_config_settings.py:0
@@ -7926,8 +7926,8 @@ msgstr "Elige las vistas en el chat."
 
 #. module: pns_ai_mcp
 #: model:ir.model,name:pns_ai_mcp.model_ai_safe_choice
-msgid "AI Safe Plan — view choice (before Confirm)"
-msgstr "Plan supervisado IA — elección de vistas (antes de Confirmar)"
+msgid "Supervised operation — view choice (before Confirm)"
+msgstr "Operación supervisada — elección de vistas (antes de Confirmar)"
 
 #. module: pns_ai_mcp
 #: model:ir.model,name:pns_ai_mcp.model_ai_schema_fossil
@@ -8143,12 +8143,12 @@ msgstr ""
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/common/utils/skill_runtime.py:0
 msgid ""
-"Skill \"%s\" needs supervised safe-plan confirmation (toast). Capture only "
+"Skill \"%s\" needs a supervised operation to be confirmed. Capture only "
 "auto-confirmable fetch_url or trusted api_call steps, or edit the Code "
 "before publishing."
 msgstr ""
-"El skill «%s» necesita confirmación supervisada del plan seguro (toast). "
-"Captura solo pasos fetch_url auto-confirmables o api_call de servidores de "
+"El skill «%s» necesita que se confirme una operación supervisada. Captura "
+"solo pasos fetch_url auto-confirmables o api_call de servidores de "
 "confianza, o edita el Code antes de publicar."
 
 #. module: pns_ai_mcp
@@ -8321,8 +8321,8 @@ msgstr ""
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_change_journal__user_id
-msgid "User who proposed the change via AI / Safe Plan."
-msgstr "Usuario que propuso el cambio vía IA / plan seguro."
+msgid "User who proposed the change as a supervised operation."
+msgstr "Usuario que propuso el cambio como operación supervisada."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_change_journal__confirmed_by_uid
@@ -8527,11 +8527,13 @@ msgstr "Fecha y hora del último turno o lectura que cargó este contexto"
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_fx_source__url
 msgid ""
-"HTTPS JSON feed with a USD-based 'rates' map. Not subject to the Safe Plan "
-"URL whitelist. The chat requests this feed when it opens."
+"HTTPS JSON feed with a USD-based 'rates' map. Not subject to the URL "
+"whitelist of supervised operations. The chat requests this feed when it "
+"opens."
 msgstr ""
 "Fuente JSON HTTPS con un mapa 'rates' basado en USD. No está sujeta a la "
-"lista blanca de URL del plan seguro. El chat pide esta fuente al abrirse."
+"lista blanca de URL de las operaciones supervisadas. El chat pide esta "
+"fuente al abrirse."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_provider__alias
@@ -8740,11 +8742,11 @@ msgstr ""
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_trusted_action__code
 msgid ""
-"Closed-vocabulary action_code the LLM proposes in a Safe Plan op='action' "
-"step (e.g. 'acl.prune')."
+"Closed-vocabulary action_code the LLM proposes in an op='action' step of a "
+"supervised operation (e.g. 'acl.prune')."
 msgstr ""
 "action_code de vocabulario cerrado que el LLM propone en un paso op='action'"
-" del plan seguro (p. ej. 'acl.prune')."
+" de una operación supervisada (p. ej. 'acl.prune')."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_trusted_action__label
@@ -8902,18 +8904,18 @@ msgstr "Tiempo máximo en segundos de cada llamada a herramienta."
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_api_server__trusted
 msgid ""
-"When enabled, api_call steps to this server execute IMMEDIATELY without a "
-"Safe Plan confirmation toast (like a whitelisted fetch_url). SECURITY: grant"
-" this ONLY to servers you fully control. An external API server receives "
-"your call arguments and can run arbitrary operations (including writes on "
-"the remote) — far more sensitive than a safe URL fetch, so this trust is "
-"per-server and never shared with the URL whitelist. Leave OFF for third-"
-"party servers."
+"When enabled, api_call steps to this server execute IMMEDIATELY without the "
+"confirmation of a supervised operation (like a whitelisted fetch_url). "
+"SECURITY: grant this ONLY to servers you fully control. An external API "
+"server receives your call arguments and can run arbitrary operations "
+"(including writes on the remote) — far more sensitive than a safe URL fetch,"
+" so this trust is per-server and never shared with the URL whitelist. Leave "
+"OFF for third-party servers."
 msgstr ""
 "Si está activo, los pasos api_call a este servidor se ejecutan ENSEGUIDA sin"
-" aviso de confirmación del plan seguro (como un fetch_url de la lista "
-"blanca). SEGURIDAD: concédelo SOLO a servidores que controles por completo. "
-"Un servidor API externo recibe tus argumentos y puede ejecutar operaciones "
+" la confirmación de una operación supervisada (como un fetch_url de la lista"
+" blanca). SEGURIDAD: concédelo SOLO a servidores que controles por completo."
+" Un servidor API externo recibe tus argumentos y puede ejecutar operaciones "
 "arbitrarias (incluidas escrituras en remoto) — mucho más sensible que un "
 "fetch de URL seguro, así que esta confianza es por servidor y no se comparte"
 " con la lista blanca de URL. Déjalo apagado en terceros."
@@ -9122,26 +9124,28 @@ msgstr ""
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_user__is_ai_writer
 msgid ""
-"Create, edit or delete Odoo records via supervised safe plans (CRUD steps)."
+"Create, edit or delete Odoo records through supervised operations (CRUD "
+"steps)."
 msgstr ""
-"Crear, editar o borrar registros Odoo mediante planes seguros supervisados "
+"Crear, editar o borrar registros Odoo mediante operaciones supervisadas "
 "(pasos CRUD)."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_user__is_ai_external_url
-msgid "Query external HTTP/HTTPS URLs via supervised safe plans (fetch_url)."
+msgid ""
+"Query external HTTP/HTTPS URLs through supervised operations (fetch_url)."
 msgstr ""
-"Consultar URL HTTP/HTTPS externas mediante planes seguros supervisados "
+"Consultar URL HTTP/HTTPS externas mediante operaciones supervisadas "
 "(fetch_url)."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_user__is_ai_external_api
 msgid ""
-"Call tools on configured external API servers (MCP or OpenAPI) via "
-"supervised safe plans (api_call)."
+"Call tools on configured external API servers (MCP or OpenAPI) through "
+"supervised operations (api_call)."
 msgstr ""
 "Llamar herramientas en servidores API externos configurados (MCP u OpenAPI) "
-"mediante planes seguros supervisados (api_call)."
+"mediante operaciones supervisadas (api_call)."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_user__last_mcp_client_label
@@ -10055,11 +10059,12 @@ msgstr "Papelera de cambios (días)"
 #: model:ir.model.fields,help:pns_ai_mcp.field_res_config_settings__journal_trash_days
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
 msgid ""
-"Days a Safe Plan delete stays archived before it is removed. 0 keeps it "
-"until someone empties the trash."
+"Days a record deleted by a supervised operation stays archived before it is "
+"removed. 0 keeps it until someone empties the trash."
 msgstr ""
-"Días que un borrado del plan se queda archivado antes de quitarse. 0 lo "
-"guarda hasta que alguien vacíe la papelera."
+"Días que un registro borrado por una operación supervisada se queda "
+"archivado antes de quitarse. 0 lo guarda hasta que alguien vacíe la "
+"papelera."
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
@@ -10071,10 +10076,11 @@ msgstr "Vaciar papelera"
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_form
 msgid ""
-"Permanently delete every archived Safe Plan record? This cannot be undone."
+"Permanently delete every record archived by a supervised operation? This "
+"cannot be undone."
 msgstr ""
-"¿Borrar de verdad todos los registros archivados del plan? No se puede "
-"deshacer."
+"¿Borrar de verdad todos los registros archivados por una operación "
+"supervisada? No se puede deshacer."
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_form
@@ -10636,13 +10642,14 @@ msgstr ""
 #: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_ai_fx_source
 msgid ""
 "HTTPS JSON feeds with a USD-based rates map. The first active source that "
-"answers wins; the next is failover. Not the Safe Plan whitelist. The chat "
-"requests this feed when it opens, so spend can show in the company currency."
+"answers wins; the next is failover. Not the URL whitelist of supervised "
+"operations. The chat requests this feed when it opens, so spend can show in "
+"the company currency."
 msgstr ""
 "Fuentes JSON HTTPS con un mapa de tipos basado en USD. La primera activa que"
-" responde gana; la siguiente es el failover. No es la lista blanca del plan "
-"seguro. El chat pide esta fuente al abrirse, para mostrar el gasto en la "
-"moneda de la empresa."
+" responde gana; la siguiente es el failover. No es la lista blanca de URL de"
+" las operaciones supervisadas. El chat pide esta fuente al abrirse, para "
+"mostrar el gasto en la moneda de la empresa."
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/wizard/import_servers_wizard.py:0
@@ -10830,8 +10837,8 @@ msgid ""
 "with their links. A chat model without web access cannot do it, so nobody "
 "holding it means no internet research."
 msgstr ""
-"Busca una pregunta en internet, lee las páginas que encuentra y responde "
-"con sus enlaces. Un modelo de chat sin acceso a la web no puede hacerlo: si "
+"Busca una pregunta en internet, lee las páginas que encuentra y responde con"
+" sus enlaces. Un modelo de chat sin acceso a la web no puede hacerlo: si "
 "nadie lo tiene, no se investiga en internet."
 
 #. module: pns_ai_mcp
@@ -12946,12 +12953,12 @@ msgstr "Cuánto tiempo una dirección en pausa no puede canjear un PIN."
 msgid ""
 "How the chat shows token spend. Vendors bill in USD; one display currency "
 "applies to every provider in the thread. Quote feeds convert at open time. "
-"Not the Safe Plan URL whitelist."
+"Not the URL whitelist of supervised operations."
 msgstr ""
 "Cómo enseña el chat el gasto en tokens. Los proveedores facturan en USD; una"
 " sola moneda de visualización vale para todos los proveedores de la "
 "conversación. Las fuentes de cambio convierten al abrirla. No es la lista "
-"blanca de URL de Safe Plan."
+"blanca de URL de las operaciones supervisadas."
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
@@ -13054,10 +13061,8 @@ msgstr ""
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
-msgid "Security settings for AI supervised operations (Safe Plan / Caja B)."
-msgstr ""
-"Ajustes de seguridad de las operaciones supervisadas de IA (Safe Plan / Caja"
-" B)."
+msgid "Security settings for supervised operations."
+msgstr "Ajustes de seguridad de las operaciones supervisadas."
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
@@ -13969,12 +13974,12 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.res_config_settings_view_form_mcp
 msgid ""
 "A phone accepts its person's pending changes only once it is accredited. An "
-"AI Administrator accredits it in Approving devices, or promiscuous mode lets it"
-" in."
+"AI Administrator accredits it in Approving devices, or promiscuous mode lets"
+" it in."
 msgstr ""
 "Un teléfono acepta los cambios pendientes de su persona solo cuando está "
-"acreditado. Lo acredita un administrador de IA en Dispositivos que aprueban, o lo deja "
-"entrar el modo promiscuo."
+"acreditado. Lo acredita un administrador de IA en Dispositivos que aprueban,"
+" o lo deja entrar el modo promiscuo."
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_grant_tools_wizard_form
@@ -13986,13 +13991,13 @@ msgstr "Un teléfono espera a que un administrador de IA acredite su código."
 #: code:addons/pns_ai_mcp/static/src/js/key_pin_desk_v14.js:0
 msgid ""
 "One row per person: email, API key, name. The name is ignored. Each person "
-"whose key is right gets a PIN on AI Users; a PIN already sent stays while the "
-"key is the same. The list lasts the days set in Settings."
+"whose key is right gets a PIN on AI Users; a PIN already sent stays while "
+"the key is the same. The list lasts the days set in Settings."
 msgstr ""
 "Una fila por persona: correo, clave API, nombre. El nombre se ignora. Cada "
 "persona cuya clave sea correcta recibe un PIN en Usuarios de IA; un PIN ya "
-"enviado se mantiene mientras la clave sea la misma. El listado dura los días "
-"fijados en Ajustes."
+"enviado se mantiene mientras la clave sea la misma. El listado dura los días"
+" fijados en Ajustes."
 
 #. module: pns_ai_mcp
 #. openerp-web
@@ -14031,13 +14036,21 @@ msgstr "Dirección de la app"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_oauth_token__state
-msgid "No API key: the person lost their key, so this connection no longer works either."
-msgstr "Sin clave API: la persona ya no tiene clave, así que esta conexión tampoco funciona."
+msgid ""
+"No API key: the person lost their key, so this connection no longer works "
+"either."
+msgstr ""
+"Sin clave API: la persona ya no tiene clave, así que esta conexión tampoco "
+"funciona."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_mcp_oauth_token__app_address
-msgid "Where Odoo sends the sign-in back. The name is what the app says it is; the sign-in only reaches this address."
-msgstr "Adónde devuelve Odoo el inicio de sesión. El nombre es el que la app dice tener; el inicio de sesión solo llega a esta dirección."
+msgid ""
+"Where Odoo sends the sign-in back. The name is what the app says it is; the "
+"sign-in only reaches this address."
+msgstr ""
+"Adónde devuelve Odoo el inicio de sesión. El nombre es el que la app dice "
+"tener; el inicio de sesión solo llega a esta dirección."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_mcp_oauth_token__state__no_key
@@ -14059,12 +14072,21 @@ msgstr "Aplicación conectada"
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_form
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_tree
 msgid "Revoke this connection? The app stops working with Odoo now."
-msgstr "¿Retirar esta conexión? La app deja de funcionar con Odoo desde ahora."
+msgstr ""
+"¿Retirar esta conexión? La app deja de funcionar con Odoo desde ahora."
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_form
-msgid "Odoo keeps no token of this app, only a fingerprint of it: nothing on this page lets anyone sign in. Revoke cuts this connection now. The person can connect the app again by signing in and pressing Allow; without an API key they cannot."
-msgstr "Odoo no guarda ningún token de esta app, solo una huella: nada de esta página permite iniciar sesión. Retirar corta esta conexión ahora. La persona puede volver a conectar la app iniciando sesión y pulsando Permitir; sin clave API no puede."
+msgid ""
+"Odoo keeps no token of this app, only a fingerprint of it: nothing on this "
+"page lets anyone sign in. Revoke cuts this connection now. The person can "
+"connect the app again by signing in and pressing Allow; without an API key "
+"they cannot."
+msgstr ""
+"Odoo no guarda ningún token de esta app, solo una huella: nada de esta "
+"página permite iniciar sesión. Retirar corta esta conexión ahora. La persona"
+" puede volver a conectar la app iniciando sesión y pulsando Permitir; sin "
+"clave API no puede."
 
 #. module: pns_ai_mcp
 #: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_mcp_oauth_tokens
@@ -14179,5 +14201,8 @@ msgstr "Revisión abierta el"
 #. module: pns_ai_mcp
 #. odoo-python
 #: code:addons/pns_ai_mcp/models/safe_operation.py:0
-msgid "High risk: read the request before confirming. Confirm again in %s seconds."
-msgstr "Riesgo alto: lee la petición antes de confirmar. Vuelve a confirmar dentro de %s segundos."
+msgid ""
+"High risk: read the request before confirming. Confirm again in %s seconds."
+msgstr ""
+"Riesgo alto: lee la petición antes de confirmar. Vuelve a confirmar dentro "
+"de %s segundos."

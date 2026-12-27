@@ -725,7 +725,7 @@ def check_skill_fast_path_publishable(
     label = skill_code or 'skill'
     if isinstance(fast, dict) and fast.get('needs_confirmation'):
         return _(
-            'Skill "%s" needs supervised safe-plan confirmation (toast). '
+            'Skill "%s" needs a supervised operation to be confirmed. '
             'Capture only auto-confirmable fetch_url or trusted api_call '
             'steps, or edit the Code before publishing.'
         ) % label

@@ -76,7 +76,7 @@ class ResConfigSettings(models.TransientModel):
         default=30,
         config_parameter='pns_ai_mcp.journal_trash_days',
         help=(
-            'Days a Safe Plan delete stays archived before it is removed. '
+            'Days a record deleted by a supervised operation stays archived before it is removed. '
             '0 keeps it until someone empties the trash.'
         ),
     )

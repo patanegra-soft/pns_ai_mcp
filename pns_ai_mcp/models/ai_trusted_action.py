@@ -27,14 +27,14 @@ from odoo.addons.pns_base.utils.compat import ODOO_VERSION, user_has_group
 
 class AiTrustedAction(models.Model):
     _name = 'ai.trusted.action'
-    _description = 'AI Safe Plan — Trusted Action'
+    _description = 'Supervised operation — trusted action'
     _rec_name = 'code'
     _order = 'code'
 
     code = fields.Char(
         required=True, index=True,
-        help="Closed-vocabulary action_code the LLM proposes in a Safe Plan "
-             "op='action' step (e.g. 'acl.prune').",
+        help="Closed-vocabulary action_code the LLM proposes in an op='action' "
+             "step of a supervised operation (e.g. 'acl.prune').",
     )
     label = fields.Char(
         required=True,
