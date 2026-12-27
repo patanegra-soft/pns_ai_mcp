@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     External API Servers — CRUD for configuring external self-documented APIs
-    (MCP or OpenAPI) that the Odoo AI agent can call via Safe Plan (api_call verb).
+    (MCP or OpenAPI) that the Odoo AI agent can call through a supervised operation (api_call verb).
 -->
 <odoo>
     <record id="view_external_server_tree" model="ir.ui.view">

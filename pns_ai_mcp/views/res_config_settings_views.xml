@@ -67,7 +67,7 @@
 
                     <h2>Consumption costs</h2>
                     <div class="text-muted mb-2">
-                        How the chat shows token spend. Vendors bill in USD; one display currency applies to every provider in the thread. Quote feeds convert at open time. Not the Safe Plan URL whitelist.
+                        How the chat shows token spend. Vendors bill in USD; one display currency applies to every provider in the thread. Quote feeds convert at open time. Not the URL whitelist of supervised operations.
                     </div>
                     <div class="row mt16 o_settings_container">
                         <div class="col-12 col-lg-6 o_setting_box">
@@ -96,7 +96,7 @@
                             <div class="o_setting_right_pane">
                                 <div class="o_form_label">Change trash (days)</div>
                                 <div class="text-muted">
-                                    Days a Safe Plan delete stays archived before it is removed. 0 keeps it until someone empties the trash.
+                                    Days a record deleted by a supervised operation stays archived before it is removed. 0 keeps it until someone empties the trash.
                                 </div>
                                 <div class="mt8">
                                     <field name="journal_trash_days"/>
@@ -104,7 +104,7 @@
                                 <div class="mt8">
                                     <button name="action_empty_journal_trash" type="object"
                                             string="Empty trash" class="btn-link" icon="fa-trash"
-                                            confirm="Permanently delete every archived Safe Plan record? This cannot be undone."/>
+                                            confirm="Permanently delete every record archived by a supervised operation? This cannot be undone."/>
                                 </div>
                             </div>
                         </div>
@@ -263,9 +263,9 @@
                         </div>
                     </div>
 
-                    <h2>Safe Plan</h2>
+                    <h2>Supervised operations</h2>
                     <div class="text-muted mb-2">
-                        Security settings for AI supervised operations (Safe Plan / Caja B).
+                        Security settings for supervised operations.
                     </div>
                     <div class="row mt16 o_settings_container">
                         <div class="col-12 col-lg-6 o_setting_box">
