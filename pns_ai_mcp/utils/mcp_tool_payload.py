@@ -164,6 +164,21 @@ def append_local_warm_footer(html_content, footer_text=None):
     )
 
 
+def append_local_closing(html_content, text):
+    """Add the model's closing text under what the bubble already has.
+
+    Escaped, one line per line: the text is the model's, the HTML is ours.
+    """
+    lines = [line.strip() for line in (text or '').splitlines()]
+    lines = [line for line in lines if line]
+    if not lines:
+        return html_content or ''
+    return (
+        '%s<p class="mt-2 mb-0 o_ai_closing">%s</p>'
+        % (html_content or '', '<br/>'.join(html.escape(line) for line in lines))
+    )
+
+
 # ---------------------------------------------------------------------------
 # compose-model (provider, /compose-model, or skill compose: compose-model)
 #
