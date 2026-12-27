@@ -2,6 +2,10 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1112_owl2-3.1.1112_owl3-3.1.1112 (2026-12-27)
+
+- Histórico: en un turno de un cliente de IA de fuera, la fila de descubrimiento y la de la herramienta que va detrás ya no comparten el paso 1; cada fila del turno tiene su paso.
+
 ## owl1-3.1.1111_owl2-3.1.1111_owl3-3.1.1111 (2026-12-27)
 
 - Histórico: cuando un cliente de IA de fuera propone una operación supervisada o mira su estado para la misma pregunta, la fila entra en el turno de esa pregunta (su descubrimiento y sus lecturas) en vez de abrir uno propio. Esas herramientas también devuelven al cliente el código del turno.
