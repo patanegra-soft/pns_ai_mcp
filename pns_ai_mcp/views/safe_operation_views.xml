@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    View of "AI Requests" (Safe Plan / Box B).
+    View of "AI Requests" (supervised operations).
     Lets you confirm/cancel from Odoo the operations proposed by the AI,
     useful for external inference clients (Claude, Cursor...) that do not have
     a host UI. Security comes from the model methods (owner only)
