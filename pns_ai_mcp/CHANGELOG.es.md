@@ -2,6 +2,15 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1106_owl2-3.1.1106_owl3-3.1.1106 (2026-12-27)
+
+- Histórico: toda herramienta que llama un cliente de IA de fuera (Claude, Cursor…) deja su fila, también la consulta del estado de un plan supervisado y la carga de contextos. La consulta de estado dice qué petición y cómo está.
+
+## owl1-3.1.1105_owl2-3.1.1105_owl3-3.1.1105 (2026-12-27)
+
+- Histórico: un plan supervisado que pide un cliente de IA de fuera (Claude, Cursor…) deja ya su fila roja Supervisada al proponerse, como desde el chat.
+- Histórico: un paso supervisado que pidió un cliente de IA de fuera se pinta en rojo, no en el azul claro de las filas del cliente.
+
 ## owl1-3.1.1104_owl2-3.1.1104_owl3-3.1.1104 (2026-12-27)
 
 - Un chat puede mandar a la persona al diálogo Revisar y confirmar de Autorizaciones en vez de pintar su propia tarjeta: un solo diálogo, se apruebe donde se apruebe. Dos rutas nuevas le dan al chat ese diálogo y, al cerrarse, cómo acabó la petición.
