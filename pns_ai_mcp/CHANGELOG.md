@@ -2,6 +2,15 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1106_owl2-3.1.1106_owl3-3.1.1106 (2026-12-27)
+
+- History: every tool an outside AI client (Claude, Cursor…) calls leaves its row, the status check of a supervised plan and the context loads included. A status check says which request and how it is.
+
+## owl1-3.1.1105_owl2-3.1.1105_owl3-3.1.1105 (2026-12-27)
+
+- History: a supervised plan asked by an outside AI client (Claude, Cursor…) now leaves its own red Supervised row when it is proposed, as it does from the chat.
+- History: a supervised step that an outside AI client asked for is painted red, not in the light blue of the client rows.
+
 ## owl1-3.1.1104_owl2-3.1.1104_owl3-3.1.1104 (2026-12-27)
 
 - A chat can send the person to the Review and confirm dialog of Authorizations instead of drawing its own card: one dialog, wherever a request is approved. Two new routes give a chat that dialog and, once it closes, how the request ended.
