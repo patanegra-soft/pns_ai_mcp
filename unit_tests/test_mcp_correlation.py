@@ -65,3 +65,28 @@ def test_engine_steps_come_from_the_shared_count():
     log = addon_file('models', 'ai_execution_engine.py').read_text(encoding='utf-8')
     resolve = log.split('def _resolve_log_threading', 1)[1].split('\n    def ', 1)[0]
     assert 'claim_turn_step(' in resolve
+
+
+def test_discovery_and_the_tool_row_of_an_mcp_request_get_two_steps():
+    """The engine logs discovery, the MCP door logs the tool: one count."""
+    class _Req:
+        pass
+
+    req = _Req()
+    req.mcp_turn = _mcp_correlation.new_turn_id(prefix='M')
+    req.mcp_turn_step_counter = {}
+    tid = req.mcp_turn
+    assert _mcp_correlation.claim_turn_step(tid) == 1  # discovery, engine
+    assert _mcp_correlation.next_turn_step(req, tid) == 2  # relaxaicode, door
+    assert _mcp_correlation.claim_turn_step(tid) == 3
+
+
+def test_a_joined_turn_continues_after_its_last_stored_step():
+    class _Req:
+        pass
+
+    req = _Req()
+    tid = _mcp_correlation.new_turn_id(prefix='J')
+    req.mcp_turn = tid
+    req.mcp_turn_step_counter = {tid: 4}  # join_turn read step 4 from ai.log
+    assert _mcp_correlation.next_turn_step(req, tid) == 5
