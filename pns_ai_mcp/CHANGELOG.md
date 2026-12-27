@@ -2,6 +2,10 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1113_owl2-3.1.1113_owl3-3.1.1113 (2026-12-27)
+
+- Chat: when a question needs more steps than the agent allows, the answer no longer stops in silence with «Here you go». The AI answers with what it has and lists the parts it did not get to, so you can ask for them again. If that last reply fails, a fixed notice says that some parts are not done.
+
 ## owl1-3.1.1112_owl2-3.1.1112_owl3-3.1.1112 (2026-12-27)
 
 - History: in a turn of an outside AI client, the discovery row and the tool row after it no longer share step 1; every row of the turn has its own step.
