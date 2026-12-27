@@ -60,3 +60,17 @@ def test_status_summary_names_the_request():
     failed = {'content': [{'type': 'text', 'text': json.dumps(
         {'success': False, 'error': 'not found'})}]}
     assert mod.summarize_tool_result(json.dumps(failed)) == 'Failed: not found'
+
+
+def test_discovery_asked_by_an_mcp_client_paints_as_discovery():
+    log = _read('common', 'models', 'ai_log.py')
+    body = log.split('def _compute_flow', 1)[1].split('\n    def ', 1)[0]
+    first = body.index("ep == 'domain_index'")
+    assert first < body.index("rec.flow = 'external'")
+    assert '_align_mcp_discovery_flow()' in log
+
+
+def test_a_partial_read_never_claims_an_absence():
+    prompt = _read('common', 'ai', 'contexts', 'core', 'system_prompt.xml')
+    assert 'finding nothing there proves nothing' in prompt
+    assert 'do not find it with this user' in prompt

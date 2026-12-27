@@ -2,6 +2,14 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1108_owl2-3.1.1108_owl3-3.1.1108 (2026-12-27)
+
+- Cuando parte de lo leído está escondido para quien pregunta, la IA ya no dice que una cuenta, un diario o un contacto no existe, ni nombra uno estándar que «debería» estar: dice que no lo encuentra con el acceso de esa persona.
+
+## owl1-3.1.1107_owl2-3.1.1107_owl3-3.1.1107 (2026-12-27)
+
+- Histórico: el descubrimiento de paquetes de conocimiento que pide un cliente de IA de fuera se pinta como Descubrimiento, como desde el chat, no como fila de cliente MCP. Las filas ya guardadas se corrigen al actualizar.
+
 ## owl1-3.1.1106_owl2-3.1.1106_owl3-3.1.1106 (2026-12-27)
 
 - Histórico: toda herramienta que llama un cliente de IA de fuera (Claude, Cursor…) deja su fila, también la consulta del estado de un plan supervisado y la carga de contextos. La consulta de estado dice qué petición y cómo está.
