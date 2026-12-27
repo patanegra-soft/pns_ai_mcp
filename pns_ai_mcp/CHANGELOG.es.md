@@ -2,6 +2,10 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1113_owl2-3.1.1113_owl3-3.1.1113 (2026-12-27)
+
+- Chat: cuando una pregunta necesita más pasos de los que permite el agente, la respuesta ya no se corta en silencio con «Aquí lo tienes». La IA contesta con lo que tiene y dice qué partes se quedan sin hacer, para pedirlas de nuevo. Si esa última respuesta falla, un aviso fijo dice que hay partes sin hacer.
+
 ## owl1-3.1.1112_owl2-3.1.1112_owl3-3.1.1112 (2026-12-27)
 
 - Histórico: en un turno de un cliente de IA de fuera, la fila de descubrimiento y la de la herramienta que va detrás ya no comparten el paso 1; cada fila del turno tiene su paso.

@@ -69,6 +69,17 @@ CLOSING_AFTER_PROBE = (
     'done it yet.'
 )
 
+# The rounds of the turn ran out while the model still asked for tools.
+# One last reply without tools: what it has, and what it did not get to.
+OUT_OF_ROUNDS = (
+    'No tool rounds are left for this question and no more tools can be '
+    'called. Reply in the user\'s language with what you already found. '
+    'Do not repeat a table the user already has: refer to it. Then say '
+    'clearly which parts of the question were not done, one per line, so '
+    'the user can ask for them again. If every part was done, close in one '
+    'short sentence. Do not invent figures you did not read.'
+)
+
 
 def should_show_direct_to_chat(
     payload, *, round_n, max_rounds, tool_name, force_retry=False,
