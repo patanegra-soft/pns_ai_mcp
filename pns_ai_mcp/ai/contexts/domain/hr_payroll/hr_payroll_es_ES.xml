@@ -6,10 +6,10 @@
         <locale_code>es_ES</locale_code>
         <description>Payroll Spain - accounting 640/4751/476 first, payslip fallback [RECOMMENDED]</description>
         <author>Antigravity</author>
-        <version>4.4</version>
+        <version>4.5</version>
         <created_at>2025-01-26</created_at>
         <created_by>Antigravity</created_by>
-        <modified_at>2026-12-20</modified_at>
+        <modified_at>2026-12-27</modified_at>
         <modified_by>Antigravity</modified_by>
     </metadata>
     
@@ -32,6 +32,12 @@ Cuentas PGC relacionadas:
 
 **640 no es neto.** Neto = bruto − IRPF (4751) − SS trabajador (476 con partner).
 
+**Solo los asientos con 640 son nómina.** 4751 y 476 se leen únicamente en esos
+asientos. Una factura de proveedor con retención (un profesional) también pasa
+por 4751 y **no es una nómina**: nunca la enseñes como tal. Si quien pregunta no
+ve ningún apunte 640 en el mes, no hay nómina que enseñarle: dilo así, sin
+rellenar con 4751 ni con otras cuentas.
+
 ## Step 1: Accounting (primary)
 
 ```python
@@ -40,11 +46,14 @@ end_date = '2026-05-31'
 result = None
 by_partner = {}
 
-# Bruto: 640 debe
-for line in env['account.move.line'].search([
+# Bruto: 640 debe. Sus asientos son las nóminas; el resto se lee solo en ellos.
+gross_lines = env['account.move.line'].search([
     ('date', '&gt;=', start_date), ('date', '&lt;=', end_date),
+    ('parent_state', '=', 'posted'),
     ('account_id.code', '=like', '640%'), ('debit', '&gt;', 0),
-]):
+])
+payroll_move_ids = gross_lines.mapped('move_id').ids
+for line in gross_lines:
     if line.partner_id:
         pid = line.partner_id.id
         by_partner.setdefault(pid, {
@@ -55,7 +64,7 @@ for line in env['account.move.line'].search([
 
 # IRPF: 4751 haber
 for line in env['account.move.line'].search([
-    ('date', '&gt;=', start_date), ('date', '&lt;=', end_date),
+    ('move_id', 'in', payroll_move_ids),
     ('account_id.code', '=like', '4751%'), ('credit', '&gt;', 0),
 ]):
     if line.partner_id:
@@ -68,7 +77,7 @@ for line in env['account.move.line'].search([
 
 # SS trabajador: 476 haber con partner (si la gestoría agrupa sin partner, ss_emp=0)
 for line in env['account.move.line'].search([
-    ('date', '&gt;=', start_date), ('date', '&lt;=', end_date),
+    ('move_id', 'in', payroll_move_ids),
     ('account_id.code', '=like', '476%'), ('credit', '&gt;', 0),
 ]):
     if line.partner_id:
