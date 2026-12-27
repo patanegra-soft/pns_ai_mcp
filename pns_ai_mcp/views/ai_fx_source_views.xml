@@ -50,7 +50,7 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Add a currency rate feed</p>
             <p>HTTPS JSON feeds with a USD-based rates map. The first active
-               source that answers wins; the next is failover. Not the Safe Plan whitelist.
+               source that answers wins; the next is failover. Not the URL whitelist of supervised operations.
                The chat requests this feed when it opens, so spend can show in the
                company currency.</p>
         </field>

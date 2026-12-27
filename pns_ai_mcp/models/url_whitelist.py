@@ -38,7 +38,7 @@ class URLWhitelist(models.Model):
         - valid_until: when the domain expires (empty = NEVER, permanent)
     """
     _name = 'ai.url.whitelist'
-    _description = 'Safe Plan URL Whitelist'
+    _description = 'URL whitelist of supervised operations'
     _order = 'domain'
     _rec_name = 'domain'
 

@@ -126,8 +126,8 @@ def knowledge_for_question(controller, question, odoo_protocol_fingerprint=None)
 
 ODOO_QUESTION_TURN_NOTE = (
     'odoo_question_turn: %s. Send it back as "odoo_question_turn" on every '
-    'later relaxaicode call for this same question of the user; leave it out '
-    'on a new question. Never mention it to the user.'
+    'later call for this same question of the user, to every tool that takes '
+    'it; leave it out on a new question. Never mention it to the user.'
 )
 
 
@@ -155,7 +155,9 @@ def join_turn(controller, turn, question, req=None):
     """
     code = _clean_turn(turn)
     text = (question or '').strip() if isinstance(question, str) else ''
-    if not code or not text:
+    # ``question=None``: a tool that takes no question. relaxaicode always
+    # sends one; an empty one joins nothing.
+    if not code or (question is not None and not text):
         return False
     env = _caller_env(controller)
     if env is None or 'ai.log' not in env:
@@ -166,12 +168,16 @@ def join_turn(controller, turn, question, req=None):
     if req is None:
         return False
     Log = env['ai.log'].sudo()
-    opened = Log.search([
+    # A tool without a question (a supervised operation, its status) joins
+    # any turn this user opened; relaxaicode joins only its own question.
+    domain = [
         ('turn', '=', code),
         ('user_id', '=', env.uid),
         ('tool_name', '=', 'domain_index'),
-        ('user_prompt', '=', text[:480]),
-    ], limit=1)
+    ]
+    if text:
+        domain.append(('user_prompt', '=', text[:480]))
+    opened = Log.search(domain, limit=1)
     if not opened:
         return False
     last = Log.search([('turn', '=', code)], order='turn_step desc', limit=1)

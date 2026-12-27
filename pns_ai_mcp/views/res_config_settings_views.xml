@@ -55,7 +55,7 @@
                     </block>
                     <block title="Consumption costs" name="mcp_currency_rates">
                         <div class="text-muted mb-2">
-                            How the chat shows token spend. Vendors bill in USD; one display currency applies to every provider in the thread. Quote feeds convert at open time. Not the Safe Plan URL whitelist.
+                            How the chat shows token spend. Vendors bill in USD; one display currency applies to every provider in the thread. Quote feeds convert at open time. Not the URL whitelist of supervised operations.
                         </div>
                         <setting string="Display currency"
                                  help="ISO currency for cost chips. Same for all providers in a conversation.">
@@ -72,11 +72,11 @@
                             <field name="log_retention_days"/>
                         </setting>
                         <setting string="Change trash (days)"
-                                 help="Days a Safe Plan delete stays archived before it is removed. 0 keeps it until someone empties the trash.">
+                                 help="Days a record deleted by a supervised operation stays archived before it is removed. 0 keeps it until someone empties the trash.">
                             <field name="journal_trash_days"/>
                             <button name="action_empty_journal_trash" type="object"
                                     string="Empty trash" class="btn-link" icon="fa-trash"
-                                    confirm="Permanently delete every archived Safe Plan record? This cannot be undone."/>
+                                    confirm="Permanently delete every record archived by a supervised operation? This cannot be undone."/>
                         </setting>
                         <setting string="MCP browser origins"
                                  help="Extra web origins allowed to call /mcp from a browser, one per line or comma separated. The address of this instance is always allowed. Desktop MCP clients send no Origin and are unaffected.">
@@ -153,9 +153,9 @@
                             <field name="grant_open_mode"/>
                         </setting>
                     </block>
-                    <block title="Safe Plan" name="mcp_safe_plan">
+                    <block title="Supervised operations" name="mcp_safe_plan">
                         <div class="text-muted mb-2">
-                            Security settings for AI supervised operations (Safe Plan / Caja B).
+                            Security settings for supervised operations.
                         </div>
                         <setting string="URL access policy"
                                  help="Whitelist only: domains outside the list are blocked unless an AI Administrator approves adding them. Open: new domains are added to the whitelist automatically on access.">
