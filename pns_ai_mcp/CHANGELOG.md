@@ -2,6 +2,10 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1112_owl2-3.1.1112_owl3-3.1.1112 (2026-12-27)
+
+- History: in a turn of an outside AI client, the discovery row and the tool row after it no longer share step 1; every row of the turn has its own step.
+
 ## owl1-3.1.1111_owl2-3.1.1111_owl3-3.1.1111 (2026-12-27)
 
 - History: when an outside AI client proposes a supervised operation or checks its status for the same question, the row joins the turn of that question (its discovery and reads) instead of opening a turn of its own. The client gets the turn code back from those tools too.
