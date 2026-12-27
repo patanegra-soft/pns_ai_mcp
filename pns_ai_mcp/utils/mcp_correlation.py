@@ -31,11 +31,12 @@ def open_turn_steps(turn_id):
             _TURN_STEPS.popitem(last=False)
 
 
-def claim_turn_step(turn_id, seed=None):
+def claim_turn_step(turn_id, seed=None, floor=0):
     """Next step of ``turn_id``.
 
     ``seed()`` returns the last step already stored, for a turn this
-    process has not counted yet.
+    process has not counted yet. ``floor``: a step the caller already
+    knows was used (a joined turn); the next one comes after it.
     """
     if not turn_id:
         return None
@@ -48,7 +49,7 @@ def claim_turn_step(turn_id, seed=None):
         except Exception:
             start = 0
     with _TURN_STEPS_LOCK:
-        step = _TURN_STEPS.get(turn_id, start) + 1
+        step = max(_TURN_STEPS.get(turn_id, start), int(floor or 0)) + 1
         _TURN_STEPS[turn_id] = step
         _TURN_STEPS.move_to_end(turn_id)
         while len(_TURN_STEPS) > _TURN_STEPS_KEEP:
@@ -95,9 +96,12 @@ def ensure_turn(req):
 
 
 def next_turn_step(req, turn_id=None):
+    """Next step of an MCP request's turn, from the count the engine shares:
+    discovery (logged by the engine) and the tool row after it never get
+    the same step."""
     tid = turn_id or ensure_turn(req)
     counter = req.mcp_turn_step_counter
-    counter[tid] = counter.get(tid, 0) + 1
+    counter[tid] = claim_turn_step(tid, floor=counter.get(tid, 0))
     return counter[tid]
 
 
