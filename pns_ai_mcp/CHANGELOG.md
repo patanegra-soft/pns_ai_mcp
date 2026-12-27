@@ -2,6 +2,14 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1108_owl2-3.1.1108_owl3-3.1.1108 (2026-12-27)
+
+- When part of what was read is hidden from the person who asks, the AI no longer says that an account, a journal or a contact does not exist, nor names a standard one that "should" be there: it says it does not find it with that person's access.
+
+## owl1-3.1.1107_owl2-3.1.1107_owl3-3.1.1107 (2026-12-27)
+
+- History: the discovery of knowledge packs asked by an outside AI client is painted as Discovery, as from the chat, not as an MCP client row. Rows already stored are corrected on update.
+
 ## owl1-3.1.1106_owl2-3.1.1106_owl3-3.1.1106 (2026-12-27)
 
 - History: every tool an outside AI client (Claude, Cursor…) calls leaves its row, the status check of a supervised plan and the context loads included. A status check says which request and how it is.
