@@ -178,14 +178,14 @@ class MCPUser(models.Model):
         compute='_compute_is_ai_writer',
         inverse='_inverse_is_ai_writer',
         store=False,
-        help='Create, edit or delete Odoo records via supervised safe plans (CRUD steps).',
+        help='Create, edit or delete Odoo records through supervised operations (CRUD steps).',
     )
     is_ai_external_url = fields.Boolean(
         string='AI External URL',
         compute='_compute_is_ai_external_url',
         inverse='_inverse_is_ai_external_url',
         store=False,
-        help='Query external HTTP/HTTPS URLs via supervised safe plans (fetch_url).',
+        help='Query external HTTP/HTTPS URLs through supervised operations (fetch_url).',
     )
     is_ai_external_api = fields.Boolean(
         string='AI External API',
@@ -193,7 +193,7 @@ class MCPUser(models.Model):
         inverse='_inverse_is_ai_external_api',
         store=False,
         help='Call tools on configured external API servers (MCP or OpenAPI) '
-             'via supervised safe plans (api_call).',
+             'through supervised operations (api_call).',
     )
     is_ai_conversational = fields.Boolean(
         string='AI Conversational',

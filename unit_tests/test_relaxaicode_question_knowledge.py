@@ -231,6 +231,16 @@ def test_a_turn_is_joined_only_by_its_own_user_and_question(knowledge, turn, que
     assert req.mcp_turn == 'NEW1'
 
 
+def test_a_tool_without_a_question_joins_its_users_turn(knowledge):
+    """safe_plan_request / safe_plan_status send the turn back, not a question."""
+    req = _Req('NEW1')
+    assert knowledge.join_turn(_Controller(_LogEnv(_OPEN)), 'K7Q2', None, req=req)
+    assert req.mcp_turn == 'K7Q2'
+    other = _Req('NEW1')
+    assert not knowledge.join_turn(_Controller(_LogEnv(_OPEN, uid=8)), 'K7Q2', None, req=other)
+    assert other.mcp_turn == 'NEW1'
+
+
 def test_a_host_turn_is_never_joined_from_the_arguments(knowledge):
     env = _LogEnv(_OPEN, context={knowledge.HOST_DISCOVERY_CTX: True})
     req = _Req('HOST')

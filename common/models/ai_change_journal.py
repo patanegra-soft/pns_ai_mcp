@@ -55,7 +55,7 @@ class AiChangeJournal(models.Model):
     user_id = fields.Many2one(
         'res.users', string='Requested by', readonly=True, index=True,
         ondelete='restrict',
-        help='User who proposed the change via AI / Safe Plan.',
+        help='User who proposed the change as a supervised operation.',
     )
     confirmed_by_uid = fields.Many2one(
         'res.users', string='Confirmed by', readonly=True, index=True,

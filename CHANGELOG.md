@@ -2,6 +2,18 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1111_owl2-3.1.1111_owl3-3.1.1111 (2026-12-27)
+
+- History: when an outside AI client proposes a supervised operation or checks its status for the same question, the row joins the turn of that question (its discovery and reads) instead of opening a turn of its own. The client gets the turn code back from those tools too.
+
+## owl1-3.1.1110_owl2-3.1.1110_owl3-3.1.1110 (2026-12-27)
+
+- One word on screen: what the AI proposes and a person confirms is a supervised operation everywhere (settings, help texts, messages), as in Authorizations and the history. Safe Plan, Box B and their Spanish variants are gone from the screen.
+
+## owl1-3.1.1109_owl2-3.1.1109_owl3-3.1.1109 (2026-12-27)
+
+- History: a tool keeps its own name whoever calls it. Rows from the chat said Python, plan or plan status where an outside AI client's said relaxaicode, safe_plan_request or safe_plan_status. Rows already stored are corrected on update.
+
 ## owl1-3.1.1108_owl2-3.1.1108_owl3-3.1.1108 (2026-12-27)
 
 - When part of what was read is hidden from the person who asks, the AI no longer says that an account, a journal or a contact does not exist, nor names a standard one that "should" be there: it says it does not find it with that person's access.

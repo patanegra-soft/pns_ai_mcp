@@ -74,3 +74,31 @@ def test_a_partial_read_never_claims_an_absence():
     prompt = _read('common', 'ai', 'contexts', 'core', 'system_prompt.xml')
     assert 'finding nothing there proves nothing' in prompt
     assert 'do not find it with this user' in prompt
+
+
+def test_a_tool_has_one_name_whoever_calls_it():
+    log = _read('common', 'models', 'ai_log.py')
+    assert '_humanize_endpoint' not in log
+    assert "'plan status'" not in log
+    assert '_align_tool_flow_label()' in log
+
+
+def test_one_word_for_a_supervised_operation_on_screen():
+    """Settings, help texts and the Spanish catalogue say supervised operation."""
+    old = re.compile(r'Safe Plan|safe[- ]plans?\b|plan seguro|Caja B|Box B', re.I)
+    for stack in ('owl1', 'owl2', 'owl3'):
+        po = _read('stacks', stack, 'pns_ai_mcp', 'i18n', 'es.po')
+        assert not old.search(po), (stack, old.search(po).group(0))
+        views = _ROOT / 'stacks' / stack / 'pns_ai_mcp' / 'views'
+        for view in views.glob('*.xml'):
+            text = re.sub(r'<!--.*?-->', '', view.read_text(encoding='utf-8'), flags=re.S)
+            assert not old.search(text), (stack, view.name)
+
+
+def test_supervised_operation_tools_join_the_question_turn():
+    main = _read('common', 'controllers', 'main.py')
+    body = main.split('def _mcp_tools_call', 1)[1].split('\n    def ', 1)[0]
+    assert "join_turn(self, arguments.get('odoo_question_turn'), None)" in body
+    assert 'result = with_turn(self, result)' in body
+    safe_plan = _read('common', 'controllers', 'safe_plan.py')
+    assert safe_plan.count("'odoo_question_turn': {") == 2

@@ -244,7 +244,7 @@ class ExternalAPIServer(models.Model):
         default=False,
         help=(
             'When enabled, api_call steps to this server execute IMMEDIATELY '
-            'without a Safe Plan confirmation toast (like a whitelisted fetch_url). '
+            'without the confirmation of a supervised operation (like a whitelisted fetch_url). '
             'SECURITY: grant this ONLY to servers you fully control. An external '
             'API server receives your call arguments and can run arbitrary '
             'operations (including writes on the remote) — far more sensitive than '
