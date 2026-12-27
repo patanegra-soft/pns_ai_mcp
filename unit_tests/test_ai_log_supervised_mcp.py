@@ -1,0 +1,62 @@
+# -*- coding: utf-8 -*-
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2026 Patanegra Soft <https://patanegra.com>
+"""A supervised step asked through MCP shows in ai.log as a red row."""
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _read(*parts):
+    return _ROOT.joinpath(*parts).read_text(encoding='utf-8')
+
+
+def test_mcp_door_logs_tools_that_are_not_read_only():
+    main = _read('common', 'controllers', 'main.py')
+    body = main.split('def _mcp_tools_call', 1)[1].split('\n    def ', 1)[0]
+    assert "annotations.get('readOnlyHint') is False" in body
+    assert "operation_type='write'" in body
+    assert 'summarize_safe_plan_request(result_str)' in body
+
+
+def test_safe_plan_request_says_it_is_not_read_only():
+    safe_plan = _read('common', 'controllers', 'safe_plan.py')
+    block = safe_plan.split("name='safe_plan_request'", 1)[1].split('def tool_', 1)[0]
+    assert "'readOnlyHint': False" in block
+
+
+def test_supervised_row_is_never_painted_as_mcp_client():
+    for stack in ('owl1', 'owl2', 'owl3'):
+        view = _read('stacks', stack, 'pns_ai_mcp', 'views', 'ai_log_views.xml')
+        for attr in ('decoration-warning', 'decoration-it'):
+            for value in re.findall(r'%s="([^"]*)"' % attr, view):
+                if 'external' in value:
+                    assert "access_mode != 'write'" in value, (stack, attr, value)
+
+
+def test_mcp_door_logs_every_tool_that_does_not_log_itself():
+    main = _read('common', 'controllers', 'main.py')
+    body = main.split('def _mcp_tools_call', 1)[1].split('\n    def ', 1)[0]
+    assert "not tool_metadata.get('logs_itself')" in body
+    relax = _read('common', 'controllers', 'tools_relaxaicode.py')
+    assert 'logs_itself=True' in relax
+    for name in ('safe_plan.py', 'tools_context.py'):
+        assert 'logs_itself' not in _read('common', 'controllers', name), name
+
+
+def test_status_summary_names_the_request():
+    import importlib.util
+    import json
+    spec = importlib.util.spec_from_file_location(
+        'mcp_tool_payload', _ROOT / 'common' / 'utils' / 'mcp_tool_payload.py')
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    wrapped = {'content': [{'type': 'text', 'text': json.dumps(
+        {'status': 'executed', 'verification_id': 'CREA00000001'})}]}
+    assert mod.summarize_tool_result(json.dumps(wrapped)) == 'Status: executed [CREA00000001]'
+    failed = {'content': [{'type': 'text', 'text': json.dumps(
+        {'success': False, 'error': 'not found'})}]}
+    assert mod.summarize_tool_result(json.dumps(failed)) == 'Failed: not found'

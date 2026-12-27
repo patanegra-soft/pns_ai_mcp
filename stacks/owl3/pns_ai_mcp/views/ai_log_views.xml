@@ -19,9 +19,9 @@
         <field name="model">ai.log</field>
         <field name="arch" type="xml">
             <tree string="My Activity" create="0" delete="0"
-                  decoration-warning="flow in ('tool_call', 'tool_result', 'external')"
+                  decoration-warning="flow in ('tool_call', 'tool_result', 'external') and access_mode != 'write'"
                   decoration-danger="access_mode == 'write'"
-                  decoration-it="flow in ('failover', 'external', 'skipped')"
+                  decoration-it="flow in ('failover', 'external', 'skipped') and access_mode != 'write'"
                   decoration-muted="flow == 'skipped'"
                   decoration-bf="flow == 'domain_index'"
                   sample="1" class="o_mcp_log_tree o_pns_list" default_order="timestamp desc, turn_step desc">
@@ -50,9 +50,9 @@
             <tree string="AI Logs"
                   decoration-info="flow == 'llm_request'"
                   decoration-success="flow == 'llm_response'"
-                  decoration-warning="flow in ('tool_call', 'tool_result', 'external')"
+                  decoration-warning="flow in ('tool_call', 'tool_result', 'external') and access_mode != 'write'"
                   decoration-primary="flow == 'turn_done'"
-                  decoration-it="flow in ('failover', 'external', 'skipped')"
+                  decoration-it="flow in ('failover', 'external', 'skipped') and access_mode != 'write'"
                   decoration-muted="flow == 'skipped'"
                   decoration-bf="flow == 'domain_index'"
                   decoration-danger="access_mode == 'write'"

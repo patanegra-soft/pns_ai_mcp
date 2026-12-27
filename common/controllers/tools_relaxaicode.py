@@ -61,6 +61,7 @@ from .relaxaicode_knowledge import (
     is_write=True,  # May be a write, depending on the code
     # Code that writes is refused before it runs, and box A rolls back.
     annotations={'readOnlyHint': True, 'openWorldHint': False},
+    logs_itself=True,  # Its rows carry the code, the phase and the turn.
     validate_schema=True,  # Enable validation with an explicit schema
     input_schema={
         "type": "object",

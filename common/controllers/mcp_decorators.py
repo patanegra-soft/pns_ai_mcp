@@ -216,6 +216,7 @@ def mcp_tool(
     expose_mcp: bool = True,
     groups: Optional[tuple] = None,
     annotations: Optional[Dict[str, Any]] = None,
+    logs_itself: bool = False,
 ):
     """
     Decorator that registers a function as an MCP tool.
@@ -235,6 +236,8 @@ def mcp_tool(
         annotations: MCP tool annotations (readOnlyHint, destructiveHint…).
             Clients such as Claude ask the person before every call of a
             tool that does not say it is read-only.
+        logs_itself: the tool writes its own ai.log rows. Otherwise the MCP
+            door leaves one row per call.
     
     Example:
         @mcp_tool(
@@ -320,6 +323,7 @@ def mcp_tool(
             'expose_mcp': bool(expose_mcp),
             'groups': tuple(groups or ()),
             'annotations': dict(annotations or {}),
+            'logs_itself': bool(logs_itself),
             'function': wrapper, # [FIX] Register wrapper, NOT func
             'validate_schema': validate_schema
         }

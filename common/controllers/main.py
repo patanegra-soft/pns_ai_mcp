@@ -1356,6 +1356,7 @@ class MCPServerController(http.Controller):
         
         # Run the matching tool, catching errors
         result = None
+        tool_function = None
         error_occurred = False
         error_message = None
         error_traceback = None
@@ -1417,9 +1418,33 @@ class MCPServerController(http.Controller):
             
             # The error is logged further below
         
-        # Log the operation (except relaxaicode, which has its own logging)
-        pass
-        
+        # Every call through this door leaves one row, unless the tool writes
+        # its own (relaxaicode). A tool that says it is not read-only
+        # (safe_plan_request) leaves a supervised proposal: a red row.
+        tool_metadata = get_tool_metadata(tool_name) or {}
+        if tool_function and not tool_metadata.get('logs_itself'):
+            from ..utils.mcp_tool_payload import (
+                summarize_safe_plan_request, summarize_tool_result,
+            )
+            annotations = tool_metadata.get('annotations') or {}
+            supervised = annotations.get('readOnlyHint') is False
+            try:
+                result_str = json.dumps(result, ensure_ascii=False, default=str)
+            except (TypeError, ValueError):
+                result_str = ''
+            self._log_mcp_operation(
+                operation_type='write' if supervised else 'read',
+                tool_name=tool_name,
+                prompt_data=arguments,
+                result_data=result,
+                result_summary=(
+                    summarize_safe_plan_request(result_str) if supervised
+                    else summarize_tool_result(result_str)
+                ),
+                request_type='tool',
+                additional_info=error_traceback if error_occurred else None,
+            )
+
         return result
 
     def _mcp_prompts_list(self, params):
