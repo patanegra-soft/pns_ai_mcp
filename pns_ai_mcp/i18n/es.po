@@ -14170,3 +14170,14 @@ msgstr "Valores"
 #: code:addons/pns_ai_mcp/models/safe_operation_view.py:0
 msgid "and %s more steps"
 msgstr "y %s pasos más"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__review_opened_at
+msgid "Review opened at"
+msgstr "Revisión abierta el"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/safe_operation.py:0
+msgid "High risk: read the request before confirming. Confirm again in %s seconds."
+msgstr "Riesgo alto: lee la petición antes de confirmar. Vuelve a confirmar dentro de %s segundos."
