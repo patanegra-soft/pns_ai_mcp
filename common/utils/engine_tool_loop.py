@@ -49,6 +49,7 @@ class _TurnState:
         'local_warm_footer',
         'primary_artifact',
         'remote_tabular_handoff',
+        'rounds_ran_out',
         'stop_after_direct',
         'stub_reply_bounced',
         'table_already_delivered',
@@ -65,6 +66,8 @@ class _TurnState:
         # retrying broken code without a final answer, we show the last
         # technical error instead of leaving the chat blank.
         self.finished_with_answer = False
+        # The rounds ran out while the model still asked for tools.
+        self.rounds_ran_out = False
         self.inspect_probes = 0
         self.last_tool_unmarked_probe = False
         self.delivered_marked = False
@@ -456,6 +459,27 @@ class ToolLoopMixin:
 
             # If the turn ended having run tools, the while goes on
             # to send the results to the LLM and get the final answer.
+        else:
+            # No break: the last round still asked for tools (or its text
+            # was sent back as unfinished) and no round is left.
+            turn.rounds_ran_out = True
+
+        if (
+            turn.rounds_ran_out
+            and not turn.finished_with_answer
+            and not (turn.last_tool_unmarked_probe and not turn.delivered_marked)
+        ):
+            _closing_total = yield from self._tool_loop_out_of_rounds(
+                turn=turn,
+                config=config,
+                provider=provider,
+                agent_code=agent_code,
+                model_name=model_name,
+                messages=messages,
+                round_n=round_n,
+                turn_usage=turn_usage,
+            )
+            last_round_total = _closing_total or last_round_total
 
         yield from self._tool_loop_close_turn(
             turn, _orig, session_id, config, messages,

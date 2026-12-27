@@ -7416,6 +7416,16 @@ msgstr "El modelo no ha respondido a este mensaje. Inténtalo de nuevo."
 
 #. module: pns_ai_mcp
 #. odoo-python
+#: code:addons/pns_ai_mcp/utils/engine_turn_close.py:0
+msgid ""
+"I ran out of steps for this question and some parts are not done. Ask me "
+"for what is missing."
+msgstr ""
+"Me he quedado sin pasos para esta pregunta y hay partes sin hacer. Pídeme "
+"lo que falta."
+
+#. module: pns_ai_mcp
+#. odoo-python
 #: code:addons/pns_ai_mcp/utils/engine_tool_loop.py:0
 msgid "The AI provider could not be reached."
 msgstr "No se pudo contactar con el proveedor de IA."
