@@ -2,6 +2,10 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1103_owl2-3.1.1103_owl3-3.1.1103 (2026-12-27)
+
+- Payroll in Spain: income tax (4751) and social security (476) are read only in the journal entries that carry salaries (640). A supplier bill with a withholding, from a freelancer, is no longer shown as a payslip. Somebody who cannot see any payroll entry is told there is none to show.
+
 ## owl1-3.1.1102_owl2-3.1.1102_owl3-3.1.1102 (2026-12-26)
 
 - Odoo 14 and later: the Tools buttons of the AI lists (agents, providers, roles, contexts, skills, users, approvals, accreditations, servers, whitelist, history) are drawn by pns_base, in the same place as everywhere else. Same actions as before; the chips beside them stay.
