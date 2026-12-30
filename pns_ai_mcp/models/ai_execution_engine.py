@@ -18,7 +18,15 @@ _logger = logging.getLogger(__name__)
 
 
 class ProviderConnectionError(Exception):
-    """Raised when a provider cannot complete an LLM request (failover candidate)."""
+    """Raised when a provider cannot complete an LLM request.
+
+    ``kind`` says the cause when there is no original error behind it
+    (``utils/provider_errors.py``).
+    """
+
+    def __init__(self, message='', kind=''):
+        super().__init__(message)
+        self.kind = kind
 
 
 class _LoggedProviderDriver:
@@ -39,6 +47,8 @@ class _LoggedProviderDriver:
         response = self._driver.chat_completion(
             messages=messages, tools=tools, **kwargs,
         )
+        if isinstance(response, dict) and response.get('usage'):
+            response['usage'] = self._provider._usage_with_cost(response['usage'])
         self._engine._log_provider_inference(
             self._provider,
             messages,
@@ -50,6 +60,11 @@ class _LoggedProviderDriver:
 
     def __getattr__(self, name):
         return getattr(self._driver, name)
+
+
+# A decision provider answers in under half a second. With another one behind
+# it, waiting much longer only delays the person.
+DECISION_WAIT_WITH_BACKUP = 1.5
 
 
 _CTX_OVERFLOW_MARKERS = (
@@ -218,7 +233,8 @@ class AIExecutionEngine(models.AbstractModel):
 
         A role is looked for in the agent's chain first, then among every
         active provider; a provider that holds only that role goes first in
-        both. When nobody holds it, the role's fallback is asked the same
+        both. For a decision, the holders outside the chain also back up the
+        ones inside it. When nobody holds it, the role's fallback is asked the same
         way (Parser → Conversation), unless this database turned it off. No
         fallback: an empty chain and a line in the log naming the role and
         the agent. No new failover
@@ -284,6 +300,16 @@ class AIExecutionEngine(models.AbstractModel):
                 need, agent_code, fallback,
             )
             need = fallback
+        if need == 'decision' and failovers and chain:
+            # A decision has no fallback role: the holders outside this
+            # agent's chain are the backup of the ones inside it. They come
+            # after, and the specialist still goes first of all.
+            others = self.env['ai.provider'].sudo().search(
+                [('active', '=', True), ('id', 'not in', chain.ids)], order='id',
+            ).filtered(lambda provider: provider._fits(need))
+            chain = self._without_external_after_local(
+                chain + self._without_capped(others),
+            )
         chain = self._specialists_first(chain, need)
         # 1. A UI pick only narrows the chain; an id off the chain is ignored.
         if provider_id:
@@ -346,6 +372,11 @@ class AIExecutionEngine(models.AbstractModel):
     def _choose(self, state, criteria, instructions, agent_code, timeout=3):
         """Ask that agent's decision chain a closed Choice, in priority order.
 
+        The next one is asked only when this one fails or takes too long. A
+        ``none`` or a low confidence is an answer: nobody else is asked, and
+        the minimum that counts is the one of the provider that answered.
+        Each failure leaves its row in the log.
+
         Returns ``(provider, answer)``. The provider is the one that answered;
         ``answer`` is ``None`` when every provider failed (provider = the
         last one tried) or there is none (empty provider).
@@ -357,16 +388,19 @@ class AIExecutionEngine(models.AbstractModel):
             chain = self.get_providers_for_agent(agent_code, need='decision')
         except (UserError, RedirectWarning):
             return provider, None
-        for provider in chain:
+        for idx, provider in enumerate(chain):
+            following = chain[idx + 1:idx + 2]
+            wait = min(timeout, DECISION_WAIT_WITH_BACKUP) if following else timeout
             try:
                 return provider, provider._choose(
-                    state, criteria, instructions, timeout=timeout,
+                    state, criteria, instructions, timeout=wait,
                 )
-            except Exception:
+            except Exception as exc:
                 _logger.info(
                     'AI engine: decision provider %s failed', provider.name,
                     exc_info=True,
                 )
+                self._log_provider_failover(agent_code, provider, following, exc)
         return provider, None
 
     def _driver_for_provider(self, provider, agent_code=None):
@@ -468,17 +502,21 @@ class AIExecutionEngine(models.AbstractModel):
         ``correlation_id``/``step_seq`` so the failover lands on the same
         history thread and under the human user (not Administrator). If they
         are not passed, it tries to resolve them from the request (compatibility).
+
+        ``next_provider`` empty: nobody else is asked. The row still says why.
         """
         if 'ai.log' not in self.env:
             return
         Log = self.env['ai.log'].sudo()
-        err_text = str(error or '')[:500]
-        summary = 'ORCH failover: %s failed → %s' % (
-            failed_provider.name, next_provider.name,
-        )
-        model_label = (
-            next_provider.model_id.name if next_provider.model_id else None
-        ) or next_provider.model_name or next_provider.name
+        from ..utils.provider_errors import error_text
+        err_text = error_text(error)
+        if next_provider:
+            summary = 'ORCH failover: %s failed → %s' % (
+                failed_provider.name, next_provider.name,
+            )
+        else:
+            summary = 'ORCH: %s failed, nobody else asked' % failed_provider.name
+        model_label = self._provider_model_label(next_provider or failed_provider)
         turn, turn_step = self._resolve_log_threading(
             turn, turn_step,
         )
@@ -496,8 +534,8 @@ class AIExecutionEngine(models.AbstractModel):
                     'agent_code': agent_code,
                     'failed_provider': failed_provider.name,
                     'failed_provider_id': failed_provider.id,
-                    'next_provider': next_provider.name,
-                    'next_provider_id': next_provider.id,
+                    'next_provider': next_provider.name if next_provider else None,
+                    'next_provider_id': next_provider.id if next_provider else None,
                     'error': err_text,
                 },
                 agent_llm=model_label,
@@ -508,6 +546,71 @@ class AIExecutionEngine(models.AbstractModel):
             )
         except Exception as exc:
             _logger.warning('AI engine: could not log failover: %s', exc)
+
+    def _provider_label(self, provider):
+        """The name people see for a provider."""
+        return provider.alias or provider.name
+
+    def _failure_reason(self, error):
+        """The cause of a failed call in a few words, for the person."""
+        from ..utils.provider_errors import error_kind
+        return {
+            'credit': _('no credit left'),
+            'auth': _('the key was refused'),
+            'rate_limit': _('too many requests right now'),
+            'server': _('the service failed'),
+            'timeout': _('it took too long'),
+            'network': _('no connection'),
+            'model': _('the model is not available'),
+            'setting': _('it refused a setting'),
+            'no_pictures': _('the model does not read pictures'),
+            'empty': _('it returned an empty answer'),
+            'cap': _('its monthly cap is reached'),
+        }.get(error_kind(error)) or _('it could not answer')
+
+    def _content_failure_text(self, error):
+        """What to do when the problem is what was sent. '' when it is not."""
+        from ..utils import provider_errors as pe
+        kind = pe.error_kind(error)
+        if kind == pe.PICTURE_SIZE:
+            sizes = pe.error_bytes(error)
+            if not sizes:
+                return _('The picture is too big for the AI. Send it with less resolution.')
+            return _(
+                'The picture is too big for the AI (%(sent)s MB; maximum, '
+                '%(maximum)s MB). Send it with less resolution.'
+            ) % {
+                'sent': self._megabytes(sizes[0]),
+                'maximum': self._megabytes(sizes[1]),
+            }
+        if kind == pe.PICTURE_FORMAT:
+            return _('The AI cannot read this picture. Send it as JPG or PNG.')
+        if kind == pe.TOO_LONG:
+            return _(
+                'This is too long for the AI model. Start a new conversation, '
+                'or ask for less at once.'
+            )
+        if kind == pe.INVALID:
+            return _(
+                'The AI did not accept this request. Ask it another way or in '
+                'a new conversation. An administrator can read the cause in '
+                'the AI history.'
+            )
+        return ''
+
+    def _megabytes(self, size):
+        from odoo.tools.misc import formatLang
+        value = round(size / (1024.0 * 1024.0), 1)
+        return formatLang(self.env, value, digits=0 if value == int(value) else 1)
+
+    def _next_may_answer(self, error, failed, following):
+        """Whether to ask ``following`` after ``failed`` could not answer."""
+        from ..utils.provider_errors import error_kind, worth_asking_next
+        return worth_asking_next(
+            error_kind(error),
+            failed.context_window or 0,
+            following.context_window or 0,
+        )
 
     def _resolve_log_threading(self, turn=None, turn_step=None):
         """Fill turn/step from context or HTTP request when omitted.
@@ -905,6 +1008,9 @@ class AIExecutionEngine(models.AbstractModel):
         need = kwargs.pop('need', None)
         if not need:
             need = 'vision' if kwargs.get('images') else 'conversation'
+        if kwargs.get('images'):
+            from ..utils.picture_fit import fit_pictures
+            kwargs['images'] = fit_pictures(kwargs['images'])
         # Ensures empty agent chains inherit configured providers (zero-friction).
         providers = self.get_providers_for_agent(agent_code, need=need)
         if provider_id:
@@ -915,6 +1021,7 @@ class AIExecutionEngine(models.AbstractModel):
                 )
         last_error = None
         failed_provider = None
+        first_failure = None
         for idx, provider in enumerate(providers):
             if idx > 0 and failed_provider:
                 self._log_provider_failover(
@@ -951,9 +1058,22 @@ class AIExecutionEngine(models.AbstractModel):
                     'AI engine failover: agent=%s provider=%s failed: %s',
                     agent_code, provider.name, exc,
                 )
+                first_failure = first_failure or (provider, exc)
+                following = providers[idx + 1:idx + 2]
+                if following and not self._next_may_answer(exc, provider, following):
+                    break
+        if failed_provider:
+            self._log_provider_failover(
+                agent_code, failed_provider, None, last_error,
+            )
+        notice = self._content_failure_text(last_error)
+        if notice:
+            raise UserError(notice) from last_error
         raise UserError(_(
-            'All providers failed for agent "%s". Last error: %s'
-        ) % (agent_code, last_error))
+            'All providers failed for agent "%s". Cause: %s'
+        ) % (agent_code, '%s: %s' % (
+            self._provider_label(first_failure[0]), first_failure[1],
+        ) if first_failure else '')) from last_error
 
     def _resolve_provider(self, agent_code):
         """Return the first provider in the chain (for callers that resolve explicitly)."""

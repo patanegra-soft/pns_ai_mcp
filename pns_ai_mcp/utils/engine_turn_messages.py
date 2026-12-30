@@ -109,7 +109,7 @@ class TurnMessagesMixin:
         try:
             provider.assert_spend_cap()
         except UserError as exc:
-            raise ProviderConnectionError(str(exc))
+            raise ProviderConnectionError(str(exc), kind='cap') from None
         model_name = (provider.model_id.name if provider.model_id else None) or provider.model_name or ""
         
         endpoint = provider.endpoint or ""

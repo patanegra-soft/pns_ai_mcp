@@ -639,7 +639,8 @@ class ToolLoopMixin:
                 if time.monotonic() - round_started > config['round_timeout']:
                     raise ProviderConnectionError(
                         _('Round %s exceeded %ss waiting for the model.')
-                        % (round_n, config['round_timeout'])
+                        % (round_n, config['round_timeout']),
+                        kind='timeout',
                     )
                 if piece.get('reasoning'):
                     self._round_had_reasoning = True
@@ -664,7 +665,7 @@ class ToolLoopMixin:
                             content_buffer = ''
                     for idx, tc in enumerate(llm_message.get('tool_calls') or []):
                         tool_calls_buffer[idx] = tc
-                    usage_info = piece.get('usage') or {}
+                    usage_info = provider._usage_with_cost(piece.get('usage')) or {}
                     if piece.get('cache_marks_refused'):
                         usage_info = dict(usage_info, cache_marks_refused=True)
         except ProviderConnectionError:

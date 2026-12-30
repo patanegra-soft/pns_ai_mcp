@@ -8,6 +8,7 @@ import logging
 import requests
 import uuid
 from .base import CACHE_MARK, LLMDriver, split_system
+from ..utils.errors import ProviderHTTPError
 from ..utils.timeouts import LLM_HTTP_DEFAULT, LLM_HTTP_RETRY  # noqa: F401 (LLM_HTTP_RETRY available for callers)
 
 _logger = logging.getLogger(__name__)
@@ -234,19 +235,9 @@ class AnthropicDriver(LLMDriver):
                     timeout=timeout, stream=True,
                 )
         if response.status_code != 200:
-            err_msg = response.text
-            try:
-                err_body = response.json()
-                if isinstance(err_body, dict):
-                    err = err_body.get('error', err_body)
-                    if isinstance(err, dict):
-                        err_msg = err.get('message') or err_msg
-            except Exception:
-                pass
+            error = self._http_error(response)
             response.close()
-            raise RuntimeError(
-                'HTTP %s from %s: %s' % (response.status_code, self.endpoint, err_msg)
-            )
+            raise error
         text = ''
         calls = {}
         counted = {}
@@ -264,6 +255,14 @@ class AnthropicDriver(LLMDriver):
                 except ValueError:
                     continue
                 kind = chunk.get('type')
+                if kind == 'error':
+                    # The reply was already open: the failure comes inside it.
+                    err = chunk.get('error') or {}
+                    raise ProviderHTTPError(
+                        '%s: %s' % (self.endpoint, err.get('message') or 'error'),
+                        error_type=err.get('type') or 'api_error',
+                        detail=err.get('message'),
+                    )
                 if kind == 'content_block_delta':
                     delta = chunk.get('delta') or {}
                     if delta.get('type') == 'text_delta':
@@ -310,6 +309,8 @@ class AnthropicDriver(LLMDriver):
             temperature=temp, tool_choice=tool_choice, timeout=timeout,
             max_tokens=kwargs.get('max_tokens'),
             images=kwargs.get('images'),
+            json_schema=kwargs.get('json_schema'),
+            disable_thinking=bool(kwargs.get('disable_thinking')),
         )
 
     def _user_blocks(self, content):
@@ -387,7 +388,7 @@ class AnthropicDriver(LLMDriver):
     def _anthropic_chat(
         self, messages, tools, temperature=None, tool_choice=None,
         timeout=LLM_HTTP_DEFAULT, max_tokens=None, images=None,
-        stream=False,
+        stream=False, json_schema=None, disable_thinking=False,
     ):
         headers = {
             "Content-Type": "application/json",
@@ -558,6 +559,13 @@ class AnthropicDriver(LLMDriver):
                     elif isinstance(tool_choice, dict) and "function" in tool_choice:
                         payload["tool_choice"] = {"type": "tool", "name": tool_choice["function"]["name"]}
             
+        if json_schema:
+            payload['output_config'] = {
+                'format': {'type': 'json_schema', 'schema': json_schema},
+            }
+        if disable_thinking:
+            payload['thinking'] = {'type': 'disabled'}
+
         if stream:
             payload['stream'] = True
             return self._iter_anthropic_response(headers, payload, timeout)
@@ -583,59 +591,72 @@ class AnthropicDriver(LLMDriver):
                 payload.pop("temperature", None)
                 response = requests.post(self.endpoint, headers=headers, json=payload, timeout=timeout)
 
+        if (
+            response.status_code == 400 and 'thinking' in payload
+            and 'thinking' in (response.text or '').lower()
+        ):
+            # This model does not let its thinking be turned off: keep it short.
+            payload.pop('thinking')
+            payload.setdefault('output_config', {})['effort'] = 'low'
+            response = requests.post(self.endpoint, headers=headers, json=payload, timeout=timeout)
+
         if response.status_code != 200:
-            # Surface Anthropic's real error message instead of the opaque
-            # "400 Bad Request" produced by raise_for_status(). Anthropic shape:
-            #   {"type":"error","error":{"type":"invalid_request_error","message":".."}}
-            err_body = None
-            try:
-                err_body = response.json()
-            except Exception:
-                err_body = None
+            raise self._http_error(response)
 
-            err_type = ""
-            err_msg = response.text
-            if isinstance(err_body, dict):
-                err = err_body.get("error", err_body)
-                if isinstance(err, dict):
-                    err_type = err.get("type", "") or ""
-                    err_msg = err.get("message") or response.text
-                elif isinstance(err, str):
-                    err_msg = err or response.text
-
-            _logger.error(
-                "AnthropicDriver HTTP %s from %s (model %s): %s",
-                response.status_code, self.endpoint, self.model_name, err_msg,
-            )
-
-            # Billing/credit issues are reported by Anthropic as a 400, which is
-            # confusing. Give an actionable hint pointing to the account, not the config.
-            low_text = (err_msg or "").lower()
-            if "credit balance" in low_text or "billing" in low_text:
-                raise RuntimeError(_(
-                    "Anthropic: the account does not have enough credit. "
-                    "Check Plans & Billing at console.anthropic.com (the API key is valid). "
-                    "Detail: %s"
-                ) % err_msg)
-
-            # Invalid/deprecated model
-            if response.status_code == 400 and (
-                "model" in low_text and ("not found" in low_text or "does not exist" in low_text)
-                or (err_type == "invalid_request_error" and self.model_name in (err_msg or ""))
-            ):
-                raise RuntimeError(_(
-                    "Model '%s' is not valid or not available in Anthropic. "
-                    "Update the provider in Odoo. Detail: %s"
-                ) % (self.model_name, err_msg))
-
-            raise RuntimeError(
-                "HTTP %s from %s: %s" % (response.status_code, self.endpoint, err_msg)
-            )
-            
         data = response.json()
         
         # Translate back to OpenAI format so standard parser works
         return self._translate_anthropic_to_openai(data)
+
+    def _http_error(self, response):
+        """Anthropic's own error instead of an opaque «400 Bad Request».
+
+        Shape: ``{"type":"error","error":{"type":"invalid_request_error","message":".."}}``.
+        """
+        err_type = ""
+        err_msg = response.text
+        try:
+            err_body = response.json()
+        except Exception:
+            err_body = None
+        if isinstance(err_body, dict):
+            err = err_body.get("error", err_body)
+            if isinstance(err, dict):
+                err_type = err.get("type", "") or ""
+                err_msg = err.get("message") or response.text
+            elif isinstance(err, str):
+                err_msg = err or response.text
+        status = response.status_code
+        _logger.error(
+            "AnthropicDriver HTTP %s from %s (model %s): %s",
+            status, self.endpoint, self.model_name, err_msg,
+        )
+        said = {'status': status, 'error_type': err_type, 'detail': err_msg}
+        low_text = (err_msg or "").lower()
+
+        # Billing/credit issues are reported by Anthropic as a 400, which is
+        # confusing. Give an actionable hint pointing to the account, not the config.
+        if "credit balance" in low_text or "billing" in low_text:
+            return ProviderHTTPError(_(
+                "Anthropic: the account does not have enough credit. "
+                "Check Plans & Billing at console.anthropic.com (the API key is valid). "
+                "Detail: %s"
+            ) % err_msg, kind='credit', **said)
+
+        # Invalid/deprecated model
+        if status == 400 and (
+            "model" in low_text and ("not found" in low_text or "does not exist" in low_text)
+            or (err_type == "invalid_request_error" and self.model_name
+                and self.model_name in (err_msg or ""))
+        ):
+            return ProviderHTTPError(_(
+                "Model '%s' is not valid or not available in Anthropic. "
+                "Update the provider in Odoo. Detail: %s"
+            ) % (self.model_name, err_msg), kind='model', **said)
+
+        return ProviderHTTPError(
+            "HTTP %s from %s: %s" % (status, self.endpoint, err_msg), **said
+        )
 
     def _translate_anthropic_to_openai(self, data):
         """Translates Anthropic response to standard OpenAI format"""

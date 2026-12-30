@@ -27,6 +27,22 @@
                     <div class="oe_title">
                         <h1><field name="name"/></h1>
                     </div>
+                    <details class="mb-3 text-muted">
+                        <summary style="cursor: pointer;">Generalist or specialist?</summary>
+                        <p class="mb-1">A generalist holds several roles (for example Conversation, Vision and Design). A specialist holds only one, and is preferred for that job.</p>
+                        <p class="mb-1">Create a specialist only if:</p>
+                        <ul>
+                            <li>the conversation model cannot do it: Audio, Embedding or Research; or</li>
+                            <li>another model does it better or cheaper: a light model for Parser or for Decision.</li>
+                        </ul>
+                        <p class="mb-1">Do not create it with the same model as the generalist: it adds nothing and can move the spend to another account.</p>
+                        <p class="mb-1">If nobody holds the role:</p>
+                        <ul>
+                            <li>Design and Parser: Conversation answers, unless its fallback is turned off here.</li>
+                            <li>Decision: it counts as “no”. To choose what the assistant reads, the words of the question are used instead.</li>
+                            <li>Embedding and Research: the function is not available.</li>
+                        </ul>
+                    </details>
                     <group>
                         <field name="active"/>
                         <field name="code"/>

@@ -2095,6 +2095,7 @@ msgstr "Estadísticas"
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_url_whitelist_search
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_mcp_oauth_token__state__active
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_mcp_oauth_token_search
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__active
 msgid "Active"
 msgstr "Activo"
 
@@ -2302,16 +2303,19 @@ msgstr "Salida máx."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_provider_model__price_in_label
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__input
 msgid "Input / M"
 msgstr "Entrada / M"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_provider_model__price_out_label
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__output
 msgid "Output / M"
 msgstr "Salida / M"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_provider_model__price_cache_label
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__cache_read
 msgid "Cache read / M"
 msgstr "Caché lectura / M"
 
@@ -2419,6 +2423,7 @@ msgstr "Copiar al portapapeles"
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_safe_operation__model_name
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_change_journal_search
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__name
 msgid "Model"
 msgstr "Modelo"
 
@@ -3779,11 +3784,6 @@ msgstr ""
 #: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
 msgid "AI agent '%s' is not configured. Create it under AI → Agents."
 msgstr "El agente de IA '%s' no está configurado. Créalo en IA → Agentes."
-
-#. module: pns_ai_mcp
-#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
-msgid "All providers failed for agent \"%s\". Last error: %s"
-msgstr "Fallaron todos los proveedores del agente «%s». Último error: %s"
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/wizard/agent_context_import_wizard.py:0
@@ -5320,6 +5320,8 @@ msgstr ""
 "usuario."
 
 #. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/utils/skill_help.py:0
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_context__owner_id
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_skill__owner_id
 msgid "Owner"
@@ -10502,11 +10504,6 @@ msgstr "Este mes (desde %s)"
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/wizard/ai_provider_usage_wizard.py:0
-msgid "No cost reported; token cap applies if set"
-msgstr "Sin coste informado; si hay tope de tokens, se usa ese"
-
-#. module: pns_ai_mcp
-#: code:addons/pns_ai_mcp/wizard/ai_provider_usage_wizard.py:0
 msgid "No cap"
 msgstr "Sin tope"
 
@@ -10802,15 +10799,6 @@ msgid "Reads a video clip."
 msgstr "Lee un vídeo."
 
 #. module: pns_ai_mcp
-#: model:ai.provider.role,description:pns_ai_mcp.ai_provider_role_decision
-msgid ""
-"Answers a closed Choice (yes or none, with a confidence). The protocol must "
-"be able to choose. Nobody holding it means no."
-msgstr ""
-"Responde un Choice cerrado (sí o ninguno, con una confianza). El protocolo "
-"tiene que saber elegir. Si nadie lo tiene, es no."
-
-#. module: pns_ai_mcp
 #: model:ai.provider.role,description:pns_ai_mcp.ai_provider_role_design
 msgid ""
 "Lays out a page from the data of a turn. Nobody holding it: Conversation "
@@ -10858,6 +10846,7 @@ msgstr "Rol"
 
 #. module: pns_ai_mcp
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_search
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_model_price_search
 msgid "Archived"
 msgstr "Archivado"
 
@@ -10889,11 +10878,6 @@ msgid ""
 "A role goes when the module that ships it is uninstalled. Archive it "
 "instead."
 msgstr "Un rol se va al desinstalar el módulo que lo trae. Archívalo."
-
-#. module: pns_ai_mcp
-#: code:addons/pns_ai_mcp/models/ai_provider.py:0
-msgid "Protocol %s does not answer a closed Choice. Clear the Decision role."
-msgstr "El protocolo %s no responde un Choice cerrado. Quita el rol Decisión."
 
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/models/ai_provider.py:0
@@ -12095,6 +12079,7 @@ msgstr "Usuario (dinámico)"
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_provider__stt_support__unknown
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_provider__temperature_support__unknown
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_provider__usage_support__unknown
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_log__cost_state__unknown
 msgid "Unknown"
 msgstr "Desconocido"
 
@@ -14216,3 +14201,445 @@ msgid ""
 msgstr ""
 "Riesgo alto: lee la petición antes de confirmar. Vuelve a confirmar dentro "
 "de %s segundos."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "All providers failed for agent \"%s\". Cause: %s"
+msgstr "Fallaron todos los proveedores del agente «%s». Causa: %s"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/utils/agent_engine.py:0
+msgid "Cause: %s"
+msgstr "Causa: %s"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/utils/agent_engine.py:0
+msgid "Answered by %(backup)s: %(failed)s not available"
+msgstr "Respondido por %(backup)s: %(failed)s no disponible"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "no credit left"
+msgstr "sin crédito"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "the key was refused"
+msgstr "rechazó la clave"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "too many requests right now"
+msgstr "demasiadas peticiones en este momento"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "the service failed"
+msgstr "falló el servicio"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "it took too long"
+msgstr "tardó demasiado"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "no connection"
+msgstr "sin conexión"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "the model is not available"
+msgstr "el modelo no está disponible"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "it refused a setting"
+msgstr "rechazó un ajuste"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "the model does not read pictures"
+msgstr "el modelo no lee imágenes"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "it returned an empty answer"
+msgstr "devolvió una respuesta vacía"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "its monthly cap is reached"
+msgstr "alcanzó su tope mensual"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "it could not answer"
+msgstr "no pudo contestar"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "The picture is too big for the AI. Send it with less resolution."
+msgstr "La foto es demasiado grande para la IA. Envíala con menos resolución."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "The picture is too big for the AI (%(sent)s MB; maximum, %(maximum)s MB). Send it with less resolution."
+msgstr "La foto es demasiado grande para la IA (%(sent)s MB; máximo, %(maximum)s MB). Envíala con menos resolución."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "The AI cannot read this picture. Send it as JPG or PNG."
+msgstr "La IA no puede leer esta foto. Envíala en JPG o PNG."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "This is too long for the AI model. Start a new conversation, or ask for less at once."
+msgstr "Esto es demasiado largo para el modelo de IA. Empieza una conversación nueva o pide menos de una vez."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_execution_engine.py:0
+msgid "The AI did not accept this request. Ask it another way or in a new conversation. An administrator can read the cause in the AI history."
+msgstr "La IA no ha aceptado esta petición. Pídelo de otra forma o en una conversación nueva. Un administrador puede ver la causa en el historial de IA."
+
+#. module: pns_ai_mcp
+#: model:ir.actions.act_window,name:pns_ai_mcp.action_ai_model_price
+#: model:ir.ui.menu,name:pns_ai_mcp.menu_ai_model_price
+#: model:ir.ui.view,arch_xml:pns_ai_mcp.view_ai_model_price_tree
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_model_price_tree
+#: model:ir.ui.view,arch_xml:pns_ai_mcp.view_ai_model_price_search
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_model_price_search
+msgid "Model prices"
+msgstr "Precios de modelos"
+
+#. module: pns_ai_mcp
+#: model:ir.ui.view,arch_xml:pns_ai_mcp.view_ai_model_price_form
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_model_price_form
+msgid "Model price"
+msgstr "Precio de modelo"
+
+#. module: pns_ai_mcp
+#: model:ir.model,name:pns_ai_mcp.model_ai_model_price
+msgid "AI model price"
+msgstr "Precio de modelo de IA"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_model_price_form
+msgid "USD per million tokens"
+msgstr "USD por millón de tokens"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_model_price_form
+msgid "Long prompts"
+msgstr "Textos largos"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.actions.act_window,help:pns_ai_mcp.action_ai_model_price
+msgid "Some providers answer with the cost of each call; others only with the tokens. For those, the cost comes from the price written here. A model without a price is logged with an unknown cost, not with zero."
+msgstr "Unos proveedores contestan con el coste de cada llamada; otros, solo con los tokens. Para esos, el coste sale del precio que se escribe aquí. Un modelo sin precio se registra con coste desconocido, no con cero."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_model_price__name
+msgid "The model identifier as the provider calls it."
+msgstr "El identificador del modelo, tal como lo llama el proveedor."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_model_price__input
+msgid "USD per million prompt tokens that do not touch the cache."
+msgstr "USD por millón de tokens de entrada que no pasan por la caché."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__cache_write
+msgid "Cache write / M"
+msgstr "Escritura de caché / M"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_model_price__cache_write
+msgid "USD per million prompt tokens written to the cache."
+msgstr "USD por millón de tokens de entrada que se escriben en la caché."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_model_price__cache_read
+msgid "USD per million prompt tokens read from the cache."
+msgstr "USD por millón de tokens de entrada que se leen de la caché."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_model_price__output
+msgid "USD per million answer tokens."
+msgstr "USD por millón de tokens de la respuesta."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__threshold
+msgid "Long prompt from"
+msgstr "Texto largo a partir de"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_model_price__threshold
+msgid "A call whose prompt has more tokens than this (cache included) pays the long prompt prices. 0: one price for any length."
+msgstr "Una llamada con más tokens de entrada que estos (caché incluida) paga los precios de texto largo. 0: un solo precio para cualquier longitud."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__over_input
+msgid "Long prompt: input / M"
+msgstr "Texto largo: entrada / M"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__over_cache_write
+msgid "Long prompt: cache write / M"
+msgstr "Texto largo: escritura de caché / M"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__over_cache_read
+msgid "Long prompt: cache read / M"
+msgstr "Texto largo: lectura de caché / M"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__over_output
+msgid "Long prompt: output / M"
+msgstr "Texto largo: salida / M"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_model_price__source
+msgid "Source"
+msgstr "Fuente"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_model_price__source
+msgid "Where the price was read, and when."
+msgstr "Dónde se leyó el precio y cuándo."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_model_price.py:0
+msgid "The model \"%s\" already has a price."
+msgstr "El modelo «%s» ya tiene un precio."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_model_price.py:0
+msgid "A price cannot be negative."
+msgstr "Un precio no puede ser negativo."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_log__cost_state
+msgid "Cost state"
+msgstr "Estado del coste"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_log__cost_state
+msgid "Unknown: the provider did not report a cost and the model has no price. The cost then shows as unknown, not as zero."
+msgstr "Desconocido: el proveedor no dio el coste y el modelo no tiene precio. El coste sale entonces como desconocido, no como cero."
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_log__cost_state__known
+msgid "Known"
+msgstr "Conocido"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_log__cost_usd
+msgid "USD cost of this LLM step: the one the provider reported, or the tokens at the price of the model."
+msgstr "Coste en USD de este paso del modelo: el que dio el proveedor, o los tokens al precio del modelo."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/wizard/ai_provider_usage_wizard.py:0
+msgid "Unknown cost: this model has no price. The token cap applies if set"
+msgstr "Coste desconocido: este modelo no tiene precio. Vale el tope de tokens, si lo hay"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
+msgid "Generalist or specialist?"
+msgstr "¿Generalista o especialista?"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
+msgid "A generalist holds several roles (for example Conversation, Vision and Design). A specialist holds only one, and is preferred for that job."
+msgstr "Un generalista tiene varios roles (por ejemplo Conversación, Visión y Diseño). Un especialista tiene uno solo, y se le prefiere para ese trabajo."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
+msgid "Create a specialist only if:"
+msgstr "Crea un especialista solo si:"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
+msgid "Do not create it with the same model as the generalist: it adds nothing and can move the spend to another account."
+msgstr "No lo crees con el mismo modelo que el generalista: no aporta nada y puede desviar el gasto a otra cuenta."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
+msgid "If nobody holds the role:"
+msgstr "Si nadie tiene el rol:"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
+msgid "Design and Parser: Conversation answers, unless its fallback is turned off here."
+msgstr "Diseño y Parser: responde Conversación, salvo que aquí se quite ese respaldo."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
+msgid "Decision: it counts as “no”. To choose what the assistant reads, the words of the question are used instead."
+msgstr "Decisión: cuenta como «no». Para elegir qué lee el asistente, se usan las palabras de la pregunta."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
+msgid "Embedding and Research: the function is not available."
+msgstr "Embedding y Research: la función no está disponible."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "Who answers?"
+msgstr "¿Quién contesta?"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "Only the providers with the role the turn needs are tried. One without roles only answers text."
+msgstr "Solo se prueban los proveedores que tienen el rol que pide el turno. Uno sin roles solo contesta texto."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "If there is a specialist, it goes first. In a conversation with only text there are no specialists."
+msgstr "Si hay un especialista, va primero. En una conversación solo de texto no hay especialistas."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "After that the chain rules, and it is ordered on each agent, not here."
+msgstr "Después manda la cascada, que se ordena en cada agente, no aquí."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "If a provider fails, the next one is tried. If the problem is what is sent, for example a photo that is too big, the user is told."
+msgstr "Si un proveedor falla, se prueba el siguiente. Si el problema es lo que se envía, por ejemplo una foto demasiado grande, se avisa al usuario."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "Good to know:"
+msgstr "Conviene saber:"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "The name is technical. The alias is what the chat menu shows; if it is empty, the name is shown."
+msgstr "El nombre es técnico. El alias es lo que se ve en el menú del chat; si está vacío, sale el nombre."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "Write “(backup)” on the ones that are not the main one."
+msgstr "Indica «(respaldo)» en los que no sean el principal."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "An archived provider is skipped, but keeps its place in the chain. Archiving is better than deleting."
+msgstr "Un proveedor archivado se salta, pero conserva su sitio en la cascada. Es mejor archivar que borrar."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "Have at least two providers for each role, from different companies if possible. With only one there is no backup."
+msgstr "Ten al menos dos proveedores por rol, a ser posible de empresas distintas. Con uno solo no hay respaldo."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "What a person picks in the menu goes before all of this, if it holds the role, and their browser remembers it. If you change the order, each user may have to pick the new one once."
+msgstr "Lo que una persona elige en el menú va por delante de todo esto, si tiene el rol, y su navegador lo recuerda. Si cambias el orden, cada usuario puede tener que elegir el nuevo una vez."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "The model's cost comes from the provider or from AI → Connections → Model prices. Without a price, the cost shows as unknown and the cap in USD does not count it."
+msgstr "El coste lo da el proveedor o sale de AI → Conexiones → Precios de modelos. Sin precio, el coste sale como desconocido y el tope en USD no lo cuenta."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_form
+msgid "“Test Connection” checks the key and the model, not a real turn. Ask something in the chat too."
+msgstr "«Probar conexión» comprueba la clave y el modelo, no un turno real. Haz también una pregunta en el chat."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/utils/engine_skills.py:0
+msgid "This command takes no arguments, and you wrote “%s”."
+msgstr "Este comando no lleva argumentos, y has escrito «%s»."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/utils/engine_skills.py:0
+msgid "I did not understand “%(said)s”: it does not give a valid value for %(names)s."
+msgstr "No he entendido «%(said)s»: no da un valor válido para %(names)s."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/utils/engine_skills.py:0
+msgid "No AI could read “%s” right now. Exact values still work."
+msgstr "Ahora mismo ninguna IA ha podido leer «%s». Los valores exactos sí funcionan."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/utils/engine_skills.py:0
+msgid "I did not understand “%s”."
+msgstr "No he entendido «%s»."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/utils/engine_skills.py:0
+msgid "Valid example: %s"
+msgstr "Ejemplo válido: %s"
+
+#. module: pns_ai_mcp
+#: model:ai.provider.role,description:pns_ai_mcp.ai_provider_role_decision
+msgid "Answers a closed Choice (yes or none, with a confidence). Any model that chats can hold it; a provider with only this role goes first. Nobody holding it means no."
+msgstr "Responde una elección cerrada (sí o ninguna, con una confianza). Puede tenerlo cualquier modelo que converse; va primero el proveedor que solo tiene este rol. Si nadie lo tiene, cuenta como no."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
+msgid "the conversation model cannot do it: Audio, Embedding or Research; or"
+msgstr "el modelo de conversación no puede hacerlo: Audio, Embedding o Research; o"
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_provider_role_form
+msgid "another model does it better or cheaper: a light model for Parser or for Decision."
+msgstr "otro modelo lo hace mejor o más barato: un modelo ligero para Parser o para Decisión."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_provider.py:0
+msgid "works"
+msgstr "funciona"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_provider.py:0
+msgid "it did not answer with an option of the list"
+msgstr "no ha contestado con una opción de la lista"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/models/ai_provider.py:0
+msgid "\nDecision: %s"
+msgstr "\nDecisión: %s"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_skill_param_cache__learned_for
+msgid "Learned for"
+msgstr "Aprendida para"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,help:pns_ai_mcp.field_ai_skill_param_cache__learned_for
+msgid "Mark of the skill parameters when the phrase was learned. When they change, the phrase is learned again."
+msgstr "Marca de los parámetros del skill cuando se aprendió la frase. Si cambian, la frase se vuelve a aprender."

@@ -302,7 +302,8 @@ class TurnCloseMixin:
         raise ProviderConnectionError(
             _('The AI provider returned no content. The model '
               'may have been loaded with a context size smaller than '
-              'the prompt.')
+              'the prompt.'),
+            kind='empty',
         )
 
     def _tool_loop_blocked_progress(

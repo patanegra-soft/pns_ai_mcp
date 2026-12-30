@@ -167,6 +167,7 @@
                             <field name="total_tokens" readonly="1"/>
                             <field name="cost_display" readonly="1"/>
                             <field name="cost_usd" invisible="1"/>
+                            <field name="cost_state" invisible="1"/>
                             <field name="result_summary" readonly="1" nolabel="1" placeholder="Result summary..."/>
                         </group>
                     </group>

@@ -312,7 +312,15 @@ class AILog(models.Model):
         string='Cost (USD)',
         digits=(16, 8),
         readonly=True,
-        help='USD cost reported by the provider for this LLM step (when available).',
+        help='USD cost of this LLM step: the one the provider reported, or the '
+             'tokens at the price of the model.',
+    )
+    cost_state = fields.Selection(
+        [('known', 'Known'), ('unknown', 'Unknown')],
+        string='Cost state',
+        readonly=True,
+        help='Unknown: the provider did not report a cost and the model has '
+             'no price. The cost then shows as unknown, not as zero.',
     )
     cost_display = fields.Char(
         string='Cost',
@@ -329,14 +337,18 @@ class AILog(models.Model):
 
     # ── Computes ─────────────────────────────────────────────────────
 
-    @api.depends('cost_usd')
+    @api.depends('cost_usd', 'cost_state')
     def _compute_cost_display(self):
         from ..utils.usage_display import format_cost_label
         for rec in self:
-            if not rec.cost_usd:
-                rec.cost_display = ''
+            if rec.cost_usd or rec.cost_state == 'known':
+                label = format_cost_label(rec.env, rec.cost_usd)['label']
+                # Part of the turn has no price: at least this much.
+                rec.cost_display = (
+                    '≥ %s' % label if rec.cost_state == 'unknown' else label
+                )
             else:
-                rec.cost_display = format_cost_label(rec.env, rec.cost_usd)['label']
+                rec.cost_display = 'unknown' if rec.cost_state == 'unknown' else ''
 
     @api.depends('user_id', 'timestamp', 'endpoint', 'access_mode')
     def _compute_display_name(self):
@@ -826,6 +838,11 @@ class AILog(models.Model):
                         total_tokens = _tt
                     if cost_usd is None:
                         cost_usd = _cost
+                from ..utils.model_price import cost_state
+                _cost_state = cost_state(
+                    usage, cost_usd,
+                    prompt_tokens or completion_tokens or total_tokens,
+                )
 
                 # Capture remote IP centrally when the caller did not provide it.
                 from ..utils.mcp_logging import (
@@ -881,6 +898,7 @@ class AILog(models.Model):
                     'completion_tokens': completion_tokens,
                     'total_tokens': total_tokens,
                     'cost_usd': cost_usd,
+                    'cost_state': _cost_state or False,
                     'turn': turn[:8] if turn else None,
                     'turn_step': turn_step or 0,
                     'origin': origin,

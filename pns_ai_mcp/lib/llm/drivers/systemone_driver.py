@@ -14,7 +14,6 @@ class SystemOneDriver(LLMDriver):
     """POST a Choice question. Chat completion is refused."""
 
     chats = False
-    chooses = True
 
     def __init__(self):
         self.endpoint = ''

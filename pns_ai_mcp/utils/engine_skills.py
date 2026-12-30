@@ -32,6 +32,7 @@ class SkillsMixin:
         from .skill_help import build_slash_help_markdown
         card = build_slash_help_markdown(
             meta, rejected=rejected, reject_reason=reject_reason, asking=asking,
+            lang=self._resolve_user_locale(),
         )
         yield {'event': 'replace', 'content': card}
         if asking and skill_code:
@@ -48,6 +49,39 @@ class SkillsMixin:
             skill_code=skill_code,
             local=True,
         )
+
+    def _skill_reject_reason(self, meta, args, trace=None):
+        """What was not understood and one example that works, for the person."""
+        from odoo import _
+        from .skill_help import valid_example
+        context = {'lang': self._resolve_user_locale()}  # noqa: F841 — read by ``_``
+        trace = trace or {}
+        said = ' '.join((args or '').split())
+        if len(said) > 80:
+            said = '%s…' % said[:79]
+        refused = trace.get('refused') or []
+        if trace.get('why_not') == 'takes_no_arguments':
+            text = _('This command takes no arguments, and you wrote “%s”.') % said
+        elif refused:
+            schema = json.loads(meta.get('param_schema') or '{}')
+            names = [
+                str((schema.get(row['param']) or {}).get('label') or row['param'])
+                for row in refused
+            ]
+            text = _(
+                'I did not understand “%(said)s”: it does not give a valid '
+                'value for %(names)s.'
+            ) % {'said': said, 'names': ', '.join(names)}
+        elif trace.get('parser_called') and not trace.get('provider'):
+            text = _(
+                'No AI could read “%s” right now. Exact values still work.'
+            ) % said
+        else:
+            text = _('I did not understand “%s”.') % said
+        example = valid_example(meta)
+        if example:
+            text = '%s %s' % (text, _('Valid example: %s') % ('`%s`' % example))
+        return text
 
     def _param_provider_chain(self, provider, agent_code):
         """The agent's parser chain, then the turn provider, then its
@@ -87,6 +121,10 @@ class SkillsMixin:
         Reject only when leftover prose still has no formal key (caller
         paints help; never falls through to ReAct). Without a formal schema,
         leftover text travels as ``arguments``.
+
+        A reject carries ``_skill_args_trace``: whether the Parser was called
+        and, if not, why; who was tried; the raw reply; and each parameter
+        whose value was refused. The caller logs it.
         """
         raw = (args or '').strip()
         # Help/?/ayuda: never call the hybrid LLM.
@@ -100,7 +138,12 @@ class SkillsMixin:
             }
         policy = self._skill_args_policy(skill)
         if policy == 'none':
-            return {'_skill_args_reject': True} if raw else None
+            return {
+                '_skill_args_reject': True,
+                '_skill_args_trace': {
+                    'parser_called': False, 'why_not': 'takes_no_arguments',
+                },
+            } if raw else None
         schema_txt = (getattr(skill, 'param_schema', '') or '').strip()
         schema = None
         if schema_txt:
@@ -128,8 +171,17 @@ class SkillsMixin:
             named_schema_params,
             parse_and_validate_params,
             parse_skill_arguments,
+            refused_param_values,
             schema_needs_ai_resolution,
         )
+
+        trace = {'parser_called': False}
+
+        def _traced(params):
+            """The same params; a reject also says how it got there."""
+            if isinstance(params, dict) and params.get('_skill_args_reject'):
+                return dict(params, _skill_args_trace=dict(trace))
+            return params
 
         def _by_shape():
             """Formal tokens bound by their shape. Only when inference gave nothing."""
@@ -142,9 +194,14 @@ class SkillsMixin:
         # All named: the values are the answer. Anything unnamed is read by
         # the short call; a named value still wins on merge.
         det, all_named = named_schema_params(raw, schema)
+        trace['det'] = det
         if all_named:
-            return finalize_skill_params(det, schema, env=self.env) or None
+            trace['why_not'] = 'all_named'
+            return _traced(
+                finalize_skill_params(det, schema, env=self.env) or None,
+            )
         unresolved = ' '.join(raw.split())
+        trace['leftover'] = unresolved
 
         cached = None
         lookup = getattr(skill, '_lookup_param_cache', None)
@@ -161,8 +218,9 @@ class SkillsMixin:
             merged = merge_hybrid_params(
                 det, cached, schema, raw, policy, env=self.env,
             )
+            trace.update({'why_not': 'cached', 'cached': cached})
             if isinstance(merged, dict) and merged.get('_skill_args_reject'):
-                return merged
+                return _traced(merged)
             still_ai = schema_needs_ai_resolution(
                 merged, schema, raw, leftover=unresolved,
             )
@@ -188,15 +246,20 @@ class SkillsMixin:
                     )
                 except Exception:
                     pass
-                return finalize_skill_params(merged, schema, env=self.env)
+                return _traced(
+                    finalize_skill_params(merged, schema, env=self.env),
+                )
             det = dict(merged or {})
 
         chain = self._param_provider_chain(provider, agent_code)
         if not chain:
             det = dict(_by_shape(), **det)
+            trace.update({'why_not': 'no_provider', 'det': det})
             if skill_args_unmapped(raw, det, schema, policy):
-                return {'_skill_args_reject': True}
-            return finalize_skill_params(det or {}, schema, env=self.env) or None
+                return _traced({'_skill_args_reject': True})
+            return _traced(
+                finalize_skill_params(det or {}, schema, env=self.env) or None,
+            )
 
         attach_schema_choices(schema, self.env)
         from .agent_engine import HYBRID_PARAM_MAX_TOKENS, llm_json_completion_result
@@ -238,14 +301,24 @@ class SkillsMixin:
                 getattr(skill, 'code', '?'), raw[:80], (text or '')[:120],
             )
             det = dict(_by_shape(), **det)
+        trace.pop('why_not', None)
+        trace.update({
+            'parser_called': True,
+            'det': det,
+            'ai_raw': (text or '')[:800],
+            'provider': getattr(prov, 'name', '') or '',
+            'tried': tried,
+            'usage': piece or {},
+            'refused': refused_param_values(text, schema),
+        })
         merged = merge_hybrid_params(
             det, norm, schema, raw, policy, env=self.env,
         )
         if isinstance(merged, dict) and merged.get('_skill_args_reject'):
-            return merged
+            return _traced(merged)
         merged = finalize_skill_params(merged, schema, env=self.env)
         if isinstance(merged, dict) and merged.get('_skill_args_reject'):
-            return merged
+            return _traced(merged)
         remember = getattr(skill, '_remember_param_cache', None)
         if unresolved and callable(remember):
             try:
@@ -327,7 +400,9 @@ class SkillsMixin:
 
     def _skills_list_markdown(self, _agent_code):
         from .skill_help import build_builtin_commands_markdown
-        return build_builtin_commands_markdown()
+        return build_builtin_commands_markdown(
+            lang=self._resolve_user_locale(),
+        )
 
     def _triggered_skill_command(self, agent_code, message):
         """One skill whose own phrases hit this sentence, or None.
