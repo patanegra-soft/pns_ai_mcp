@@ -87,6 +87,7 @@ from .controller_helpers import (
 from ..utils.session_store import SessionStore
 from ..utils.mcp_correlation import (
     ensure_turn,
+    is_protocol,
     next_turn_step,
     bind_session_turn,
     next_turn_step_for_session,
@@ -164,7 +165,11 @@ class MCPServerController(http.Controller):
             # payload_type/context_type are no longer forwarded: ai.log derives its
             # functional category from primitive + endpoint.
             if 'ai.log' in env:
-                turn_id, turn_step = self._resolve_mcp_log_turn()
+                # A client that connects asks for no answer: its messages
+                # (discover, lists) are no step of any question.
+                turn_id = turn_step = None
+                if not is_protocol(request_type, tool_name):
+                    turn_id, turn_step = self._resolve_mcp_log_turn()
                 env['ai.log']._create_log_entry(
                     user_id=mcp_user_id,
                     operation_type=operation_type,

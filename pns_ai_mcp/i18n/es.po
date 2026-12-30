@@ -3733,6 +3733,8 @@ msgstr "Agente del manifiesto"
 #. module: pns_ai_mcp
 #: code:addons/pns_ai_mcp/models/ai_log.py:0
 #: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_log__category__protocol
+#: model:ir.model.fields.selection,name:pns_ai_mcp.selection__ai_log__flow__protocol
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_log_search
 msgid "Protocol"
 msgstr "Protocol"
 
@@ -14643,3 +14645,8 @@ msgstr "Aprendida para"
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_skill_param_cache__learned_for
 msgid "Mark of the skill parameters when the phrase was learned. When they change, the phrase is learned again."
 msgstr "Marca de los parámetros del skill cuando se aprendió la frase. Si cambian, la frase se vuelve a aprender."
+
+#. module: pns_ai_mcp
+#: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_log_search
+msgid "Without protocol"
+msgstr "Without protocol"
