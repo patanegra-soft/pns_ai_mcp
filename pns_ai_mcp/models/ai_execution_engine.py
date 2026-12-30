@@ -649,6 +649,19 @@ class AIExecutionEngine(models.AbstractModel):
                 turn = ctx_turn
         return turn, turn_step
 
+    def _with_log_turn(self):
+        """Work with no turn and no request behind (a cron, a job thread) opens
+        one, so the request, the failover and the answer are written on it."""
+        if (self.env.context or {}).get('mcp_turn'):
+            return self
+        from odoo.http import request as http_request
+        if http_request:
+            return self
+        from ..utils.mcp_correlation import new_turn_id, open_turn_steps
+        turn = new_turn_id()
+        open_turn_steps(turn)
+        return self.with_context(mcp_turn=turn)
+
     def _last_log_step(self, turn):
         if not turn or 'ai.log' not in self.env:
             return 0
@@ -1004,6 +1017,7 @@ class AIExecutionEngine(models.AbstractModel):
         :raises UserError: If all providers fail or context overflow detected
         """
         agent_code = self.env['ai.agent'].resolve_inference_agent_code(agent_code)
+        self = self._with_log_turn()
         provider_id = kwargs.pop('provider_id', None)
         need = kwargs.pop('need', None)
         if not need:
