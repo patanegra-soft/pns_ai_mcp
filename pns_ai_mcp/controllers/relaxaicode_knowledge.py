@@ -22,8 +22,11 @@ not given that text again.
 
 import hashlib
 import logging
+from datetime import timedelta
 
 import psycopg2
+
+from odoo.addons.pns_ai_mcp.utils.user_time import utc_now
 
 from .tools_context import _current_mcp_agent_code
 
@@ -33,6 +36,10 @@ _logger = logging.getLogger(__name__)
 # discovery for this turn itself, so the tool does not run it again. Any
 # host says so the same way; the tool never guesses from the controller.
 HOST_DISCOVERY_CTX = 'pns_ai_host_discovery'
+
+# The same question again without its turn code: up to when it is one turn.
+_TURN_STILL_MOVING = timedelta(minutes=2)
+_TURN_MAX_AGE = timedelta(minutes=30)
 
 KNOWLEDGE_HEADER = (
     "### [Odoo knowledge for this question]\n"
@@ -181,10 +188,51 @@ def join_turn(controller, turn, question, req=None):
     if not opened:
         return False
     last = Log.search([('turn', '=', code)], order='turn_step desc', limit=1)
+    _log_on_turn(req, code, last)
+    return True
+
+
+def _log_on_turn(req, code, last):
+    """This request's rows go on turn ``code``, after its ``last`` row."""
     req.mcp_turn = code
     counter = dict(getattr(req, 'mcp_turn_step_counter', None) or {})
     counter[code] = int(last.turn_step or 0)
     req.mcp_turn_step_counter = counter
+
+
+def resume_turn(controller, question, req=None):
+    """The client asks the same thing again and does not send the turn back.
+
+    Same user, same words, and that turn still moving a moment ago: it is one
+    question, so its rows stay together. Only where they are written changes;
+    discovery runs, because a client that lost the code may have lost the
+    knowledge too. Returns True when the turn goes on.
+    """
+    text = question.strip()[:480] if isinstance(question, str) else ''
+    env = _caller_env(controller) if text else None
+    if env is None or 'ai.log' not in env:
+        return False
+    if (env.context or {}).get(HOST_DISCOVERY_CTX):
+        return False
+    req = req if req is not None else _http_request()
+    if req is None:
+        return False
+    Log = env['ai.log'].sudo()
+    now = utc_now()
+    opened = Log.search([
+        ('user_id', '=', env.uid),
+        ('origin', '=', 'mcp_client'),
+        ('endpoint', '=', 'domain_index'),
+        ('user_prompt', '=', text),
+        ('timestamp', '>=', now - _TURN_MAX_AGE),
+    ], order='timestamp desc, id desc', limit=1)
+    if not opened or not opened.turn:
+        return False
+    last = Log.search(
+        [('turn', '=', opened.turn)], order='turn_step desc', limit=1)
+    if last.timestamp < now - _TURN_STILL_MOVING:
+        return False
+    _log_on_turn(req, opened.turn, last)
     return True
 
 

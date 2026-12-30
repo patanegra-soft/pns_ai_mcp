@@ -94,10 +94,21 @@ class InferenceAudit:
         uid = self.user_id
         if uid is None and self.env.user:
             uid = self.env.user.id
-        from .mcp_correlation import new_turn_id
-        turn = self.turn or new_turn_id()
+        from .mcp_correlation import claim_turn_step, new_turn_id
         try:
-            self.env['ai.execution.engine']._log_llm_inference(
+            # The turn it was given, else the one of the request it runs in
+            # (hearing a sentence and placing its fields are one turn), else
+            # its own.
+            engine = self.env['ai.execution.engine']
+            turn, step = self.turn, None
+            if not turn:
+                turn, step = engine._resolve_log_threading()
+            turn = turn or new_turn_id()
+            if not step:
+                step = claim_turn_step(
+                    turn, seed=lambda: engine._last_log_step(turn),
+                )
+            engine._log_llm_inference(
                 self.provider,
                 self.usage_acc,
                 endpoint=self.endpoint,
@@ -106,7 +117,7 @@ class InferenceAudit:
                 agent_code=self.agent_code,
                 log_mode=self.log_mode,
                 turn=turn,
-                turn_step=1,
+                turn_step=step,
                 user_prompt=self.user_prompt,
                 additional_info=self.additional_info,
                 content_preview=self.content_preview,

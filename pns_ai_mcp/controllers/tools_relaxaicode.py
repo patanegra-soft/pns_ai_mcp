@@ -37,6 +37,7 @@ from .relaxaicode_outcome import (
 )
 from .relaxaicode_knowledge import (
     join_turn,
+    resume_turn,
     knowledge_for_question,
     with_knowledge,
     with_turn,
@@ -152,6 +153,8 @@ def tool_relaxaicode(
     joined = join_turn(
         controller, arguments.get('odoo_question_turn'), question,
     )
+    if not joined:
+        resume_turn(controller, question)
     knowledge = '' if joined else knowledge_for_question(
         controller, question, arguments.get('odoo_protocol_fingerprint'),
     )
