@@ -144,6 +144,7 @@ class DiscoveryMixin:
                 'codes': None,
                 'model': reported,
                 'usage': answer.get('usage') or {},
+                'provider': provider,
                 'elapsed_ms': elapsed,
             }
         if chosen == CATALOG_PACK_CHOICE:
@@ -158,6 +159,7 @@ class DiscoveryMixin:
                 'catalog': descriptions,
                 'model': reported,
                 'usage': answer.get('usage') or {},
+                'provider': provider,
                 'elapsed_ms': elapsed,
             }
         return {
@@ -169,6 +171,7 @@ class DiscoveryMixin:
             'codes': codes_for_pack_choice(domain_entries, chosen),
             'model': reported,
             'usage': answer.get('usage') or {},
+            'provider': provider,
             'elapsed_ms': elapsed,
         }
 
@@ -218,6 +221,7 @@ class DiscoveryMixin:
         trace = {
             'choice': answer.get('choice'),
             'confidence': answer.get('confidence'),
+            'decided_by': provider.name,
         }
         return ([chosen] if chosen else []), trace
 
@@ -282,6 +286,7 @@ class DiscoveryMixin:
             'confidence': answer.get('confidence'),
             'model': answer.get('model') or model,
             'usage': answer.get('usage') or {},
+            'provider': provider,
             'elapsed_ms': elapsed,
         }
 
@@ -386,9 +391,10 @@ class DiscoveryMixin:
                 request_type='system',
                 user_prompt=(message or '')[:480],
                 agent_llm=topic.get('model') if topic.get('called') else None,
-                prompt_tokens=usage.get('input_tokens'),
-                completion_tokens=usage.get('output_tokens'),
+                provider_id=getattr(topic.get('provider'), 'id', None),
+                usage=usage or None,
                 prompt_data={
+                    'decided_by': getattr(topic.get('provider'), 'name', None),
                     'codes': [],
                     'prior': prior,
                     'matched': word_codes,
@@ -554,6 +560,7 @@ class DiscoveryMixin:
             declined = not topic.get('accepted')
             usage = topic.get('usage') or {}
             model = topic.get('model')
+            decider = topic.get('provider')
         elif decision.get('called'):
             route = 'decision'
             choice = decision.get('choice')
@@ -561,6 +568,7 @@ class DiscoveryMixin:
             declined = not decision.get('accepted')
             usage = decision.get('usage') or {}
             model = decision.get('model')
+            decider = decision.get('provider')
         else:
             route = 'deterministic'
             choice = None
@@ -568,6 +576,7 @@ class DiscoveryMixin:
             declined = False
             usage = {}
             model = None
+            decider = None
         summary = discovery_step_summary(
             route,
             domain_part,
@@ -582,9 +591,10 @@ class DiscoveryMixin:
             request_type='system',
             user_prompt=msg[:480],
             agent_llm=model,
-            prompt_tokens=usage.get('input_tokens'),
-            completion_tokens=usage.get('output_tokens'),
+            provider_id=getattr(decider, 'id', None),
+            usage=usage or None,
             prompt_data={
+                'decided_by': getattr(decider, 'name', None),
                 'codes': codes,
                 'ages': ages,
                 'prior': prior_in,

@@ -44,7 +44,7 @@ class AIProviderUsageWizard(models.TransientModel):
                 left = max(0.0, float(cap_usd) - float(usage['cost']))
                 remain = format_cost_label(self.env, left)['label']
             else:
-                remain = _('No cost reported; token cap applies if set')
+                remain = _('Unknown cost: this model has no price. The token cap applies if set')
         elif cap_is_set(cap_tokens):
             cap_txt = format_turn_tokens_label({'total_tokens': cap_tokens})
             left = max(0, int(cap_tokens) - int(usage.get('total_tokens') or 0))

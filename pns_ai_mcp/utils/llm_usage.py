@@ -155,6 +155,9 @@ def normalize_usage(usage):
     cost = extract_cost(usage)
     if cost is not None:
         out['cost'] = cost
+    if usage.get('cost_unknown'):
+        # Some call behind this usage has no price: ``cost`` is not all of it.
+        out['cost_unknown'] = True
     return out
 
 
@@ -173,6 +176,8 @@ def add_usage(acc, usage):
             acc[key] = int(acc.get(key) or 0) + int(piece[key])
     if 'cost' in piece:
         acc['cost'] = float(acc.get('cost') or 0.0) + float(piece['cost'])
+    if piece.get('cost_unknown'):
+        acc['cost_unknown'] = True
     return acc
 
 
@@ -191,6 +196,8 @@ def usage_since(now, before):
     cost = float(later.get('cost') or 0.0) - float(earlier.get('cost') or 0.0)
     if cost > 0:
         out['cost'] = cost
+    if later.get('cost_unknown'):
+        out['cost_unknown'] = True
     return out
 
 
