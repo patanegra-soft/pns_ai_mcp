@@ -203,6 +203,7 @@ def ask(monkeypatch):
 
     def run(*providers):
         engine = _engine_class()()
+        engine._with_log_turn = lambda: engine
         asked, rows = [], []
 
         class _Agents(dict):

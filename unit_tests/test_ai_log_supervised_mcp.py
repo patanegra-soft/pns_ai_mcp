@@ -66,8 +66,18 @@ def test_discovery_asked_by_an_mcp_client_paints_as_discovery():
     log = _read('common', 'models', 'ai_log.py')
     body = log.split('def _compute_flow', 1)[1].split('\n    def ', 1)[0]
     first = body.index("ep == 'domain_index'")
-    assert first < body.index("rec.flow = 'external'")
+    assert first < body.index("else 'external'")
+    assert "rec.flow = 'protocol' if is_protocol(prim, ep)" in body
     assert '_align_mcp_discovery_flow()' in log
+
+
+def test_connecting_is_hidden_until_somebody_wants_it():
+    for stack in ('owl1', 'owl2', 'owl3'):
+        view = _read('stacks', stack, 'pns_ai_mcp', 'views', 'ai_log_views.xml')
+        assert view.count("'search_default_without_protocol': 1") == 2, stack
+        # One group: with both on, the list shows everything.
+        group = view.split('name="without_protocol"', 1)[1].split('<separator/>', 1)[0]
+        assert 'name="protocol"' in group, stack
 
 
 def test_a_partial_read_never_claims_an_absence():

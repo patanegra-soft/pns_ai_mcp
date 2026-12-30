@@ -9,7 +9,6 @@ One ZIP with optional nested payloads. Import applies only what is present;
 """
 from __future__ import annotations
 
-import datetime as _dt
 import io
 import json
 import zipfile
@@ -28,6 +27,7 @@ from .config_backup import (
     import_partial,
 )
 from .import_export_guard import ensure_ai_admin
+from .user_time import utc_now
 
 BUNDLE_WHAT = 'pns.ai.artifact.bundle'
 
@@ -148,7 +148,7 @@ def export_bundle(
 
         manifest = {
             'what': BUNDLE_WHAT,
-            'exported_at': _dt.datetime.utcnow().replace(microsecond=0).isoformat() + 'Z',
+            'exported_at': utc_now().replace(microsecond=0).isoformat() + 'Z',
             'source_database': env.cr.dbname,
             'export_tag': tag,
             'export_artifact': artifact_slug,

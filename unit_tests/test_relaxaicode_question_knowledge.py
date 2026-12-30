@@ -6,10 +6,11 @@ import importlib.util
 import json
 import sys
 import types
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from _load_addon import addon_file, relaxaicode_source
+from _load_addon import addon_file, load_module, relaxaicode_source
 
 _PKG = '_pns_rq_pkg'
 
@@ -25,6 +26,15 @@ def knowledge(monkeypatch):
     )
     monkeypatch.setitem(sys.modules, _PKG, pkg)
     monkeypatch.setitem(sys.modules, _PKG + '.tools_context', tools_context)
+    for parent in ('odoo', 'odoo.addons', 'odoo.addons.pns_ai_mcp', 'odoo.addons.pns_ai_mcp.utils'):
+        if parent not in sys.modules:
+            stub = types.ModuleType(parent)
+            stub.__path__ = []
+            monkeypatch.setitem(sys.modules, parent, stub)
+    monkeypatch.setitem(
+        sys.modules, 'odoo.addons.pns_ai_mcp.utils.user_time',
+        load_module('user_time', 'utils', 'user_time.py'),
+    )
     try:
         import psycopg2  # noqa: F401
     except ImportError:
@@ -245,6 +255,52 @@ def test_a_host_turn_is_never_joined_from_the_arguments(knowledge):
     env = _LogEnv(_OPEN, context={knowledge.HOST_DISCOVERY_CTX: True})
     req = _Req('HOST')
     assert not knowledge.join_turn(_Controller(env), 'K7Q2', 'who owes us money?', req=req)
+
+
+class _Recent:
+    """``ai.log`` where one question was opened ``ago`` and its last row is ``idle`` old."""
+
+    def __init__(self, uid=7, question='who owes us money?', idle=5):
+        self.uid, self.question, self.idle = uid, question, idle
+
+    def sudo(self):
+        return self
+
+    def search(self, domain, order=None, limit=None):
+        want = {field: value for field, _op, value in domain}
+        if 'user_prompt' in want and (
+            want['user_prompt'] != self.question or want['user_id'] != self.uid
+        ):
+            return _NoRow()
+        row = _LogRow(3)
+        row.turn = 'K7Q2'
+        row.timestamp = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(seconds=self.idle)
+        return row
+
+
+@pytest.mark.parametrize('log, uid, question, resumed', [
+    (_Recent(), 7, 'who owes us money?', True),
+    (_Recent(), 7, 'list the overdue invoices', False),
+    (_Recent(), 8, 'who owes us money?', False),  # someone else asked it
+    (_Recent(idle=600), 7, 'who owes us money?', False),  # asked again later
+    (_Recent(), 7, '', False),
+])
+def test_the_same_question_without_its_code_goes_on_in_its_turn(
+    knowledge, log, uid, question, resumed,
+):
+    env = _LogEnv([], uid=uid)
+    env._log = log
+    req = _Req('NEW1')
+    assert knowledge.resume_turn(_Controller(env), question, req=req) is resumed
+    assert req.mcp_turn == ('K7Q2' if resumed else 'NEW1')
+    if resumed:
+        assert req.mcp_turn_step_counter == {'K7Q2': 3}
+
+
+def test_a_client_that_connects_opens_no_turn():
+    src = addon_file('controllers', 'main.py').read_text(encoding='utf-8')
+    body = src.split('def _log_mcp_operation(', 1)[1].split('\n    def ', 1)[0]
+    assert 'if not is_protocol(request_type, tool_name):' in body
 
 
 def test_the_outside_client_is_told_its_turn(knowledge):

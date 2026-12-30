@@ -27,6 +27,11 @@ def resolve_tzinfo(tz_name):
     return timezone.utc
 
 
+def utc_now():
+    """Now in UTC with no timezone attached, as Odoo stores dates."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 def user_local_now(tz_name=None):
     """Aware ``datetime`` in the user's timezone (now)."""
     return datetime.now(resolve_tzinfo(tz_name))

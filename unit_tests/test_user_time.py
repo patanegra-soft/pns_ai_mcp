@@ -4,7 +4,9 @@
 """User-session clock helpers (no Odoo runtime)."""
 from __future__ import annotations
 
-from datetime import timezone
+import re
+from datetime import datetime, timezone
+from pathlib import Path
 
 from _load_addon import load_module
 
@@ -45,3 +47,19 @@ def test_user_local_now_is_aware():
     now = ut.user_local_now('UTC')
     assert now.tzinfo is not None
     assert now.utcoffset() == timezone.utc.utcoffset(now)
+
+
+def test_utc_now_is_utc_without_a_timezone():
+    before = datetime.now(timezone.utc).replace(tzinfo=None)
+    now = ut.utc_now()
+    assert now.tzinfo is None
+    assert before <= now <= datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def test_nobody_asks_the_time_the_way_python_retires():
+    common = Path(__file__).resolve().parents[1] / 'common'
+    old = re.compile(r'\b(utcnow|utcfromtimestamp)\b')
+    assert [
+        str(path.relative_to(common)) for path in sorted(common.rglob('*.py'))
+        if old.search(path.read_text(encoding='utf-8'))
+    ] == []

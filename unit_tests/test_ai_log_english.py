@@ -121,7 +121,7 @@ def test_short_log_columns_take_their_width_from_the_arch():
         views = _read('stacks', stack, 'pns_ai_mcp', 'views', 'ai_log_views.xml')
         trees = views.split('id="action_ai_log"', 1)[0]
         assert trees.count('class="o_mcp_flow_icon_cell" width="16px"') == 2
-        assert trees.count('name="turn" string="Turn" readonly="1" optional="show" width="52px"') == 2
+        assert trees.count('name="turn" string="Turn" readonly="1" optional="show" width="72px"') == 2
         assert trees.count('name="turn_step" string="Step" readonly="1" optional="show" width="36px"') == 2
         assert trees.count('name="remote_ip" string="IP" readonly="1" optional="show" width="96px"') == 2
         assert 'name="cost_display" string="Cost" readonly="1" optional="show" width="60px"' in trees

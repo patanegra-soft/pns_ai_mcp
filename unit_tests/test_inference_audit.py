@@ -20,7 +20,9 @@ def test_inference_audit_module_exports_context_manager():
     assert "log_mode == 'accumulate'" in src
     flush = src.split('def flush')[1].split('def get_inference_audit')[0]
     assert 'new_turn_id' in flush
-    assert 'turn_step=1' in flush
+    assert '_resolve_log_threading()' in flush
+    assert 'claim_turn_step(' in flush
+    assert 'turn_step=1' not in flush
 
 
 def test_spoken_fields_opens_its_own_turn():
@@ -80,17 +82,10 @@ def test_ai_log_user_usage_summary_method():
     src = (_ROOT / 'common' / 'models' / 'ai_log.py').read_text(encoding='utf-8')
     assert 'def get_user_usage_summary' in src
     assert 'domain=None' in src
-    assert 'merged = base + exclude' in src
     assert 'odoo.osv' not in src
-    assert 'read_sums(self, merged' in src
+    assert 'read_sums(self, base' in src
     assert 'spend_label' in src
     assert "'filtered'" in src
-    assert '_USAGE_SUMMARY_EXCLUDE_ENDPOINTS' in src
-    # Extract the exclude tuple body and check round endpoints only.
-    block = src.split('_USAGE_SUMMARY_EXCLUDE_ENDPOINTS = (', 1)[1].split(')', 1)[0]
-    assert 'llm_orchestration' in block
-    assert 'llm_response' in block
-    assert 'orchestration_summary' not in block
 
 
 def test_metering_doc_no_child_rows_rule():

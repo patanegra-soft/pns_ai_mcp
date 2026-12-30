@@ -53,7 +53,7 @@ def test_idle_sessions_are_purged_by_last_activity():
     create = _STORE[start:_STORE.index('def get(', start)]
     assert 'self.cleanup_expired()' in create
     pending = _STORE[_STORE.index('def get_pending'):_STORE.index('def close')]
-    assert 'session.touched_at = datetime.utcnow()' in pending
+    assert 'session.touched_at = utc_now()' in pending
     cleanup = _STORE[_STORE.index('def cleanup_expired'):]
     assert 'session.touched_at' in cleanup
     assert 'session.created_at' not in cleanup

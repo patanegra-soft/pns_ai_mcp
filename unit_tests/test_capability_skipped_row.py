@@ -43,7 +43,7 @@ def test_both_stacks_grey_the_row_out():
             _ROOT / 'stacks' / stack / 'pns_ai_mcp' / 'views'
             / 'ai_log_views.xml'
         ).read_text(encoding='utf-8')
-        assert xml.count('decoration-muted="flow == \'skipped\'"') == 2
+        assert xml.count('decoration-muted="flow in (\'skipped\', \'protocol\')"') == 2
         assert xml.count("'failover', 'external', 'skipped'") == 2
 
 

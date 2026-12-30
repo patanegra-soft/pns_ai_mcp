@@ -11,18 +11,33 @@ _mcp_correlation = load_module('mcp_correlation', 'utils', 'mcp_correlation.py')
 
 def test_new_turn_id_format():
     tid = _mcp_correlation.new_turn_id()
-    assert len(tid) == 4
-    assert re.match(r'^[A-Z0-9]{4}$', tid)
+    assert re.match(r'^[A-Z0-9]{6}$', tid)
+    assert _mcp_correlation.turn_code(tid) == tid
+
+
+def test_a_word_or_a_date_is_no_turn_code():
+    code = _mcp_correlation.turn_code
+    assert code('k7q2ma') == code('K7Q2MA-3') == 'K7Q2MA'
+    assert code('VWVN-2') == 'VWVN'  # written before
+    for text in ('madrid', '202612', 'MADRID-3', 'K7Q2M', '', None):
+        assert code(text) == ''
+
+
+def test_connecting_is_protocol_and_a_failed_call_is_not():
+    assert _mcp_correlation.is_protocol('system', 'tools/list')
+    assert not _mcp_correlation.is_protocol('system', 'tools/call')
+    assert not _mcp_correlation.is_protocol('system', 'domain_index')
+    assert not _mcp_correlation.is_protocol('tool', 'relaxaicode')
 
 
 def test_prefixed_turn_cannot_group_with_a_chatboo_chip():
     chip = _mcp_correlation.new_turn_id()
     walkie = _mcp_correlation.new_turn_id(prefix='S')
-    assert re.match(r'^[A-Z0-9]{4}$', chip)
-    assert re.match(r'^S[A-Z0-9]{4}$', walkie)
+    assert re.match(r'^[A-Z0-9]{6}$', chip)
+    assert re.match(r'^S[A-Z0-9]{6}$', walkie)
     assert len(walkie) != len(chip)
     dirty = _mcp_correlation.new_turn_id(prefix='s-')
-    assert re.match(r'^S[A-Z0-9]{4}$', dirty)
+    assert re.match(r'^S[A-Z0-9]{6}$', dirty)
 
 
 def test_ensure_turn_uses_the_request_prefix():
@@ -34,7 +49,7 @@ def test_ensure_turn_uses_the_request_prefix():
     req.mcp_turn_prefix = 'S'
     req.mcp_turn_step_counter = None
     tid = _mcp_correlation.ensure_turn(req)
-    assert re.match(r'^S[A-Z0-9]{4}$', tid)
+    assert re.match(r'^S[A-Z0-9]{6}$', tid)
     assert req.mcp_turn == tid
 
 

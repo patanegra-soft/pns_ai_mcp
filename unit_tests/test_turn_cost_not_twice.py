@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: Apache-2.0
 # Copyright (C) 2026 Patanegra Soft <https://patanegra.com>
-"""A turn leaves its rounds and its total in the log. Nobody adds up both."""
+"""Each call keeps its cost; the closing row says the total and does not add it."""
 from __future__ import annotations
 
-import ast
 import re
 
-from _load_addon import addon_file, engine_source
+from _load_addon import addon_file, engine_source, load_module
+
+_SPEND = load_module('turn_spend', 'utils', 'turn_spend.py')
 
 _LOG = addon_file('models', 'ai_log.py').read_text(encoding='utf-8')
 _PROVIDER = addon_file('models', 'ai_provider.py').read_text(encoding='utf-8')
@@ -18,7 +19,7 @@ TURN = [
     {'endpoint': 'llm_response', 'provider': 7, 'cost_usd': 1.0},
     {'endpoint': 'llm_orchestration', 'provider': 7, 'cost_usd': 0.0},
     {'endpoint': 'llm_response', 'provider': 7, 'cost_usd': 2.0},
-    {'endpoint': 'orchestration_summary', 'provider': None, 'cost_usd': 3.0},
+    {'endpoint': 'orchestration_summary', 'provider': None, 'cost_usd': 0.0},
 ]
 
 
@@ -42,11 +43,51 @@ def test_the_total_of_a_turn_with_rounds_names_no_provider():
     assert 'provider' not in call
 
 
-def test_the_list_banner_counts_the_total_only():
-    found = re.search(r'_USAGE_SUMMARY_EXCLUDE_ENDPOINTS = (\(.*?\n    \))', _LOG, re.S)
-    excluded = ast.literal_eval(found.group(1))
-    assert sum(r['cost_usd'] for r in TURN if r['endpoint'] not in excluded) == 3.0
-    assert '_USAGE_SUMMARY_EXCLUDE_ENDPOINTS' in _body(_LOG, 'get_user_usage_summary')
+def test_the_list_banner_adds_every_row():
+    body = _body(_LOG, 'get_user_usage_summary')
+    assert 'read_sums(self, base,' in body and 'exclude' not in body
+    assert sum(r['cost_usd'] for r in TURN) == 3.0
+
+
+def test_the_close_keeps_only_what_no_round_has():
+    total = {'prompt_tokens': 30, 'completion_tokens': 6, 'total_tokens': 36, 'cost_usd': 3.25}
+    rounds = {'prompt_tokens': 20, 'completion_tokens': 5, 'total_tokens': 25, 'cost_usd': 3.0}
+    own = _SPEND.own_spend(total, rounds)
+    assert own == {'prompt_tokens': 10, 'completion_tokens': 1, 'total_tokens': 11, 'cost_usd': 0.25}
+    # The turn also has a decision of its own, which is no round.
+    spent = dict(rounds, cost_usd=3.5, total_tokens=27)
+    whole = _SPEND.turn_total(own, spent)
+    assert whole['cost_usd'] == 3.75 and whole['total_tokens'] == 38
+
+
+def test_a_turn_of_rounds_only_leaves_the_close_at_zero():
+    spent = {'prompt_tokens': 9, 'completion_tokens': 1, 'total_tokens': 10, 'cost_usd': 0.1 + 0.2}
+    assert not any(_SPEND.own_spend(dict(spent, cost_usd=0.3), spent).values())
+    assert not any(_SPEND.own_spend({'cost_usd': None}, spent).values())
+
+
+def test_the_result_ends_with_the_total():
+    text = _SPEND.with_total('Turn completed · 2 LLM round(s)', '10 tokens · 0.30 USD')
+    assert text == 'Turn completed · 2 LLM round(s) · turn total 10 tokens · 0.30 USD'
+    assert _SPEND.with_total('Turn completed', '') == 'Turn completed'
+
+
+class _Cursor:
+    def __init__(self, last, taken):
+        self.row, self.queries = (last, taken), []
+
+    def execute(self, query, params=None):
+        self.queries.append(query)
+
+    def fetchone(self):
+        return self.row
+
+
+def test_two_calls_at_once_do_not_share_a_step():
+    cr = _Cursor(4, True)
+    assert _SPEND.free_step(cr, 'AB12', 4) == 5
+    assert 'pg_advisory_xact_lock' in cr.queries[0]
+    assert _SPEND.free_step(_Cursor(3, False), 'AB12', 4) == 4
 
 
 def test_the_list_does_not_add_the_column_up():
