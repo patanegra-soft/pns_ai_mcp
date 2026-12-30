@@ -48,10 +48,12 @@ def _cache_ttl_from_headers(headers, max_ttl=604800):
         exp = headers.get('Expires')
         if exp:
             from email.utils import parsedate_to_datetime
-            import datetime as _dt
+            from odoo.addons.pns_ai_mcp.utils.user_time import utc_now
             dt = parsedate_to_datetime(exp)
             if dt is not None:
-                now = _dt.datetime.now(dt.tzinfo) if dt.tzinfo else _dt.datetime.utcnow()
+                if dt.tzinfo:
+                    dt = (dt - dt.utcoffset()).replace(tzinfo=None)
+                now = utc_now()
                 return max(0, min(int((dt - now).total_seconds()), max_ttl))
         return 0
     except Exception:
