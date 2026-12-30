@@ -168,21 +168,43 @@ def relative_param_keys(norm):
     return tuple(out)
 
 
-def param_cache_payload(norm):
-    """IA-filled params worth storing. Relative keys are omitted.
+_YEAR_IN_VALUE = re.compile(r'(?<!\d)((?:19|20)\d\d)(?=(?:\d{4})?(?!\d))')
+
+
+def day_bound_param_keys(params, leftover, day):
+    """Keys whose value depends on ``day``, the day the phrase was read.
+
+    The IA marks those in ``_relative``, but it can forget. Seen without a
+    word list: the value carries a year the phrase does not write, or it
+    names that very day («up to now»). An amount that looks like a year is
+    only asked again.
+    """
+    written = {int(y) for y in re.findall(r'(?<!\d)\d{4}(?!\d)', str(leftover or ''))}
+    stamps = (day.isoformat(), day.strftime('%Y%m%d'))
+    out = []
+    for key, val in (params or {}).items():
+        text = json.dumps(val, ensure_ascii=False, default=str)
+        years = {int(y) for y in _YEAR_IN_VALUE.findall(text)}
+        if years - written or any(stamp in text for stamp in stamps):
+            out.append(key)
+    return tuple(out)
+
+
+def param_cache_payload(norm, leftover, day):
+    """IA-filled params worth storing, or None.
 
     A leftover whose referent is not stable (time phrase or live ranking)
-    must be re-read by IA on the next invoke (one call). Stable keys
-    (codes, names, ISO dates) stay cached.
+    must be re-read by IA on the next invoke (one call). The whole phrase:
+    with only its stable half stored, the missing key would silently take
+    its default.
     """
     if not isinstance(norm, dict) or norm.get('_skill_args_reject'):
         return None
-    skip = set(relative_param_keys(norm))
+    if relative_param_keys(norm) or day_bound_param_keys(norm, leftover, day):
+        return None
     out = {}
     for key, val in norm.items():
         if str(key).startswith('_') or val in (None, '', []):
-            continue
-        if key in skip:
             continue
         out[key] = val
     return out or None

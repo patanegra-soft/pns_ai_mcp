@@ -2,6 +2,56 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1124_owl2-3.1.1124_owl3-3.1.1124 (2026-12-30)
+
+- Comandos: una frase aprendida por la IA se vuelve a aprender cuando cambian los parámetros de su skill, en vez de volver con el formato viejo. Las que escribió una persona se quedan.
+
+## owl1-3.1.1123_owl2-3.1.1123_owl3-3.1.1123 (2026-12-30)
+
+- Comandos: lo que depende del día en que se pregunta (el año pasado, este mes, hasta hoy) ya no se recuerda, y no se queda viejo al cambiar de año. Una frase que mezclaba un periodo con otra cosa ya no cae en el periodo por defecto. Las frases aprendidas antes de esta versión se vuelven a aprender la próxima vez; las que escribió una persona se quedan.
+
+## owl1-3.1.1122_owl2-3.1.1122_owl3-3.1.1122 (2026-12-30)
+
+- El rol Decisión es cosa del registro del proveedor, no de un protocolo. Puede tenerlo cualquier proveedor cuyo modelo converse; se pone y se quita en sus ajustes, y Probar conexión dice si ese modelo contesta con una opción de la lista.
+- Protocolos de tipo OpenAI: si un modelo rechaza la temperatura, se le vuelve a preguntar sin ella.
+
+## owl1-3.1.1121_owl2-3.1.1121_owl3-3.1.1121 (2026-12-30)
+
+- Comandos: cuando no se entienden los argumentos, la respuesta dice qué parte, para qué parámetro, y pone un ejemplo que funciona. La ficha sale ya en el idioma de la persona.
+- Comandos: un valor que da la IA y el parámetro no admite se rechaza; ya no se ejecuta con el valor por defecto como si no se hubiera pedido nada.
+- Historial: un comando rechazado guarda si se llamó al Parser y, si no, por qué; a quién se probó; qué contestó; y qué valor se rechazó.
+
+## owl1-3.1.1120_owl2-3.1.1120_owl3-3.1.1120 (2026-12-30)
+
+- Proveedores y Roles de proveedor: una ayuda plegable dice quién contesta, cuándo merece la pena un especialista y qué pasa si nadie tiene un rol.
+
+## owl1-3.1.1119_owl2-3.1.1119_owl3-3.1.1119 (2026-12-30)
+
+- Decisiones: cualquier modelo que converse ya puede tener el rol Decisión, y solo contesta con una opción de la lista o con ninguna.
+- Con dos proveedores de decisión, va primero el que solo decide, esté donde esté; al otro se le pregunta solo si el primero falla o tarda demasiado, nunca cuando dice que no.
+- Historial: la decisión dice qué proveedor la tomó y cuánto costó, y cada fallo deja su línea.
+
+## owl1-3.1.1118_owl2-3.1.1118_owl3-3.1.1118 (2026-12-30)
+
+- Coste: un proveedor que solo contesta con tokens (Anthropic) ya tiene su coste, con el precio de cada modelo: IA → Conexiones → Precios de modelos. Los tokens normales, los de escritura y los de lectura de caché pagan cada uno su precio, y un texto largo el suyo. Los precios vienen puestos y se pueden cambiar.
+- Un coste que no se sabe sale como desconocido, no vacío ni cero.
+- El tope mensual en USD ya funciona también con esos proveedores.
+
+## owl1-3.1.1117_owl2-3.1.1117_owl3-3.1.1117 (2026-12-30)
+
+- Cuando el problema es lo que se ha enviado (una foto demasiado grande, un formato que la IA no lee, un texto demasiado largo), la respuesta llega enseguida y dice qué hacer, en vez de probar lo mismo con todos los proveedores.
+- Cuando fallan todos los proveedores, la respuesta da la causa del primer fallo.
+- Un fallo que el proveedor manda dentro de una respuesta ya abierta se cuenta como lo que es, no como una respuesta vacía.
+
+## owl1-3.1.1116_owl2-3.1.1116_owl3-3.1.1116 (2026-12-30)
+
+- Fotos: lo que se envía a la IA se prepara antes, así que una foto con muchos píxeles ya no pasa del límite del proveedor aunque el archivo pese poco. El adjunto se queda como llegó.
+- Historial: cuando falla un proveedor, la línea guarda el error original, también en el último de la cascada.
+
+## owl1-3.1.1115_owl2-3.1.1115_owl3-3.1.1115 (2026-12-29)
+
+- Sin cambios para quien lo usa: se comporta como la 3.1.1113.
+
 ## owl1-3.1.1113_owl2-3.1.1113_owl3-3.1.1113 (2026-12-27)
 
 - Chat: cuando una pregunta necesita más pasos de los que permite el agente, la respuesta ya no se corta en silencio con «Aquí lo tienes». La IA contesta con lo que tiene y dice qué partes se quedan sin hacer, para pedirlas de nuevo. Si esa última respuesta falla, un aviso fijo dice que hay partes sin hacer.
