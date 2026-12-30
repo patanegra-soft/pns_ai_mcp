@@ -89,7 +89,3 @@ class TestSessionDownload(TransactionCase):
         }, 'a.pdf', 50)
         self.assertFalse(meta['stored'])
         self.assertEqual(meta['reason'], 'no_session')
-
-
-if __name__ == '__main__':
-    unittest.main()

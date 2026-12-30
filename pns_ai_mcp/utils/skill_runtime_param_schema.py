@@ -9,6 +9,8 @@ import hashlib
 import json
 import re
 
+from .mcp_correlation import turn_code
+
 
 # Parameters: deterministic first (`parse_skill_arguments` + relative dates
 # in ``skill_dates``). If the skill declares ``param_schema`` and free text
@@ -394,14 +396,11 @@ def param_rows_fingerprint(rows):
     return json.dumps(parts, ensure_ascii=False)
 
 
-_TURN_CHIP_RE = re.compile(r'^[A-Za-z0-9]{4}(?:-\d+)?$')
-
-
 def help_without_turn_chips(text):
-    """Drop 4-character turn chips (``PMCZ``) from trainer/help prose."""
+    """Drop turn chips (``K7Q2MA``) from trainer/help prose."""
     kept = [
         part for part in (text or '').split()
-        if part and not _TURN_CHIP_RE.match(part)
+        if part and not turn_code(part)
     ]
     return ' '.join(kept).strip()
 
@@ -422,7 +421,7 @@ def is_placeholder_skill_help(text, *names):
             return True
         if n_compact and compact.startswith(n_compact):
             rest = compact[len(n_compact):]
-            if _TURN_CHIP_RE.match(rest):
+            if turn_code(rest):
                 return True
     return False
 

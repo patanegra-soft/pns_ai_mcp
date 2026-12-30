@@ -129,11 +129,11 @@ def export_config(env, include_secrets=False):
     Returns:
         dict ready for ``json.dumps``.
     """
-    import datetime as _dt
+    from .user_time import utc_now
 
     data = {
         'what': WHAT,
-        'exported_at': _dt.datetime.utcnow().replace(microsecond=0).isoformat() + 'Z',
+        'exported_at': utc_now().replace(microsecond=0).isoformat() + 'Z',
         'include_secrets': bool(include_secrets),
         'providers': _export_providers(env, include_secrets),
         'provider_roles': _export_provider_roles(env),

@@ -2,6 +2,26 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1128_owl2-3.1.1128_owl3-3.1.1128 (2026-12-30)
+
+- Interno: la hora se pide como Python recomienda ahora; así una versión futura de Python que retire la forma antigua no rompe el módulo.
+
+## owl1-3.1.1127_owl2-3.1.1127_owl3-3.1.1127 (2026-12-30)
+
+- Arreglo: desde la 3.1.1126 fallaba cualquier consulta de la IA a los datos de Odoo («resume_turn is not defined»).
+
+## owl1-3.1.1126_owl2-3.1.1126_owl3-3.1.1126 (2026-12-30)
+
+- Historial: lo que un cliente externo manda para conectarse es ahora del tipo Protocol. La lista se abre sin ello; quita el filtro «Without protocol», o añade «Protocol», para verlo.
+- El código de turno tiene seis caracteres en vez de cuatro: dos preguntas ya no acaban bajo el mismo código. Los de antes siguen valiendo.
+
+## owl1-3.1.1125_owl2-3.1.1125_owl3-3.1.1125 (2026-12-30)
+
+- Historial: cada llamada guarda su coste y el último paso del turno dice el total en su resultado. Agrupar por turno, o sumar la lista, da ya lo gastado de verdad. Las filas de antes las corrige la actualización.
+- Historial: un cliente externo que se conecta ya no abre un turno por cada mensaje suyo; salen sin turno.
+- Historial: dos llamadas a la vez ya no comparten paso, y una pregunta repetida sin su código sigue en su turno mientras ese turno esté en marcha.
+- Historial: lo que un teléfono o un formulario pide a la IA de una vez queda en un solo turno, y el trabajo de fondo también tiene el suyo.
+
 ## owl1-3.1.1124_owl2-3.1.1124_owl3-3.1.1124 (2026-12-30)
 
 - Comandos: una frase aprendida por la IA se vuelve a aprender cuando cambian los parámetros de su skill, en vez de volver con el formato viejo. Las que escribió una persona se quedan.
