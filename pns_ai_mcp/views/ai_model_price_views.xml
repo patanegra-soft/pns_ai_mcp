@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ai_model_price_tree" model="ir.ui.view">
+        <field name="name">ai.model.price.tree</field>
+        <field name="model">ai.model.price</field>
+        <field name="arch" type="xml">
+            <tree string="Model prices" class="o_pns_list">
+                <field name="name" optional="show"/>
+                <field name="input" optional="show"/>
+                <field name="cache_write" optional="show"/>
+                <field name="cache_read" optional="show"/>
+                <field name="output" optional="show"/>
+                <field name="threshold" optional="show"/>
+                <field name="source" optional="show"/>
+            </tree>
+        </field>
+    </record>
+
+    <record id="view_ai_model_price_form" model="ir.ui.view">
+        <field name="name">ai.model.price.form</field>
+        <field name="model">ai.model.price</field>
+        <field name="arch" type="xml">
+            <form string="Model price">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="source"/>
+                        <field name="active"/>
+                    </group>
+                    <group string="USD per million tokens">
+                        <field name="input"/>
+                        <field name="cache_write"/>
+                        <field name="cache_read"/>
+                        <field name="output"/>
+                    </group>
+                    <group string="Long prompts">
+                        <field name="threshold"/>
+                        <field name="over_input" attrs="{'invisible': [('threshold', '=', 0)]}"/>
+                        <field name="over_cache_write" attrs="{'invisible': [('threshold', '=', 0)]}"/>
+                        <field name="over_cache_read" attrs="{'invisible': [('threshold', '=', 0)]}"/>
+                        <field name="over_output" attrs="{'invisible': [('threshold', '=', 0)]}"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_ai_model_price_search" model="ir.ui.view">
+        <field name="name">ai.model.price.search</field>
+        <field name="model">ai.model.price</field>
+        <field name="arch" type="xml">
+            <search string="Model prices">
+                <field name="name"/>
+                <separator/>
+                <filter name="inactive" string="Archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ai_model_price" model="ir.actions.act_window">
+        <field name="name">Model prices</field>
+        <field name="res_model">ai.model.price</field>
+        <field name="view_mode">tree,form</field>
+        <field name="help" type="html">
+            <p>Some providers answer with the cost of each call; others only with the tokens. For those, the cost comes from the price written here. A model without a price is logged with an unknown cost, not with zero.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_ai_model_price"
+              name="Model prices"
+              parent="pns_ai_mcp.menu_ai_connections"
+              action="action_ai_model_price"
+              sequence="6"
+              groups="pns_ai_mcp.group_ai_admin"/>
+    <record id="menu_ai_model_price" model="ir.ui.menu">
+        <field name="name">Model prices</field>
+    </record>
+</odoo>

@@ -227,14 +227,15 @@ class LLMDriver(ABC):
     Non-OpenAI drivers (like Anthropic) must convert their native response
     to this shape before returning.
 
-    ``chats`` and ``chooses`` say which turns this protocol can serve.
-    A provider tick the driver cannot honour fails on save.
+    ``chats`` is False for a protocol that only answers a closed choice.
+    Whoever chats can also choose (``choose``): a new driver gets it for free.
+    ``chat_completion`` may receive ``json_schema`` and ``disable_thinking``;
+    a driver without them ignores them.
     ``endpoint_path``: the path this protocol posts to, as typed. An
     endpoint that ends otherwise fails on save. Empty: any.
     """
 
     chats = True
-    chooses = False
     endpoint_path = ''
 
     @property
@@ -417,8 +418,57 @@ class LLMDriver(ABC):
         return {'error': 'no_transcribe'}
 
     def choose(self, state, criteria, instructions, timeout=3):
-        """Closed choice. Only a protocol with ``chooses`` implements this."""
-        raise RuntimeError('this protocol does not choose')
+        """Closed choice: an option of the list or ``none``, with a confidence.
+
+        Any protocol that chats answers it with its own ``chat_completion``.
+        One made only to decide overrides this. The answer is checked here
+        against the list, whether or not the server enforced the schema.
+
+        The confidence is the one the model declares. It is not on the scale
+        of any other provider, so each one keeps its own minimum.
+        """
+        try:
+            from odoo.addons.pns_ai_mcp.utils import decision_choice as dc
+        except ImportError:
+            from utils import decision_choice as dc
+        if not self.model_name:
+            raise dc.DecisionCallError('decision provider has no model')
+        if not criteria:
+            raise dc.DecisionCallError('decision request has no questions')
+        messages = [
+            {'role': 'system', 'content': '%s\n\n%s' % (
+                instructions or '', dc.choice_format(criteria),
+            )},
+            {'role': 'user', 'content': dc.choice_question(state, criteria)},
+        ]
+        schema = dc.choice_schema(criteria)
+        # A server that refuses an option it does not know is asked again
+        # with less: the message alone already says how to answer.
+        attempts = (
+            {'json_schema': schema, 'disable_thinking': True},
+            {'json_schema': schema},
+            {},
+        )
+        for extra in attempts:
+            try:
+                body = self.chat_completion(
+                    messages, temperature=0.0, max_tokens=1024,
+                    timeout=timeout, **extra
+                )
+                break
+            except Exception as exc:
+                if not extra or getattr(exc, 'status', None) not in (400, 422):
+                    raise
+        choices = (body or {}).get('choices') or []
+        content = (choices[0].get('message') or {}).get('content') if choices else ''
+        if isinstance(content, list):
+            content = ''.join(
+                part.get('text') or '' for part in content if isinstance(part, dict)
+            )
+        answer = dc.parse_schema_choice(content, criteria)
+        answer['model'] = body.get('model') or self.model_name
+        answer['usage'] = body.get('usage') or {}
+        return answer
 
     def get_stop_tokens(self) -> List[str]:
         """Return default stop sequences for prompt-based generation.

@@ -2,6 +2,56 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1124_owl2-3.1.1124_owl3-3.1.1124 (2026-12-30)
+
+- Commands: a phrase learned by the AI is learned again when the parameters of its skill change, instead of coming back in the old format. The ones a person wrote stay.
+
+## owl1-3.1.1123_owl2-3.1.1123_owl3-3.1.1123 (2026-12-30)
+
+- Commands: what depends on the day it is asked (last year, this month, up to today) is no longer remembered, so it does not go stale when the year changes. A phrase that mixed a period and something else no longer falls back to the default period. Phrases learned before this version are learned again the next time; the ones a person wrote stay.
+
+## owl1-3.1.1122_owl2-3.1.1122_owl3-3.1.1122 (2026-12-30)
+
+- The Decision role belongs to the provider record, not to a protocol. Any provider whose model chats can hold it; you put it on or take it off in its settings, and Test connection says whether that model answers from a list.
+- OpenAI-type protocols: a model that refuses the temperature is asked again without it.
+
+## owl1-3.1.1121_owl2-3.1.1121_owl3-3.1.1121 (2026-12-30)
+
+- Commands: when the arguments are not understood, the answer says which part, for which parameter, and gives an example that works. The card now comes in the language of the person.
+- Commands: a value the AI gives and the parameter does not take is turned away; it no longer runs with the default as if nothing had been asked.
+- History: a rejected command keeps whether the Parser was called and, if not, why; who was tried; its reply; and which value was refused.
+
+## owl1-3.1.1120_owl2-3.1.1120_owl3-3.1.1120 (2026-12-30)
+
+- Providers and Provider roles: a short foldable help says who answers, when a specialist is worth it and what happens when nobody holds a role.
+
+## owl1-3.1.1119_owl2-3.1.1119_owl3-3.1.1119 (2026-12-30)
+
+- Decisions: any model that chats can now hold the Decision role, answering only with an option of the list or none.
+- Two decision providers: the one that only decides goes first, wherever it is; another one is asked only when it fails or takes too long, never when it says no.
+- History: a decision says which provider made it and what it cost, and each failure leaves its row.
+
+## owl1-3.1.1118_owl2-3.1.1118_owl3-3.1.1118 (2026-12-30)
+
+- Cost: a provider that answers only with tokens (Anthropic) now has its cost, from the price of each model: AI → Connections → Model prices. Plain, cache write and cache read tokens pay each its own price, and a long prompt its own. The prices come filled in and can be edited.
+- A cost nobody knows shows as unknown, no longer as nothing or zero.
+- The monthly cap in USD now also works for those providers.
+
+## owl1-3.1.1117_owl2-3.1.1117_owl3-3.1.1117 (2026-12-30)
+
+- When the problem is what was sent (a picture too big, a format the AI cannot read, a text too long), the answer comes at once and says what to do, instead of trying every provider with the same thing.
+- When every provider fails, the answer gives the cause of the first failure.
+- A failure that a provider sends inside an answer already open is reported as what it is, no longer as an empty answer.
+
+## owl1-3.1.1116_owl2-3.1.1116_owl3-3.1.1116 (2026-12-30)
+
+- Pictures: what is sent to the AI is prepared first, so a picture with many pixels no longer goes over the provider's limit even when the file is small. The attachment stays as it came.
+- History: when a provider fails, the row keeps the original error, also for the last provider of the chain.
+
+## owl1-3.1.1115_owl2-3.1.1115_owl3-3.1.1115 (2026-12-29)
+
+- No change for people who use it: same behaviour as 3.1.1113.
+
 ## owl1-3.1.1113_owl2-3.1.1113_owl3-3.1.1113 (2026-12-27)
 
 - Chat: when a question needs more steps than the agent allows, the answer no longer stops in silence with «Here you go». The AI answers with what it has and lists the parts it did not get to, so you can ask for them again. If that last reply fails, a fixed notice says that some parts are not done.
