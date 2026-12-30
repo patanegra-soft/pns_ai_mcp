@@ -22,12 +22,12 @@
                   decoration-warning="flow in ('tool_call', 'tool_result', 'external') and access_mode != 'write'"
                   decoration-danger="access_mode == 'write'"
                   decoration-it="flow in ('failover', 'external', 'skipped') and access_mode != 'write'"
-                  decoration-muted="flow == 'skipped'"
+                  decoration-muted="flow in ('skipped', 'protocol')"
                   decoration-bf="flow == 'domain_index'"
                   sample="1" class="o_mcp_log_tree o_pns_list" default_order="timestamp desc, turn_step desc">
                 <field name="flow_icon_html" string="Icon" readonly="1" widget="pns_html_readonly" optional="show" class="o_mcp_flow_icon_cell" width="16px"/>
                 <field name="timestamp" string="Date/Time" readonly="1" optional="show"/>
-                <field name="turn" string="Turn" readonly="1" optional="show" width="52px"/>
+                <field name="turn" string="Turn" readonly="1" optional="show" width="72px"/>
                 <field name="turn_step" string="Step" readonly="1" optional="show" width="36px"/>
                 <field name="client_display" string="Client" readonly="1" optional="show"/>
                 <field name="flow_label" string="Flow" readonly="1" optional="show"/>
@@ -53,13 +53,13 @@
                   decoration-warning="flow in ('tool_call', 'tool_result', 'external') and access_mode != 'write'"
                   decoration-primary="flow == 'turn_done'"
                   decoration-it="flow in ('failover', 'external', 'skipped') and access_mode != 'write'"
-                  decoration-muted="flow == 'skipped'"
+                  decoration-muted="flow in ('skipped', 'protocol')"
                   decoration-bf="flow == 'domain_index'"
                   decoration-danger="access_mode == 'write'"
                   sample="1" class="o_mcp_log_tree o_pns_list" default_order="timestamp desc, turn_step desc">
                 <field name="flow_icon_html" string="Icon" readonly="1" widget="pns_html_readonly" optional="show" class="o_mcp_flow_icon_cell" width="16px"/>
                 <field name="timestamp" string="Date/Time" readonly="1" optional="show"/>
-                <field name="turn" string="Turn" readonly="1" optional="show" width="52px"/>
+                <field name="turn" string="Turn" readonly="1" optional="show" width="72px"/>
                 <field name="turn_step" string="Step" readonly="1" optional="show" width="36px"/>
                 <field name="client_display" string="Client" readonly="1" widget="badge"
                        decoration-info="origin not in ('mcp_client', 'internal')"
@@ -104,7 +104,8 @@
         <field name="domain">[]</field>
         <field name="context">{
             'create': False,
-            'no_create': True
+            'no_create': True,
+            'search_default_without_protocol': 1
         }</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">AI operation log</p>
@@ -119,7 +120,7 @@
         <field name="view_mode">tree,form</field>
         <field name="view_id" ref="view_ai_log_tree"/>
         <field name="domain">[]</field>
-        <field name="context">{'create': False, 'no_create': True}</field>
+        <field name="context">{'create': False, 'no_create': True, 'search_default_without_protocol': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">AI operation log</p>
             <p>Full technical audit trail of all AI interactions.</p>
@@ -242,6 +243,12 @@
                 
                 <filter string="Only mine" name="only_mine"
                         domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <!-- One group: both on shows everything. -->
+                <filter string="Without protocol" name="without_protocol"
+                        domain="[('flow', '!=', 'protocol')]"/>
+                <filter string="Protocol" name="protocol"
+                        domain="[('flow', '=', 'protocol')]"/>
                 <separator/>
                 <filter string="Hide LLM plumbing" name="hide_llm_plumbing"
                         domain="[('primitive', '!=', 'llm')]"/>

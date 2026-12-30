@@ -4,13 +4,20 @@
 """Turn id and step counter for MCP log threading."""
 
 import random
+import re
 import string
 import threading
 from collections import OrderedDict
 
 _TURN_CHARS = string.ascii_uppercase + string.digits
-_TURN_BODY = 4
+_TURN_BODY = 6
 _TURN_MAX = 8
+# A turn code as a person types it: six characters with letters and digits
+# (so a word or a date is not taken for one), or the four of before.
+# ``-3`` names a step. The chat screens carry the same pattern.
+_TURN_CODE_RE = re.compile(
+    r'^((?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z0-9]{6}|[A-Za-z0-9]{4})(?:-\d+)?$'
+)
 
 # Last step written per turn, in this process. The engine and the work it
 # starts (a tool, a side model call in a job thread) share no HTTP request,
@@ -64,15 +71,34 @@ def _clean_prefix(prefix):
     return raw[:_TURN_MAX - _TURN_BODY]
 
 
+def turn_code(text):
+    """The turn code in ``text`` (``K7Q2MA``, or a step ``K7Q2MA-3``), or ''."""
+    found = _TURN_CODE_RE.match((text or '').strip())
+    return found.group(1).upper() if found else ''
+
+
+# ``system`` rows that are steps of a question: its discovery, and a call that
+# failed before it reached the tool.
+QUESTION_SYSTEM_STEPS = ('domain_index', 'tools/call')
+
+
+def is_protocol(primitive, endpoint):
+    """An MCP client connecting (discover, lists): no step of any question."""
+    return primitive == 'system' and endpoint not in QUESTION_SYSTEM_STEPS
+
+
 def new_turn_id(prefix=''):
     """One algorithm for every host.
 
-    A host that passes no prefix gets the historic 4-char chip. Others
+    Six characters: with four, two turns of a busy log could share one.
+    A host that passes no prefix gets the bare code. Others
     pass a short prefix so a walkie turn cannot group with a chat chip.
     Stored ``ai.log.turn`` is at most 8 chars.
     """
     head = _clean_prefix(prefix)
-    body = ''.join(random.choices(_TURN_CHARS, k=_TURN_BODY))
+    body = ''
+    while not turn_code(body):
+        body = ''.join(random.choices(_TURN_CHARS, k=_TURN_BODY))
     return (head + body)[:_TURN_MAX]
 
 

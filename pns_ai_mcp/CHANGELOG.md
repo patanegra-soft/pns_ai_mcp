@@ -2,6 +2,26 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1128_owl2-3.1.1128_owl3-3.1.1128 (2026-12-30)
+
+- Internal: the time is asked the way Python recommends now, so a future version of Python that drops the old one does not break the module.
+
+## owl1-3.1.1127_owl2-3.1.1127_owl3-3.1.1127 (2026-12-30)
+
+- Fix: every query of the AI to the data of Odoo failed since 3.1.1126 («resume_turn is not defined»).
+
+## owl1-3.1.1126_owl2-3.1.1126_owl3-3.1.1126 (2026-12-30)
+
+- History: what an outside client sends to connect is now of the type Protocol. The list opens without it; take off the filter «Without protocol», or add «Protocol», to see it.
+- The turn code has six characters instead of four, so two questions no longer end up under the same code. The old ones still work.
+
+## owl1-3.1.1125_owl2-3.1.1125_owl3-3.1.1125 (2026-12-30)
+
+- History: each call keeps its own cost and the last step of the turn says the total in its result. Grouping by turn, or adding the list up, now gives what was really spent. The rows of before are put right by the update.
+- History: an outside client that connects no longer opens a turn for each of its messages; they show without a turn.
+- History: two calls at once no longer share a step, and a question sent again without its code goes on in its own turn while that turn is still moving.
+- History: what a phone or a form asks the AI in one go is written in one turn, and work that runs in the background has its turn too.
+
 ## owl1-3.1.1124_owl2-3.1.1124_owl3-3.1.1124 (2026-12-30)
 
 - Commands: a phrase learned by the AI is learned again when the parameters of its skill change, instead of coming back in the old format. The ones a person wrote stay.

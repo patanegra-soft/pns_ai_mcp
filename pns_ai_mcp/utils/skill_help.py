@@ -299,7 +299,7 @@ BUILTIN_SLASH_META = {
         ),
         'arg_hint': 'VWVN slash-name [description…]  |  ? help',
         'param_schema': (
-            '{"turn_id":{"type":"string","desc":"4-character MCP turn chip. '
+            '{"turn_id":{"type":"string","desc":"MCP turn chip. '
             'Required. Auto-filled from the last turn."},'
             '"name":{"type":"string","desc":"Slash name (kebab). Instance '
             'prefix from Settings is applied."},'
