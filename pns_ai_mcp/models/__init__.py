@@ -24,6 +24,7 @@ from . import safe_operation
 from . import safe_operation_view
 from . import ai_grant
 from . import ai_provider_role
+from . import ai_model_price
 from . import ai_provider
 from . import ai_fx_source
 from . import ai_agent
