@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 import ast
+import hashlib
 import json
 import re
 
@@ -626,6 +627,14 @@ def parse_param_schema_txt(schema_txt):
         if isinstance(key, str) and key.isidentifier() and isinstance(spec, dict):
             out[key] = dict(spec)
     return out
+
+
+def param_schema_mark(schema_txt):
+    """Short mark of what a skill asks for. Spacing and key order do not count."""
+    text = json.dumps(
+        parse_param_schema_txt(schema_txt), sort_keys=True, ensure_ascii=False,
+    )
+    return hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]
 
 
 def drop_result_param_keys(schema):

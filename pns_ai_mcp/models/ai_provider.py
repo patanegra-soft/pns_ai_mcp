@@ -627,11 +627,6 @@ class AIProvider(models.Model):
         for rec in self:
             driver = rec._driver()
             codes = set(rec.role_ids.mapped('code'))
-            if 'decision' in codes and not driver.chooses:
-                raise ValidationError(_(
-                    'Protocol %s does not answer a closed Choice. '
-                    'Clear the Decision role.'
-                ) % rec.protocol)
             if not driver.chats and codes - {'decision'}:
                 raise ValidationError(_(
                     'Protocol %s does not chat. It can only hold the '
@@ -654,8 +649,6 @@ class AIProvider(models.Model):
     def _onchange_protocol_ticks(self):
         driver = self._driver()
         decision = self.env['ai.provider.role']._by_code('decision')
-        if not driver.chooses:
-            self.role_ids -= decision
         if not driver.chats:
             self.role_ids = decision
         fixed = getattr(driver, 'default_endpoint', None)
@@ -663,16 +656,10 @@ class AIProvider(models.Model):
             self.endpoint = fixed
 
     def _choose(self, state, criteria, instructions, timeout=3):
-        """Ask this provider a closed Choice. Raises ``DecisionCallError``."""
-        from ..utils.decision_choice import DecisionCallError
-
+        """Ask this provider a closed Choice. Raises when it has no answer."""
         self.ensure_one()
         self.assert_spend_cap()
         driver = self._driver()
-        if not driver.chooses:
-            raise DecisionCallError(
-                'protocol %s does not answer a choice' % self.protocol
-            )
         driver.initialize({
             'protocol': self.protocol,
             'endpoint': self.endpoint or '',
@@ -680,8 +667,28 @@ class AIProvider(models.Model):
             'model_name': (
                 (self.model_id.name if self.model_id else '') or self.model_name or ''
             ),
+            'send_temperature': self.temperature_support != 'no',
         })
-        return driver.choose(state, criteria, instructions, timeout=timeout)
+        answer = driver.choose(state, criteria, instructions, timeout=timeout)
+        if isinstance(answer, dict):
+            answer['usage'] = self._usage_with_cost(answer.get('usage'))
+        return answer
+
+    def _usage_with_cost(self, usage):
+        """``usage`` of ONE call to this provider, with what it cost.
+
+        The cost the provider reports wins. When it reports only tokens, the
+        price of the model (AI → Model prices) gives it; without a price the
+        cost is marked as unknown, which is not zero.
+        """
+        from ..utils.llm_usage import extract_cost, usage_has_tokens
+        from ..utils.model_price import usage_with_cost
+
+        if not usage_has_tokens(usage) or extract_cost(usage) is not None:
+            return usage
+        self.ensure_one()
+        name = (self.model_id.name if self.model_id else '') or self.model_name
+        return usage_with_cost(usage, self.env['ai.model.price']._price_of(name))
 
     # Saving one of these with the Audio tick on sends the silent clip.
     _SPEECH_GATE_KEYS = ('model_id', 'role_ids', 'endpoint', 'protocol', 'api_key')
@@ -831,10 +838,10 @@ class AIProvider(models.Model):
         listed = list(dict.fromkeys(models_list))  # de-dup, keep order
         existing_by_name = {m.name: m for m in self.available_model_ids}
 
-        chooses = bool(self._driver().chooses)
+        only_decides = not self._driver().chats
         for m_name in listed:
             values = catalogue_fields(
-                parsed.get(m_name) or {'id': m_name}, chooses=chooses,
+                parsed.get(m_name) or {'id': m_name}, only_decides=only_decides,
             )
             if m_name not in existing_by_name:
                 Model.create(dict(values, name=m_name, provider_id=self.id))
@@ -1267,6 +1274,20 @@ class AIProvider(models.Model):
             if speech != 'unknown':
                 self.stt_support = speech
                 extra += _("\nSpeech API: %s") % self._speech_label(speech)
+
+            if self.has_decision:
+                # The role is not tied to a protocol: whether this model
+                # answers from a list is seen by asking it.
+                try:
+                    self._choose(
+                        'ping', {'yes': 'A ping.', 'none': 'Not a ping.'},
+                        'Is this a ping?', timeout=8,
+                    )
+                    decides = _("works")
+                except Exception as exc:
+                    _logger.info('Decision probe failed: %s', exc)
+                    decides = _("it did not answer with an option of the list")
+                extra += _("\nDecision: %s") % decides
 
             # Usage probe: shape of the completion JSON, not the host.
             from ..utils.llm_usage import classify_usage_support

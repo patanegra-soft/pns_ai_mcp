@@ -11,6 +11,7 @@ import struct
 import requests
 import uuid
 from .base import CACHE_MARK, LLMDriver, split_system
+from ..utils.errors import ProviderHTTPError
 from ..utils.timeouts import LLM_HTTP_DEFAULT, LLM_HTTP_RETRY  # noqa: F401 (LLM_HTTP_RETRY available for callers)
 
 _logger = logging.getLogger(__name__)
@@ -367,6 +368,7 @@ class OpenAIDriver(LLMDriver):
             images=kwargs.get('images'),
             disable_thinking=bool(kwargs.get('disable_thinking')),
             session_id=kwargs.get('session_id'),
+            json_schema=kwargs.get('json_schema'),
         )
 
     @staticmethod
@@ -640,6 +642,7 @@ class OpenAIDriver(LLMDriver):
         self, messages, tools, temperature=None, tool_choice=None,
         timeout=LLM_HTTP_DEFAULT, max_tokens=None, json_mode=False,
         images=None, disable_thinking=False, session_id=None,
+        json_schema=None,
     ):
         headers = {
             "Content-Type": "application/json",
@@ -660,6 +663,13 @@ class OpenAIDriver(LLMDriver):
         self._apply_max_tokens(payload, max_tokens)
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
+        if json_schema:
+            payload["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "answer", "strict": True, "schema": json_schema,
+                },
+            }
         if disable_thinking:
             payload["chat_template_kwargs"] = {"enable_thinking": False}
         if tools:
@@ -684,90 +694,81 @@ class OpenAIDriver(LLMDriver):
             response = requests.post(
                 self.endpoint, headers=headers, json=payload, timeout=timeout,
             )
+        if (
+            response.status_code == 400
+            and 'temperature' in (response.text or '').lower()
+        ):
+            # Some models only take their own temperature.
+            payload.pop('temperature', None)
+            response = requests.post(
+                self.endpoint, headers=headers, json=payload, timeout=timeout,
+            )
 
         if response.status_code != 200:
-            err_body = None
-            try:
-                err_body = response.json()
-            except Exception:
-                err_body = None
-
-            # The error payload is wildly inconsistent across gateways:
-            #  - OpenAI/vLLM:  {"error": {"code": .., "message": .., "type": ..}}
-            #  - nginx/local:  {"error": "Unauthorized. Bearer token required."}
-            #  - bare string:  "some error"
-            # Normalise all shapes so we never crash parsing the very message
-            # that explains why the call failed (this used to surface the
-            # useless "'str' object has no attribute 'get'").
-            err_code = ""
-            err_type = ""
-            err_msg = response.text
-            if isinstance(err_body, dict):
-                err = err_body.get("error", err_body)
-                if isinstance(err, dict):
-                    err_code = err.get("code", "") or ""
-                    err_type = err.get("type", "") or ""
-                    err_msg = err.get("message") or response.text
-                elif isinstance(err, str):
-                    err_msg = err or response.text
-            elif isinstance(err_body, str):
-                err_msg = err_body or response.text
-
-            # Specific diagnosis: invalid or deprecated model
-            if response.status_code == 400 and (
-                err_code in ("model_not_found", "invalid_model")
-                or "does not exist" in err_msg
-                or "deprecated" in err_msg.lower()
-                or (err_type == "invalid_request_error" and self.model_name in err_msg)
-            ):
-                raise RuntimeError(_(
-                    "Model '%s' is not valid or is deprecated in OpenAI. "
-                    "Update the provider settings in Odoo (Settings → AI Providers). "
-                    "Detail: %s"
-                ) % (self.model_name, err_msg))
-
-            _logger.error(
-                "OpenAIDriver HTTP %s from %s (model %s): %s",
-                response.status_code, self.endpoint, self.model_name, err_msg,
-            )
-            raise RuntimeError(
-                "HTTP %s from %s: %s" % (response.status_code, self.endpoint, err_msg)
-            )
+            self._raise_http(response)
 
         return response.json()
 
     def _raise_http(self, response):
-        err_body = None
+        """Raise what the gateway said.
+
+        The error payload is wildly inconsistent across gateways:
+          - OpenAI/vLLM:  {"error": {"code": .., "message": .., "type": ..}}
+          - nginx/local:  {"error": "Unauthorized. Bearer token required."}
+          - a router:     the reason of the model behind, in ``metadata``
+        ``_http_error_message`` reads all of them.
+        """
+        err_code = ''
+        err_type = ''
         try:
             err_body = response.json()
         except Exception:
             err_body = None
-        err_code = ''
-        err_type = ''
-        err_msg = response.text
         if isinstance(err_body, dict):
             err = err_body.get('error', err_body)
             if isinstance(err, dict):
                 err_code = err.get('code', '') or ''
                 err_type = err.get('type', '') or ''
-                err_msg = err.get('message') or response.text
-            elif isinstance(err, str):
-                err_msg = err or response.text
-        elif isinstance(err_body, str):
-            err_msg = err_body or response.text
-        if response.status_code == 400 and (
+        err_msg = _http_error_message(response)
+        status = response.status_code
+        _logger.error(
+            "OpenAIDriver HTTP %s from %s (model %s): %s",
+            status, self.endpoint, self.model_name, err_msg,
+        )
+        said = {
+            'status': status,
+            'error_type': err_type or (err_code if isinstance(err_code, str) else ''),
+            'detail': err_msg,
+        }
+        # Specific diagnosis: invalid or deprecated model
+        if status == 400 and (
             err_code in ('model_not_found', 'invalid_model')
             or 'does not exist' in err_msg
             or 'deprecated' in err_msg.lower()
             or (err_type == 'invalid_request_error' and self.model_name in err_msg)
         ):
-            raise RuntimeError(_(
+            raise ProviderHTTPError(_(
                 "Model '%s' is not valid or is deprecated in OpenAI. "
                 "Update the provider settings in Odoo (Settings → AI Providers). "
                 "Detail: %s"
-            ) % (self.model_name, err_msg))
-        raise RuntimeError(
-            'HTTP %s from %s: %s' % (response.status_code, self.endpoint, err_msg)
+            ) % (self.model_name, err_msg), kind='model', **said)
+        raise ProviderHTTPError(
+            'HTTP %s from %s: %s' % (status, self.endpoint, err_msg), **said
+        )
+
+    def _raise_stream_error(self, err):
+        """A gateway that had already answered 200 sends its failure inside."""
+        body = err if isinstance(err, dict) else {'message': str(err)}
+        message = body.get('message') or 'error'
+        upstream = _upstream_error(body.get('metadata'))
+        if upstream:
+            message = '%s: %s' % (message, upstream)
+        code = body.get('code')
+        raise ProviderHTTPError(
+            '%s: %s' % (self.endpoint, message),
+            status=code if isinstance(code, int) else None,
+            error_type=body.get('type') or (code if isinstance(code, str) else ''),
+            detail=message,
         )
 
     def iter_chat(self, messages, tools=None, **kwargs):
@@ -848,6 +849,8 @@ class OpenAIDriver(LLMDriver):
                     chunk = json.loads(line)
                 except ValueError:
                     continue
+                if chunk.get('error'):
+                    self._raise_stream_error(chunk['error'])
                 got = chunk.get('usage')
                 if isinstance(got, dict) and got:
                     usage = got

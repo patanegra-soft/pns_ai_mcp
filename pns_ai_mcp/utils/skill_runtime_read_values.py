@@ -498,11 +498,35 @@ def parse_and_validate_params(text, schema):
     if relative:
         out['_relative'] = relative
     values = [v for k, v in out.items() if not str(k).startswith('_')]
-    if all(v is None for v in values):
+    named = any(data.get(key) not in (None, '', []) for key in schema)
+    if all(v is None for v in values) and not named:
         # The model read the sentence and named no key. That is not a
-        # failed parse (``None``): defaults may run.
+        # failed parse (``None``): defaults may run. A value it did give and
+        # the contract refused is not the same: the default is not what the
+        # person asked for.
         out['_params_unset'] = True
     return out
+
+
+def refused_param_values(text, schema):
+    """What the model answered for a key and the contract does not take.
+
+    ``[{'param', 'value'}]`` in schema order; empty when the reply is not JSON.
+    """
+    text = str(text or '')
+    try:
+        data = json.loads(text[text.index('{'):text.rindex('}') + 1])
+    except ValueError:
+        return []
+    kept = parse_and_validate_params(text, schema)
+    if not isinstance(data, dict) or not isinstance(kept, dict):
+        return []
+    return [
+        {'param': key, 'value': str(data[key])[:120]}
+        for key, spec in schema.items()
+        if data.get(key) not in (None, '', [])
+        and not _param_value_resolved(key, kept.get(key), spec)
+    ]
 
 
 def _split_arg_tokens(raw):
