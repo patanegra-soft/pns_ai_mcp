@@ -28,6 +28,7 @@ from . import test_sandbox_orm_only
 from . import test_required_fields_live
 from . import test_safe_plan_atomicity
 from . import test_paap_core
+from . import test_turn_spend
 from . import test_friendly_skill_error
 from . import test_presentation_mode
 from . import test_system_action

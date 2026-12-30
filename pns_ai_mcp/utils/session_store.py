@@ -6,10 +6,10 @@
 import logging
 import threading
 import uuid
-from datetime import datetime
 from queue import Empty, Queue
 
 from .mcp_correlation import new_turn_id
+from .user_time import utc_now
 
 _logger = logging.getLogger(__name__)
 
@@ -23,7 +23,7 @@ class Session:
         self.mcp_user_id = mcp_user_id
         self.turn = new_turn_id()
         self.turn_step = 0
-        self.created_at = datetime.utcnow()
+        self.created_at = utc_now()
         self.touched_at = self.created_at
         self.closed = False
         self.queue = Queue()
@@ -144,7 +144,7 @@ class SessionStore:
         with self._sessions_lock:
             session = self._sessions.get(session_id)
             if session is not None and not session.closed and (
-                    datetime.utcnow() - session.touched_at
+                    utc_now() - session.touched_at
             ).total_seconds() > max_age_seconds:
                 session.closed = True
                 self._sessions.pop(session_id, None)
@@ -162,7 +162,7 @@ class SessionStore:
         session = self.get(session_id)
         if session is None:
             return False
-        session.touched_at = datetime.utcnow()
+        session.touched_at = utc_now()
         try:
             session.queue.put_nowait(response)
             return True
@@ -185,7 +185,7 @@ class SessionStore:
         if session is None:
             return None
         # The live stream waits here in a loop: that is what keeps it alive.
-        session.touched_at = datetime.utcnow()
+        session.touched_at = utc_now()
         try:
             return session.queue.get(timeout=timeout)
         except Empty:
@@ -202,7 +202,7 @@ class SessionStore:
 
     def cleanup_expired(self, max_age_seconds: int = 3600) -> int:
         """Drop idle sessions. Returns how many were dropped."""
-        now = datetime.utcnow()
+        now = utc_now()
         to_remove = []
         with self._sessions_lock:
             for sid, session in list(self._sessions.items()):

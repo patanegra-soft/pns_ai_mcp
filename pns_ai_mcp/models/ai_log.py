@@ -8,7 +8,12 @@ from odoo.tools import html_escape
 from ..utils import mcp_ui
 from ..utils.compat import read_sums, test_is_running
 from ..utils.import_export_guard import ensure_ai_admin
+from ..utils.mcp_correlation import QUESTION_SYSTEM_STEPS, is_protocol
 from ..utils.portable_io import export_record_dict
+from ..utils.turn_spend import (
+    ROUND, SPEND, TOTAL_MARK, TURN_CLOSE, free_step, own_spend, turn_total,
+    with_total,
+)
 import json
 import re
 import logging
@@ -205,6 +210,7 @@ class AILog(models.Model):
             ('turn_done',    'Turn completed'),
             ('failover',     'Provider failover'),
             ('external',     'MCP client -> Odoo'),
+            ('protocol',     'Protocol'),
             ('skipped',      'Not done'),
             ('other',        'Other'),
         ],
@@ -407,6 +413,90 @@ class AILog(models.Model):
         super().init()
         self._align_mcp_discovery_flow()
         self._align_tool_flow_label()
+        self._align_turn_close_spend()
+        self._align_connection_rows()
+
+    @api.model
+    def _align_turn_close_spend(self):
+        """Leftover: the closing row of a turn had the total of the turn in the
+        columns where each call has its own, so adding them counted twice. The
+        total goes to its result. A row that already says it is left alone."""
+        self.env.cr.execute(
+            """
+            WITH spent AS (
+                SELECT turn,
+                    SUM(COALESCE(prompt_tokens, 0)) FILTER (WHERE endpoint = %(round)s) AS p,
+                    SUM(COALESCE(completion_tokens, 0)) FILTER (WHERE endpoint = %(round)s) AS c,
+                    SUM(COALESCE(total_tokens, 0)) FILTER (WHERE endpoint = %(round)s) AS t,
+                    SUM(COALESCE(cost_usd, 0)) FILTER (WHERE endpoint = %(round)s) AS usd,
+                    SUM(COALESCE(total_tokens, 0)) FILTER (WHERE endpoint <> %(round)s) AS other_t,
+                    SUM(COALESCE(cost_usd, 0)) FILTER (WHERE endpoint <> %(round)s) AS other_usd
+                FROM ai_log
+                WHERE turn IS NOT NULL AND endpoint <> %(close)s
+                GROUP BY turn
+            ), own AS (
+                SELECT l.id,
+                    GREATEST(COALESCE(l.prompt_tokens, 0) - COALESCE(s.p, 0), 0) AS p,
+                    GREATEST(COALESCE(l.completion_tokens, 0) - COALESCE(s.c, 0), 0) AS c,
+                    GREATEST(COALESCE(l.total_tokens, 0) - COALESCE(s.t, 0), 0) AS t,
+                    CASE WHEN COALESCE(l.cost_usd, 0) - COALESCE(s.usd, 0) > 0.000001
+                        THEN l.cost_usd - COALESCE(s.usd, 0) ELSE 0 END AS usd,
+                    GREATEST(COALESCE(l.total_tokens, 0), COALESCE(s.t, 0))
+                        + COALESCE(s.other_t, 0) AS all_t,
+                    GREATEST(COALESCE(l.cost_usd, 0), COALESCE(s.usd, 0))
+                        + COALESCE(s.other_usd, 0) AS all_usd
+                FROM ai_log l LEFT JOIN spent s ON s.turn = l.turn
+                WHERE l.endpoint = %(close)s
+                    AND STRPOS(COALESCE(l.result_summary, ''), %(mark)s) = 0
+            )
+            UPDATE ai_log l SET
+                prompt_tokens = own.p, completion_tokens = own.c,
+                total_tokens = own.t, cost_usd = own.usd,
+                cost_state = CASE WHEN own.usd > 0 OR own.t > 0 THEN l.cost_state END,
+                result_summary = COALESCE(l.result_summary, '') || %(mark)s
+                    || own.all_t::text || ' tokens · '
+                    || ROUND(own.all_usd::numeric, 4)::text || ' USD'
+            FROM own WHERE own.id = l.id AND (own.all_t > 0 OR own.all_usd > 0)
+            """,
+            {'round': ROUND, 'close': TURN_CLOSE, 'mark': TOTAL_MARK},
+        )
+        return self.env.cr.rowcount
+
+    @api.model
+    def _align_connection_rows(self):
+        """Leftover: an MCP client connecting (discover, lists of tools) opened
+        a turn for each message. It is protocol, no step of any question."""
+        self.env.cr.execute(
+            "UPDATE ai_log SET turn = NULL, turn_step = 0, flow = 'protocol' "
+            "WHERE origin = 'mcp_client' AND primitive = 'system' "
+            "AND endpoint NOT IN %s "
+            "AND (turn IS NOT NULL OR flow IS DISTINCT FROM 'protocol')",
+            (QUESTION_SYSTEM_STEPS,),
+        )
+        return self.env.cr.rowcount
+
+    @api.model
+    def _turn_close_vals(self, turn, total, summary, state):
+        """Spend columns and result of the row that closes ``turn``."""
+        from ..utils.usage_display import format_usage_chip
+        Log = self.sudo()
+        rows = [('turn', '=', turn), ('endpoint', '!=', TURN_CLOSE)] if turn else None
+        rounds = read_sums(
+            Log, rows + [('endpoint', '=', ROUND)], list(SPEND)) if rows else {}
+        spent = read_sums(Log, rows, list(SPEND)) if rows else {}
+        own = own_spend(total, rounds)
+        whole = turn_total(own, spent)
+        usage = {name: whole[name] for name in SPEND if name != 'cost_usd'}
+        if whole['cost_usd'] or state == 'known':
+            usage['cost'] = whole['cost_usd']
+        label = format_usage_chip(self.env, usage)
+        if label and state == 'unknown':
+            label += ' (part of the cost is unknown)'
+        return dict(
+            own,
+            cost_state=state if own['total_tokens'] or own['cost_usd'] else False,
+            result_summary=with_total(summary, label),
+        )
 
     @api.model
     def _align_tool_flow_label(self):
@@ -463,7 +553,7 @@ class AILog(models.Model):
                     'system': 'Protocol',
                     'llm': 'Model',
                 }.get(prim, prim)
-                rec.flow = 'external'
+                rec.flow = 'protocol' if is_protocol(prim, ep) else 'external'
                 rec.flow_label = 'MCP client -> %s: %s' % (verb, ep)
                 continue
 
@@ -568,6 +658,11 @@ class AILog(models.Model):
             '<path d="M12 16v2.2c0 2 2.4 2 2.4 4.2"/>'
             '</g>'
         ),
+        'mcp_protocol': (
+            # Two linked rings: the client and Odoo get in touch.
+            '<circle cx="8.6" cy="12" r="5.4"/>'
+            '<circle cx="15.4" cy="12" r="5.4"/>'
+        ),
     }
     # flow selection → icon key. 'other' has no drawing (do not invent).
     _FLOW_ICON_BY_TYPE = {
@@ -579,6 +674,7 @@ class AILog(models.Model):
         'turn_done': 'turn_completed',
         'failover': 'provider_failover',
         'external': 'mcp_client_to_odoo',
+        'protocol': 'mcp_protocol',
         'skipped': 'capability_skipped',
     }
     _FLOW_LEGEND = [
@@ -593,6 +689,7 @@ class AILog(models.Model):
         ('#7b1fa2', '#ffffff', 'Provider failover', False, 'provider_failover'),
         ('#039BE5', '#ffffff', 'MCP client \u2192 Odoo', False,
          'mcp_client_to_odoo'),
+        ('#90a4ae', '#ffffff', 'Protocol', False, 'mcp_protocol'),
         ('#78909c', '#ffffff', 'Not done', True, 'capability_skipped'),
     ]
 
@@ -777,6 +874,10 @@ class AILog(models.Model):
         try:
             new_cr = self.env.registry.cursor()
             try:
+                # The step is checked against the rows other processes have
+                # just written: each query must see them, not a snapshot
+                # taken before waiting for the lock.
+                new_cr.execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
                 env_log = api.Environment(new_cr, SUPERUSER_ID, {})
 
                 primitive = (request_type or 'tool')
@@ -878,7 +979,19 @@ class AILog(models.Model):
                 except (TypeError, ValueError):
                     provider_id = False
 
-                log_entry = env_log['ai.log'].create({
+                turn = turn[:8] if turn else None
+                if turn and turn_step:
+                    turn_step = free_step(new_cr, turn, turn_step)
+                close = {}
+                if tool_name == TURN_CLOSE:
+                    close = env_log['ai.log']._turn_close_vals(turn, {
+                        'prompt_tokens': prompt_tokens,
+                        'completion_tokens': completion_tokens,
+                        'total_tokens': total_tokens,
+                        'cost_usd': cost_usd,
+                    }, result_summary, _cost_state)
+
+                log_entry = env_log['ai.log'].create(dict({
                     'user_id': user_id,
                     'timestamp': fields.Datetime.now(),
                     'access_mode': operation_type,
@@ -899,12 +1012,12 @@ class AILog(models.Model):
                     'total_tokens': total_tokens,
                     'cost_usd': cost_usd,
                     'cost_state': _cost_state or False,
-                    'turn': turn[:8] if turn else None,
+                    'turn': turn,
                     'turn_step': turn_step or 0,
                     'origin': origin,
                     'remote_ip': remote_ip,
                     'client_label': client_label[:255] if client_label else None,
-                })
+                }, **close))
 
                 log_id = log_entry.id
                 if new_cr:
@@ -990,23 +1103,13 @@ class AILog(models.Model):
             _logger.info('ai.log: purged %d row(s) older than %d days', count, days)
         return count
 
-    # Round-level endpoints already rolled into ``orchestration_summary``.
-    # Counting them again would double the turn spend.
-    _USAGE_SUMMARY_EXCLUDE_ENDPOINTS = (
-        'llm_orchestration',
-        'llm_response',
-        'llm_response_hdr',
-        'provider_failover',
-    )
-
     @api.model
     def get_user_usage_summary(self, domain=None, days=30):
         """Aggregate LLM spend for rows matching ``domain`` (Activity list filter).
 
         When ``domain`` is passed (from the list search model), totals reflect
-        the current filter plus ``ir.rule``. Round-level endpoints are still
-        excluded to avoid double-counting turn spend — see
-        ``docs/llm_usage_metering.md``.
+        the current filter plus ``ir.rule``. Every row keeps only its own
+        spend, so all of them add up — see ``docs/llm_usage_metering.md``.
 
         Legacy callers without ``domain`` keep the old 30-day / own-user window.
         """
@@ -1015,9 +1118,6 @@ class AILog(models.Model):
         from ..utils.display_currency import get_display_currency
         from ..utils.usage_display import format_usage_chip
 
-        exclude = [
-            ('endpoint', 'not in', list(self._USAGE_SUMMARY_EXCLUDE_ENDPOINTS)),
-        ]
         window = None
         if domain is not None:
             base = list(domain)
@@ -1032,8 +1132,7 @@ class AILog(models.Model):
                 ('primitive', '=', 'llm'),
                 ('timestamp', '>=', since),
             ]
-        merged = base + exclude
-        sums = read_sums(self, merged, ['total_tokens', 'cost_usd'])
+        sums = read_sums(self, base, ['total_tokens', 'cost_usd'])
         total_tokens = int(sums['total_tokens'])
         cost_usd = float(sums['cost_usd'])
         usage = {}
