@@ -9,8 +9,13 @@ import json
 ARGS_POLICIES = ('default', 'ask', 'none')
 
 
-def _label(text):
-    """English msgid; wrap with Odoo ``_`` when the registry is present."""
+def _label(text, lang=None):
+    """English msgid; wrap with Odoo ``_`` when the registry is present.
+
+    ``_`` looks for the language in the frame that calls it, and a function
+    outside a model has none: ``context`` is that language, read by name.
+    """
+    context = {'lang': lang or 'en_US'}  # noqa: F841
     try:
         from odoo import _
         return _(text)
@@ -55,12 +60,12 @@ def _schema_rows(schema_txt):
     return rows
 
 
-def _owner_line(meta):
+def _owner_line(meta, lang=None):
     kind = (meta.get('owner_kind') or '').strip().lower()
     name = (meta.get('owner_name') or '').strip()
     if kind == 'user' and name:
         return name
-    return _label('Common')
+    return _label('Common', lang)
 
 
 def _example_slashes(code, hint, policy):
@@ -83,15 +88,62 @@ def _example_slashes(code, hint, policy):
     return lines
 
 
-def _param_bullet(row):
+def skill_reject_summary(code, trace, missing=False):
+    """One line for the log (English): why the arguments were turned away."""
+    trace = trace or {}
+    refused = ', '.join(
+        '%s=%r' % (row['param'], row['value'])
+        for row in trace.get('refused') or []
+    )
+    if missing:
+        why = 'a required parameter is missing'
+    elif refused:
+        why = 'refused %s' % refused
+    elif not trace.get('parser_called'):
+        why = 'Parser not called: %s' % (trace.get('why_not') or 'unknown')
+    elif not trace.get('provider'):
+        why = 'no usable reply from %s' % ', '.join(trace.get('tried') or [])
+    else:
+        why = 'the Parser found no parameter in it'
+    return 'Skill args rejected (%s): %s' % (code, why)
+
+
+def valid_example(meta):
+    """The first ``/code …`` of the hint that can be typed as it is, or ''.
+
+    Help tokens are not an example, and neither is a placeholder.
+    """
+    try:
+        from .skill_dates import skill_args_are_help
+    except ImportError:
+        from skill_dates import skill_args_are_help
+    meta = meta or {}
+    code = (meta.get('code') or '').strip()
+    policy = normalize_args_policy(meta.get('args_policy'))
+    for part in (meta.get('arg_hint') or '').replace('·', '|').split('|'):
+        token = part.strip()
+        words = token.split()
+        # Several words with no figure and no ``key=`` describe what to
+        # write («customer name, VAT or email»); they are not it.
+        if len(words) > 1 and not any(c.isdigit() or c == '=' for c in token):
+            continue
+        if not words or skill_args_are_help(words[0]):
+            continue
+        if any(mark in token for mark in '[]<>…') or '...' in token:
+            continue
+        return '/%s %s' % (code, token)
+    return '/%s' % code if policy != 'ask' else ''
+
+
+def _param_bullet(row, lang=None):
     bits = []
     if row.get('desc'):
         bits.append(row['desc'])
     default = row.get('default')
     if default:
-        bits.append('%s: %s' % (_label('Default'), default))
+        bits.append('%s: %s' % (_label('Default', lang), default))
     if row.get('required'):
-        bits.append(_label('Required'))
+        bits.append(_label('Required', lang))
     tail = (' — %s' % '. '.join(bits)) if bits else ''
     concept = (row.get('label') or '').strip()
     name = row['name']
@@ -102,28 +154,29 @@ def _param_bullet(row):
     return '- %s%s' % (head, tail)
 
 
-def _policy_line(policy):
+def _policy_line(policy, lang=None):
     if policy == 'default':
         return _label(
             'Empty arguments run with the built-in default. '
-            'Help is deterministic (no AI).'
+            'Help is deterministic (no AI).', lang,
         )
     if policy == 'ask':
         return _label(
             'This command asks for arguments when none are given. '
-            'Help is deterministic (no AI).'
+            'Help is deterministic (no AI).', lang,
         )
     return _label(
-        'This command takes no arguments. Help is deterministic (no AI).'
+        'This command takes no arguments. Help is deterministic (no AI).', lang,
     )
 
 
 def build_slash_help_markdown(meta, *, rejected=False, reject_reason='',
-                              asking=False):
+                              asking=False, lang=None):
     """Markdown card for ``/code ?``, an empty ``ask``, or a rejected argument.
 
     ``meta``: code, name, description, arg_hint, param_schema, args_policy,
-    owner_kind (``user``|``common``), owner_name.
+    owner_kind (``user``|``common``), owner_name. ``lang``: the language of
+    the person who reads it.
     """
     meta = meta or {}
     code = (meta.get('code') or meta.get('command') or '').strip() or 'skill'
@@ -136,49 +189,50 @@ def build_slash_help_markdown(meta, *, rejected=False, reject_reason='',
     lines = ['# /%s' % code, '', '**%s**' % name, '']
     if rejected:
         reason = (reject_reason or '').strip() or _label(
-            'Those arguments do not match this command.'
+            'Those arguments do not match this command.', lang,
         )
         lines.extend(['**%s**' % reason, ''])
     elif asking:
         lines.extend([
-            _label('This command needs arguments before it can run.'),
+            _label('This command needs arguments before it can run.', lang),
             '',
         ])
     if desc:
         lines.extend([desc, ''])
     lines.extend([
-        '**%s:** %s' % (_label('Owner'), _owner_line(meta)),
+        '**%s:** %s' % (_label('Owner', lang), _owner_line(meta, lang)),
         '',
-        '**%s:**' % _label('Parameters'),
+        '**%s:**' % _label('Parameters', lang),
         '',
     ])
     if rows:
         for row in rows:
-            lines.append(_param_bullet(row))
+            lines.append(_param_bullet(row, lang))
         lines.append('')
     else:
-        lines.append(_label('No formal parameters.'))
+        lines.append(_label('No formal parameters.', lang))
         lines.append('')
     examples = _example_slashes(code, hint, policy)
     if examples:
-        lines.extend(['**%s:**' % _label('Examples'), ''])
+        lines.extend(['**%s:**' % _label('Examples', lang), ''])
         for ex in examples:
             lines.append('- `%s`' % ex)
         lines.append('')
     if rows:
         lines.extend([
-            _label('Other wording is mapped onto these parameters.'),
+            _label('Other wording is mapped onto these parameters.', lang),
             '',
         ])
-    lines.append(_policy_line(policy))
+    lines.append(_policy_line(policy, lang))
     return '\n'.join(lines).rstrip() + '\n'
 
 
 def build_slash_help_html(meta, *, rejected=False, reject_reason='',
-                          asking=False):
+                          asking=False, lang=None):
     """Back-compat alias: help SoT is markdown."""
     return build_slash_help_markdown(
         meta, rejected=rejected, reject_reason=reject_reason, asking=asking,
+        lang=lang,
     )
 
 
@@ -411,10 +465,10 @@ def slash_list_sort_key(row):
     return (_ORIGIN_RANK[origin], (row.get('code') or '').casefold())
 
 
-def build_builtin_commands_markdown():
+def build_builtin_commands_markdown(lang=None):
     """Slash-command catalog from ``BUILTIN_SLASH_META``. No skill inventory."""
     lines = [
-        _label('**Slash commands** (use `/<code>`):'),
+        _label('**Slash commands** (use `/<code>`):', lang),
         '',
     ]
     for key, meta in BUILTIN_SLASH_META.items():

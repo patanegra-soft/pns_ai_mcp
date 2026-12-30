@@ -16,6 +16,25 @@
                             <field name="name" placeholder="Provider Name e.g. Anthropic Cloud, Local LLM"/>
                         </h1>
                     </div>
+                    <details class="mb-3 text-muted">
+                        <summary style="cursor: pointer;">Who answers?</summary>
+                        <ol>
+                            <li>Only the providers with the role the turn needs are tried. One without roles only answers text.</li>
+                            <li>If there is a specialist, it goes first. In a conversation with only text there are no specialists.</li>
+                            <li>After that the chain rules, and it is ordered on each agent, not here.</li>
+                            <li>If a provider fails, the next one is tried. If the problem is what is sent, for example a photo that is too big, the user is told.</li>
+                        </ol>
+                        <p class="mb-1">Good to know:</p>
+                        <ul>
+                            <li>The name is technical. The alias is what the chat menu shows; if it is empty, the name is shown.</li>
+                            <li>Write “(backup)” on the ones that are not the main one.</li>
+                            <li>An archived provider is skipped, but keeps its place in the chain. Archiving is better than deleting.</li>
+                            <li>Have at least two providers for each role, from different companies if possible. With only one there is no backup.</li>
+                            <li>What a person picks in the menu goes before all of this, if it holds the role, and their browser remembers it. If you change the order, each user may have to pick the new one once.</li>
+                            <li>The model's cost comes from the provider or from AI → Connections → Model prices. Without a price, the cost shows as unknown and the cap in USD does not count it.</li>
+                            <li>“Test Connection” checks the key and the model, not a real turn. Ask something in the chat too.</li>
+                        </ul>
+                    </details>
                     <group>
                         <field name="active"/>
                         <field name="alias" placeholder="e.g. Grok 4.5 (normal use) — shown in the chat picker"/>

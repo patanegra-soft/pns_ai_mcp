@@ -35,4 +35,4 @@ def test_unmapped_reply_releases_before_any_help_card():
 
 def test_explicit_slash_still_paints_the_card():
     body = _slash_body()
-    assert 'asking=bool(norm_params.get(\'_skill_args_missing\'))' in body
+    assert "_missing = bool(norm_params.get('_skill_args_missing'))" in body

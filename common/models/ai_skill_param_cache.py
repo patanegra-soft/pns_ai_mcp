@@ -3,6 +3,7 @@
 # Copyright (C) 2025-2026 Patanegra Soft <https://patanegra.com>
 """Per-skill cache: unresolved slash prose → params the hybrid LLM filled."""
 
+import datetime
 import json
 import logging
 
@@ -14,6 +15,7 @@ from odoo.addons.pns_base.utils.compat import ODOO_VERSION
 from ..utils.skill_runtime import (
     normalize_unresolved_key,
     param_cache_payload,
+    param_schema_mark,
     parse_param_cache_json,
 )
 
@@ -60,6 +62,13 @@ class AISkillParamCache(models.Model):
         default='{}',
         help='JSON object of schema params produced for this phrase.',
     )
+    learned_for = fields.Char(
+        string='Learned for',
+        readonly=True,
+        copy=False,
+        help='Mark of the skill parameters when the phrase was learned. '
+             'When they change, the phrase is learned again.',
+    )
     active = fields.Boolean(default=True)
 
     if ODOO_VERSION >= 19:
@@ -93,7 +102,12 @@ class AISkillParamCache(models.Model):
 
     @api.model
     def _lookup_for_skill(self, skill_id, leftover):
-        """Cached IA params for leftover, or None."""
+        """Cached IA params for leftover, or None.
+
+        A row learned when the skill asked for other parameters is not
+        used: the IA reads the phrase again. A row a person wrote or
+        corrected is taken as it is.
+        """
         key = normalize_unresolved_key(leftover)
         if not skill_id or not key:
             return None
@@ -105,33 +119,47 @@ class AISkillParamCache(models.Model):
         if not rec:
             return None
         payload = parse_param_cache_json(rec.params_json)
-        if not payload:
+        if not payload or not (rec._is_current() or rec._by_a_person()):
             return None
         return payload
+
+    def _is_current(self):
+        """Learned for the parameters the skill asks for now."""
+        return self.learned_for == param_schema_mark(self.skill_id.param_schema)
+
+    def _by_a_person(self):
+        return self.write_uid.id != SUPERUSER_ID
 
     def _create_or_get(self, skill_id, leftover, payload, key):
         existing = self.search([
             ('skill_id', '=', skill_id),
             ('key', '=', key),
         ], limit=1)
-        if existing:
-            return existing
-        display = ' '.join(str(leftover or '').split())
-        return self.create({
-            'skill_id': skill_id,
-            'unresolved': display,
+        learned = {
             'params_json': json.dumps(
                 payload, ensure_ascii=False, sort_keys=True,
             ),
-        })
+            'learned_for': param_schema_mark(
+                self.env['ai.skill'].browse(skill_id).param_schema,
+            ),
+        }
+        if existing:
+            if not existing._is_current() and not existing._by_a_person():
+                existing.write(learned)
+            return existing
+        display = ' '.join(str(leftover or '').split())
+        return self.create(dict(
+            learned, skill_id=skill_id, unresolved=display,
+        ))
 
     @api.model
     def _remember_for_skill(self, skill_id, leftover, norm):
-        """Store leftover → IA params. Does not overwrite an existing row.
+        """Store leftover → IA params. Only replaces a row learned for
+        other parameters.
 
         Commits on a new cursor so a host's turn rollback does not drop it.
         """
-        payload = param_cache_payload(norm)
+        payload = param_cache_payload(norm, leftover, datetime.date.today())
         key = normalize_unresolved_key(leftover)
         if not skill_id or not key or not payload:
             _logger.info(

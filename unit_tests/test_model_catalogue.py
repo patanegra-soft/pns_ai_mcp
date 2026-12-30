@@ -50,8 +50,8 @@ def test_plain_text_model_is_conversation():
     assert row['maker'] == 'openai'
 
 
-def test_a_choosing_driver_marks_decision_without_dropping_the_row():
-    row = cat.catalogue_fields({'id': 'acme/some-router'}, chooses=True)
+def test_a_gateway_that_only_decides_marks_decision_without_dropping_the_row():
+    row = cat.catalogue_fields({'id': 'acme/some-router'}, only_decides=True)
     assert row['apt_decision'] is True
     assert row['apt_conversation'] is False
     assert row['price_in_label'] == ''

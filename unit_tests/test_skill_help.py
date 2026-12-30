@@ -4,6 +4,14 @@
 """Slash help cards + args_policy + ordinal bind (no Odoo runtime)."""
 from __future__ import annotations
 
+import ast
+import datetime
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
 from _load_addon import engine_source, load_module
 
 sh = load_module('skill_help', 'utils', 'skill_help.py')
@@ -870,14 +878,17 @@ def test_capture_help_text_skips_slash_and_turn_chip():
     )
 
 
+_DAY = datetime.date(2026, 12, 30)
+
+
 def test_param_cache_payload_skips_reject_and_empty():
-    assert sr.param_cache_payload({'_skill_args_reject': True}) is None
-    assert sr.param_cache_payload({}) is None
-    assert sr.param_cache_payload({'rango': None, 'codes': ''}) is None
-    assert sr.param_cache_payload({'rango': '2026', '_x': 1}) == {'rango': '2026'}
+    assert sr.param_cache_payload({'_skill_args_reject': True}, '', _DAY) is None
+    assert sr.param_cache_payload({}, '', _DAY) is None
+    assert sr.param_cache_payload({'rango': None, 'codes': ''}, '', _DAY) is None
+    assert sr.param_cache_payload({'rango': '2026', '_x': 1}, 'ventas 2026', _DAY) == {'rango': '2026'}
 
 
-def test_param_cache_payload_drops_relative_keys():
+def test_param_cache_does_not_store_half_a_phrase():
     assert sr.relative_param_keys({
         'periodo': '2025', '_relative': ['periodo'],
     }) == ('periodo',)
@@ -885,11 +896,104 @@ def test_param_cache_payload_drops_relative_keys():
         'periodo': '2025',
         'codes': 'COR',
         '_relative': ['periodo'],
-    }) == {'codes': 'COR'}
+    }, 'COR año pasado', _DAY) is None
     assert sr.param_cache_payload({
         'periodo': '2025',
         '_relative': ['periodo'],
-    }) is None
+    }, 'año pasado', _DAY) is None
+
+
+@pytest.mark.parametrize('phrase, params, kept', [
+    # The year is not in the phrase, in any language.
+    ('el año pasado', {'anos': '2025'}, None),
+    ("l'anno scorso", {'year': 2025}, None),
+    ('去年 COR', {'periodo': '2025-01-01..2025-12-31', 'ba': 'COR'}, None),
+    ('noviembre', {'periodo': '2026-11'}, None),
+    ('desde 2025', {'periodo': '2025-01-01..2026-12-30'}, None),
+    # The year is there, but the period ends on the day it was asked.
+    ('2026 hasta hoy', {'periodo': '2026-01-01..2026-12-30'}, None),
+    # Written in the phrase: it means the same tomorrow.
+    ('marzo de 2025', {'periodo': '2025-03-01..2025-03-31'},
+     {'periodo': '2025-03-01..2025-03-31'}),
+    ('2025 a 2026', {'anos': '2025,2026'}, {'anos': '2025,2026'}),
+    ('últimos 4 meses', {'meses': 4}, {'meses': 4}),
+    ('más de 20000 en sevilla', {'umbral': 20000, 'lugar': 'sevilla'},
+     {'umbral': 20000, 'lugar': 'sevilla'}),
+])
+def test_param_cache_forgets_what_depends_on_the_day(phrase, params, kept):
+    assert sr.param_cache_payload(params, phrase, _DAY) == kept
+
+
+_SCHEMA = '{"anos": {"type": "string", "desc": "YYYY"}}'
+_MARK = sr.param_schema_mark(_SCHEMA)
+
+
+class _Row:
+    def __init__(self, params, person=False, learned_for=False):
+        self.params_json, self.learned_for, self.person = params, learned_for, person
+        self.skill_id = SimpleNamespace(param_schema=_SCHEMA)
+
+    def _by_a_person(self):
+        return self.person
+
+    def _is_current(self):
+        return _cache_method('_is_current')(self)
+
+    def write(self, vals):
+        self.__dict__.update(vals)
+
+
+def _cache_method(name):
+    path = Path(__file__).resolve().parents[1] / 'common' / 'models' / 'ai_skill_param_cache.py'
+    fn = next(
+        n for n in ast.walk(ast.parse(path.read_text(encoding='utf-8')))
+        if isinstance(n, ast.FunctionDef) and n.name == name
+    )
+    fn.decorator_list = []
+    space = {
+        'json': json,
+        'normalize_unresolved_key': sr.normalize_unresolved_key,
+        'parse_param_cache_json': sr.parse_param_cache_json,
+        'param_schema_mark': sr.param_schema_mark,
+    }
+    exec(compile(ast.Module([fn], []), name, 'exec'), space)
+    return space[name]
+
+
+def _model(row):
+    skills = SimpleNamespace(browse=lambda _id: SimpleNamespace(param_schema=_SCHEMA))
+    model = SimpleNamespace(search=lambda *_a, **_k: row, env={'ai.skill': skills})
+    model.sudo = lambda: model
+    return model
+
+
+def test_the_mark_follows_what_the_skill_asks_for():
+    same = '{ "anos": {"desc": "YYYY",  "type": "string"} }'
+    other = '{"anos": {"type": "string", "desc": "YYYY-MM-DD..YYYY-MM-DD"}}'
+    assert sr.param_schema_mark(same) == _MARK
+    assert sr.param_schema_mark(other) != _MARK
+    assert sr.param_schema_mark('') != _MARK
+
+
+@pytest.mark.parametrize('row, used', [
+    (_Row('{"anos": "2025"}'), False),
+    (_Row('{"anos": "2025"}', learned_for='another'), False),
+    (_Row('{"anos": "2025"}', learned_for=_MARK), True),
+    (_Row('{"anos": "2025"}', person=True), True),
+])
+def test_a_row_learned_for_other_parameters_is_not_used(row, used):
+    found = _cache_method('_lookup_for_skill')(_model(row), 7, 'ventas 2025')
+    assert found == ({'anos': '2025'} if used else None)
+
+
+def test_only_a_row_for_other_parameters_is_learned_again():
+    learn = _cache_method('_create_or_get')
+    old = _Row('{}', learned_for='another')
+    current, person = _Row('{}', learned_for=_MARK), _Row('{}', person=True)
+    for row in (old, current, person):
+        assert learn(_model(row), 7, 'ventas 2025', {'anos': '2025'}, 'ventas 2025') is row
+    assert json.loads(old.params_json) == {'anos': '2025'} and old.learned_for == _MARK
+    assert current.params_json == person.params_json == '{}'
 
 
 def test_parse_keeps_relative_list():

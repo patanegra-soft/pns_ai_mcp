@@ -118,10 +118,9 @@ def test_systemone_choose_reads_the_body(monkeypatch):
     assert parsed['choice'] == 'none'
 
 
-def test_systemone_chooses_and_does_not_chat():
+def test_systemone_decides_and_does_not_chat():
     import lib.llm.drivers as drivers
     driver = drivers.get_llm_driver('systemone')
-    assert driver.chooses is True
     assert driver.chats is False
     try:
         driver.chat_completion([{'role': 'user', 'content': 'hi'}])
@@ -131,7 +130,7 @@ def test_systemone_chooses_and_does_not_chat():
         raise AssertionError('systemone completed chat')
     chat = drivers.get_llm_driver('openai')
     assert chat.chats is True
-    assert chat.chooses is False
+    assert type(chat).choose is drivers.LLMDriver.choose
 
 
 def test_a_decision_tick_keeps_the_provider_out_of_a_text_turn():
