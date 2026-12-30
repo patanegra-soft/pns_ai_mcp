@@ -169,6 +169,8 @@ def llm_json_completion_result(provider, system_prompt, user_prompt,
             {'role': 'user', 'content': user_prompt or ''},
         ]
         read_timeout = timeout or LLM_STREAM_READ_TIMEOUT
+        from .picture_fit import fit_pictures
+        images = fit_pictures(images)
 
         def _once(use_json):
             return driver.chat_completion(
@@ -190,11 +192,17 @@ def llm_json_completion_result(provider, system_prompt, user_prompt,
             body = _once(False)
         return _audit_llm_json_result(provider, {
             'content': _completion_text(body),
-            'usage': normalize_usage((body or {}).get('usage') or {}),
+            'usage': normalize_usage(
+                provider._usage_with_cost((body or {}).get('usage')) or {}
+            ),
         })
     except Exception as exc:
         _logger.debug('llm_json_completion failed: %s', exc)
-        return {'content': '', 'usage': {}, 'error': str(exc)[:300]}
+        from .provider_errors import error_kind
+        return {
+            'content': '', 'usage': {}, 'error': str(exc)[:300],
+            'error_kind': error_kind(exc),
+        }
 
 
 def llm_json_completion(provider, system_prompt, user_prompt,
@@ -337,6 +345,22 @@ def llm_json_completion_for_agent(
             'llm_json_completion_for_agent: agent=%s provider=%s failed: %s',
             code, provider.name, last_error,
         )
+        from .provider_errors import TOO_LONG, worth_asking_next
+        kind = last_result.get('error_kind') or ''
+        # ``failover_on_overflow`` already decided for a prompt too long.
+        if kind != TOO_LONG and not worth_asking_next(kind):
+            break
+    if failed_provider:
+        try:
+            engine._log_provider_failover(
+                code, failed_provider, None, last_error,
+                source_channel='internal',
+            )
+        except Exception:
+            _logger.debug(
+                'llm_json_completion_for_agent: last failure log failed',
+                exc_info=True,
+            )
     return last_result
 
 
@@ -910,6 +934,17 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
             })
         return openai_tools
 
+    def _log_last_failure(self, agent_code, provider, error):
+        """The row of a provider that failed with nobody asked after it."""
+        self.env['ai.execution.engine']._log_provider_failover(
+            agent_code, provider, None, error,
+            user_id=self._turn_uid,
+            turn=self._turn_corr,
+            turn_step=self._next_step(),
+            source_channel=self._source_channel,
+            client_label=self._client_label,
+        )
+
     def run_stream(self, message, history, session_id, agent_code=None, provider=None, consumer_key=None, provider_id=None, prior_query_code=None, prior_query_data=None, screen_context_block=None, prior_active_skill_code=None, prior_active_skill_params=None, prior_domain_codes=None, images=None, recall_images=None, host_session_packs=None):
         """
         ReAct loop with streaming. Intra-agent provider cascade on connection failure.
@@ -1064,6 +1099,10 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
         if _stop:
             return
 
+        from .picture_fit import fit_pictures
+        images = fit_pictures(images)
+        recall_images = fit_pictures(recall_images)
+
         if provider is not None:
             yield from self._run_stream_with_provider(
                 message, history, session_id, agent_code, provider,
@@ -1113,6 +1152,7 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
         last_error = None
         failed_provider = None
         provider_errors = []
+        first_failure = None
         self._turn_effects_done = False
         # A form on screen is interface data, not a reason to hold a trusted
         # fetch. The flag turns on after a tool has already returned text.
@@ -1140,6 +1180,13 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
                     _ev = (event or {}).get('event')
                     if _ev in ('token', 'replace') and (event or {}).get('content'):
                         _emitted_content = True
+                    if _ev == 'done' and first_failure:
+                        event = dict(event, failover_notice=_(
+                            'Answered by %(backup)s: %(failed)s not available'
+                        ) % {
+                            'backup': Engine._provider_label(current),
+                            'failed': Engine._provider_label(first_failure[0]),
+                        })
                     yield event
                 return
             except TurnTimeExceeded as exc:
@@ -1161,7 +1208,10 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
             except ProviderConnectionError as exc:
                 last_error = exc
                 failed_provider = current
-                provider_errors.append((current.name, str(exc)))
+                first_failure = first_failure or (current, exc)
+                provider_errors.append((
+                    Engine._provider_label(current), Engine._failure_reason(exc),
+                ))
                 _logger.warning(
                     'AgentEngine failover: agent=%s provider=%s failed: %s',
                     agent_code, current.name, exc,
@@ -1169,6 +1219,7 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
                 if self._turn_effects_done:
                     # The next provider restarts the turn: it would run the
                     # executed plan (fetch_url, trusted api_call) a second time.
+                    self._log_last_failure(agent_code, current, exc)
                     if _emitted_content:
                         yield {'event': 'replace', 'content': ''}
                     yield {"event": "token", "content": _(
@@ -1190,10 +1241,20 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
                 # partial output before the retry (the worker reads it as a reset).
                 if _emitted_content:
                     yield {'event': 'replace', 'content': ''}
-        err = _('All providers failed for agent "%s".') % agent_code
-        if provider_errors:
-            # Show the failure of EACH provider (not only the last one): that way you
-            # see the root cause (e.g. local down) and not only the fallback error.
+                following = cascade_providers[idx + 1:idx + 2]
+                if following and not Engine._next_may_answer(
+                    exc, current, following[0],
+                ):
+                    # The next one would get the same thing and refuse it too.
+                    break
+        if failed_provider:
+            self._log_last_failure(agent_code, failed_provider, last_error)
+        notice = Engine._content_failure_text(last_error) if last_error else ''
+        err = notice or _('All providers failed for agent "%s".') % agent_code
+        if provider_errors and not notice:
+            # The cause of the first failure is the one to fix; the rest of
+            # the list says why nobody else could answer either.
+            err += ' ' + _('Cause: %s') % ('%s: %s' % provider_errors[0])
             err += '\n' + '\n'.join(
                 '  • %s: %s' % (name, msg) for name, msg in provider_errors
             )
@@ -1211,7 +1272,9 @@ class AgentEngine(DiscoveryMixin, SkillsMixin, PresentationMixin, ToolLoopMixin,
             pass
         yield {
             'event': 'token',
-            'content': '\n\n🛑 **%s:** %s\n' % (_('MCP server'), err),
+            'content': err if notice else (
+                '\n\n🛑 **%s:** %s\n' % (_('MCP server'), err)
+            ),
         }
         yield self._done_event(
             session_id,

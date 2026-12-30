@@ -142,7 +142,7 @@ class SlashMixin:
                 yield self._domain_codes_event()
                 slash = skill.invoke_code()
                 from .skill_dates import skill_args_are_help as _skill_args_are_help
-                from .skill_help import skill_help_meta
+                from .skill_help import skill_help_meta, skill_reject_summary
                 _help_args = _skill_args_are_help(args)
                 _args_policy = self._skill_args_policy(skill)
                 if _help_args:
@@ -193,16 +193,27 @@ class SlashMixin:
                     self._mcp_log(
                         operation_type='read',
                         tool_name='skill_args_reject',
-                        prompt_data={'skill': slash, 'arguments': args},
+                        prompt_data={
+                            'skill': slash,
+                            'arguments': args,
+                            'parser_called': False,
+                            'why_not': 'takes_no_arguments',
+                        },
                         result_summary=(
-                            'Skill args rejected (%s)' % slash
+                            'Skill args rejected (%s): takes no arguments'
+                            % slash
                         )[:480],
                         request_type='tool',
+                        user_prompt=args,
                     )
+                    _meta = skill_help_meta(skill)
                     yield from self._emit_slash_help(
-                        skill_help_meta(skill),
+                        _meta,
                         session_id, agent_code, provider, provider_id,
                         skill_code=slash, rejected=True,
+                        reject_reason=self._skill_reject_reason(
+                            _meta, args, {'why_not': 'takes_no_arguments'},
+                        ),
                     )
                     return True, None
                 # Params: deterministic first; LLM only if param_schema + unresolved
@@ -280,7 +291,10 @@ class SlashMixin:
                         self._mcp_log(
                             operation_type='read',
                             tool_name='skill_args_release',
-                            prompt_data={'skill': slash, 'arguments': args},
+                            prompt_data=dict(
+                                norm_params.get('_skill_args_trace') or {},
+                                skill=slash, arguments=args,
+                            ),
                             result_summary=(
                                 'Reply is not an argument of %s; skill released'
                                 % slash
@@ -293,21 +307,32 @@ class SlashMixin:
                         isinstance(norm_params, dict)
                         and norm_params.get('_skill_args_reject')
                     ):
+                        _trace = norm_params.get('_skill_args_trace') or {}
+                        _missing = bool(norm_params.get('_skill_args_missing'))
                         self._mcp_log(
                             operation_type='read',
                             tool_name='skill_args_reject',
-                            prompt_data={'skill': slash, 'arguments': args},
-                            result_summary=(
-                                'Skill args rejected (%s)' % slash
+                            prompt_data=dict(
+                                _trace, skill=slash, arguments=args,
+                                missing=_missing,
+                            ),
+                            result_summary=skill_reject_summary(
+                                slash, _trace, _missing,
                             )[:480],
                             request_type='tool',
+                            user_prompt=args,
+                            result_data={'reply': _trace.get('ai_raw') or ''},
                         )
+                        _meta = skill_help_meta(skill)
                         yield from self._emit_slash_help(
-                            skill_help_meta(skill),
+                            _meta,
                             session_id, agent_code, provider, provider_id,
                             skill_code=slash,
-                            rejected=not norm_params.get('_skill_args_missing'),
-                            asking=bool(norm_params.get('_skill_args_missing')),
+                            rejected=not _missing,
+                            asking=_missing,
+                            reject_reason='' if _missing else (
+                                self._skill_reject_reason(_meta, args, _trace)
+                            ),
                         )
                         return True, None
                     # Sticky slots: the skill reads ``skill_state`` (empty on
@@ -379,6 +404,7 @@ class SlashMixin:
                             from .skill_help import build_slash_help_html
                             _help_html = build_slash_help_html(
                                 skill_help_meta(skill),
+                                lang=self._resolve_user_locale(),
                             )
                         self._mcp_log(
                             operation_type='read',

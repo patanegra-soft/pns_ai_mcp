@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- noupdate: a price edited in Odoo stays. Cache write is the 5-minute one, the one the driver asks for. -->
+<odoo noupdate="1">
+    <record id="model_price_claude_fable_5_2" model="ai.model.price">
+        <field name="name">claude-fable-5-2</field>
+        <field name="input">8</field>
+        <field name="cache_write">10</field>
+        <field name="cache_read">0.2</field>
+        <field name="output">40</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_fable_5_1" model="ai.model.price">
+        <field name="name">claude-fable-5-1</field>
+        <field name="input">10</field>
+        <field name="cache_write">12.5</field>
+        <field name="cache_read">0.25</field>
+        <field name="output">50</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_fable_5" model="ai.model.price">
+        <field name="name">claude-fable-5</field>
+        <field name="input">10</field>
+        <field name="cache_write">12.5</field>
+        <field name="cache_read">1</field>
+        <field name="output">50</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_opus_5_6" model="ai.model.price">
+        <field name="name">claude-opus-5-6</field>
+        <field name="input">4</field>
+        <field name="cache_write">5</field>
+        <field name="cache_read">0.2</field>
+        <field name="output">20</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_opus_5_5" model="ai.model.price">
+        <field name="name">claude-opus-5-5</field>
+        <field name="input">4</field>
+        <field name="cache_write">5</field>
+        <field name="cache_read">0.2</field>
+        <field name="output">20</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_opus_5" model="ai.model.price">
+        <field name="name">claude-opus-5</field>
+        <field name="input">5</field>
+        <field name="cache_write">6.25</field>
+        <field name="cache_read">0.5</field>
+        <field name="output">25</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_opus_4_8" model="ai.model.price">
+        <field name="name">claude-opus-4-8</field>
+        <field name="input">5</field>
+        <field name="cache_write">6.25</field>
+        <field name="cache_read">0.5</field>
+        <field name="output">25</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_opus_4_7" model="ai.model.price">
+        <field name="name">claude-opus-4-7</field>
+        <field name="input">5</field>
+        <field name="cache_write">6.25</field>
+        <field name="cache_read">0.5</field>
+        <field name="output">25</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_opus_4_6" model="ai.model.price">
+        <field name="name">claude-opus-4-6</field>
+        <field name="input">5</field>
+        <field name="cache_write">6.25</field>
+        <field name="cache_read">0.5</field>
+        <field name="output">25</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_opus_4_5" model="ai.model.price">
+        <field name="name">claude-opus-4-5</field>
+        <field name="input">5</field>
+        <field name="cache_write">6.25</field>
+        <field name="cache_read">0.5</field>
+        <field name="output">25</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_sonnet_5_6" model="ai.model.price">
+        <field name="name">claude-sonnet-5-6</field>
+        <field name="input">2</field>
+        <field name="cache_write">2.5</field>
+        <field name="cache_read">0.1</field>
+        <field name="output">10</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_sonnet_5_5" model="ai.model.price">
+        <field name="name">claude-sonnet-5-5</field>
+        <field name="input">2</field>
+        <field name="cache_write">2.5</field>
+        <field name="cache_read">0.1</field>
+        <field name="output">10</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_sonnet_5" model="ai.model.price">
+        <field name="name">claude-sonnet-5</field>
+        <field name="input">2</field>
+        <field name="cache_write">2.5</field>
+        <field name="cache_read">0.2</field>
+        <field name="output">10</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_sonnet_4_6" model="ai.model.price">
+        <field name="name">claude-sonnet-4-6</field>
+        <field name="input">3</field>
+        <field name="cache_write">3.75</field>
+        <field name="cache_read">0.3</field>
+        <field name="output">15</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_haiku_5_5" model="ai.model.price">
+        <field name="name">claude-haiku-5-5</field>
+        <field name="input">0.1</field>
+        <field name="cache_write">0.125</field>
+        <field name="cache_read">0.01</field>
+        <field name="output">0.5</field>
+        <field name="threshold">100000</field>
+        <field name="over_input">0.5</field>
+        <field name="over_cache_write">0.625</field>
+        <field name="over_cache_read">0.05</field>
+        <field name="over_output">2.5</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+    <record id="model_price_claude_haiku_4_5" model="ai.model.price">
+        <field name="name">claude-haiku-4-5</field>
+        <field name="input">1</field>
+        <field name="cache_write">1.25</field>
+        <field name="cache_read">0.1</field>
+        <field name="output">5</field>
+        <field name="source">platform.claude.com/docs/en/about-claude/pricing (2026-12-30)</field>
+    </record>
+</odoo>

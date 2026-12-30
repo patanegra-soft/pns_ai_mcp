@@ -43,7 +43,7 @@
         <field name="name">Decision</field>
         <field name="sequence">50</field>
         <field name="accepts">text</field>
-        <field name="description">Answers a closed Choice (yes or none, with a confidence). The protocol must be able to choose. Nobody holding it means no.</field>
+        <field name="description">Answers a closed Choice (yes or none, with a confidence). Any model that chats can hold it; a provider with only this role goes first. Nobody holding it means no.</field>
     </record>
     <record id="ai_provider_role_design" model="ai.provider.role">
         <field name="code">design</field>

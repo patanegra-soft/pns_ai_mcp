@@ -89,10 +89,11 @@ def _int_or_none(value: Any) -> Optional[int]:
         return None
 
 
-def catalogue_fields(item: Dict[str, Any], chooses: bool = False) -> Dict[str, Any]:
+def catalogue_fields(item: Dict[str, Any], only_decides: bool = False) -> Dict[str, Any]:
     """Stored columns for one ``/models`` object.
 
-    ``chooses`` is the gateway's driver: its models answer a closed Choice.
+    ``only_decides``: the gateway answers closed choices and does not chat.
+    A model that chats can decide too.
     """
     slug = str(item.get('id') or '').strip()
     title = str(item.get('name') or '').strip()
@@ -117,6 +118,7 @@ def catalogue_fields(item: Dict[str, Any], chooses: bool = False) -> Dict[str, A
     price_in = _per_million(pricing, 'prompt')
     price_out = _per_million(pricing, 'completion')
     price_cache = _per_million(pricing, 'input_cache_read')
+    talks = bool(ins and outs and 'text' in ins and 'text' in outs and not batch)
     modality = ''
     if ins or outs:
         modality = '%s → %s' % (', '.join(ins), ', '.join(outs))
@@ -130,7 +132,7 @@ def catalogue_fields(item: Dict[str, Any], chooses: bool = False) -> Dict[str, A
         'price_out_label': _price_label(price_out),
         'price_cache_label': _price_label(price_cache),
         'modality_label': modality,
-        'apt_conversation': bool(ins and outs and 'text' in ins and 'text' in outs and not batch),
+        'apt_conversation': talks,
         'apt_reasoning': bool(reasoning),
         'apt_batch': bool(batch),
         'apt_vision': 'image' in ins,
@@ -141,5 +143,5 @@ def catalogue_fields(item: Dict[str, Any], chooses: bool = False) -> Dict[str, A
             and 'text' not in ins
         ) or ('transcription' in outs and 'text' not in ins),
         'apt_file': 'file' in ins,
-        'apt_decision': bool(chooses),
+        'apt_decision': bool(only_decides or talks),
     }
