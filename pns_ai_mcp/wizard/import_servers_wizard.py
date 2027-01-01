@@ -60,6 +60,9 @@ class ImportServersWizard(models.TransientModel):
         }
 
         for server_data in json_data:
+            if not isinstance(server_data, dict):
+                errors.append(_("Non-object entry skipped."))
+                continue
             name = server_data.get('name') or _('(no name)')
             try:
                 existing = server_model.with_context(active_test=False).search(
@@ -88,6 +91,9 @@ class ImportServersWizard(models.TransientModel):
                         continue
                     field = model_fields.get(key)
                     if field is None:
+                        import_warnings.append(
+                            '%s: %s' % (name, _("Unknown field '%s' skipped.") % key)
+                        )
                         continue
                     if field.type in ('one2many', 'many2many', 'many2one'):
                         continue
@@ -98,6 +104,9 @@ class ImportServersWizard(models.TransientModel):
                     if field.type == 'selection':
                         sel = field.selection
                         if isinstance(sel, (list, tuple)) and value not in [s[0] for s in sel]:
+                            import_warnings.append(
+                                '%s: %s' % (name, _("Invalid value for '%s' skipped.") % key)
+                            )
                             continue
                     vals[key] = value
 
@@ -106,13 +115,14 @@ class ImportServersWizard(models.TransientModel):
                     vals['role_ids'] = roles
                 import_warnings.extend('%s: %s' % (name, w) for w in role_warns)
 
+                with self.env.cr.savepoint():
+                    target_server = existing or server_model.create(vals)
+                    if existing:
+                        existing.write(vals)
                 if existing:
-                    existing.write(vals)
-                    target_server = existing
                     updated_count += 1
                     updated_names.append(name)
                 else:
-                    target_server = server_model.create(vals)
                     imported_count += 1
                     created_names.append(name)
 
@@ -120,16 +130,17 @@ class ImportServersWizard(models.TransientModel):
                 if isinstance(sel, str):
                     sel = sel.strip()
                 if sel:
-                    Model = self.env['ai.provider.model']
-                    match = target_server.available_model_ids.filtered(
-                        lambda m: m.name == sel,
-                    )
-                    if not match:
-                        match = Model.create({
-                            'name': sel,
-                            'provider_id': target_server.id,
-                        })
-                    target_server.model_id = match[0].id
+                    with self.env.cr.savepoint():
+                        Model = self.env['ai.provider.model']
+                        match = target_server.available_model_ids.filtered(
+                            lambda m: m.name == sel,
+                        )
+                        if not match:
+                            match = Model.create({
+                                'name': sel,
+                                'provider_id': target_server.id,
+                            })
+                        target_server.model_id = match[0].id
 
             except Exception as e:
                 error_msg = "%s: %s" % (name or _('(no name)'), str(e))

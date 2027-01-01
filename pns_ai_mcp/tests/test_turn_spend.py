@@ -48,6 +48,39 @@ class TestTurnSpend(TransactionCase):
         self._row(4, 'orchestration_summary', **vals)
         self.assertEqual(self._sum(), (3.75, 39))
 
+    def test_the_close_shows_the_total_and_keeps_its_own(self):
+        from ..utils.usage_display import format_cost_label
+        step = self._row(1, 'llm_response', 1.0, 10, cost_state='known')
+        self._row(2, 'llm_response', 2.0, 20, cost_state='known')
+        close = self._row(3, 'orchestration_summary')
+        self._flush()
+        self._forget()
+        label = format_cost_label(self.env, 3.0)['label']
+        self.assertEqual(close.cost_display, 'Σ ' + label)
+        self.assertEqual(close.cost_usd, 0)
+        self.assertEqual((close.shown_cost_usd, close.shown_total_tokens), (3.0, 30))
+        self.assertEqual(step.cost_display, format_cost_label(self.env, 1.0)['label'])
+        self.assertEqual((step.shown_cost_usd, step.shown_total_tokens), (1.0, 10))
+
+    def test_the_sum_counts_a_turn_once_whatever_the_filter(self):
+        self._row(1, 'llm_response', 1.0, 10)
+        self._row(2, 'llm_response', 2.0, 20)
+        self._row(3, 'orchestration_summary', 0.25, 4)
+        self._row(1, 'llm_response', 5.0, 50, turn='TSPEND02')
+        self._row(0, 'llm_response', 7.0, 70, turn=False)
+        self._flush()
+        ours = [('id', 'in', self.env['ai.log'].sudo().search(
+            [], order='id desc', limit=5).ids)]
+
+        def spent(*more):
+            got = self.env['ai.log'].sudo().get_user_usage_summary(ours + list(more))
+            return round(got['cost_usd'], 6), got['total_tokens']
+
+        self.assertEqual(spent(), (15.25, 154))
+        self.assertEqual(spent(('endpoint', '=', 'orchestration_summary')), (3.25, 34))
+        self.assertEqual(spent(('endpoint', '=', 'llm_response')), (15.0, 150))
+        self.assertEqual(spent(('turn', '=', 'TSPEND01'), ('turn_step', '=', 1)), (1.0, 10))
+
     def test_rows_of_before_are_put_right_once(self):
         self._row(1, 'llm_response', 1.0, 10)
         self._row(2, 'llm_response', 2.0, 20)

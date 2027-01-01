@@ -2,6 +2,17 @@
 
 What changes for people who use this module, one section per published version, newest first. The heading is the git tag.
 
+## owl1-3.1.1130_owl2-3.1.1130_owl3-3.1.1130 (2027-01-01)
+
+- Import: what the database refuses no longer stops the rest. Each row goes in on its own; the one that fails is said, undone and not counted.
+- Import: the lists of agents, providers and web addresses say which fields they do not know, and agents take all their settings from the file, not only the name. An agent keeps its providers when the file does not bring them.
+- Who made it: the years reach the current one, instead of stopping at 2026.
+
+## owl1-3.1.1129_owl2-3.1.1129_owl3-3.1.1129 (2026-12-31)
+
+- History: the last step of a turn is its subtotal. Its tokens, Cost (marked Σ) and Cost (USD) show the sum of the steps of the turn.
+- History: the total above the list counts each turn once, whatever the filter. With only «Turn completed» in the list it adds the subtotals; with the steps and the subtotal together it does not add them twice.
+
 ## owl1-3.1.1128_owl2-3.1.1128_owl3-3.1.1128 (2026-12-30)
 
 - Internal: the time is asked the way Python recommends now, so a future version of Python that drops the old one does not break the module.

@@ -2,6 +2,17 @@
 
 Qué cambia para quien usa este módulo, una sección por versión publicada, la más reciente primero. El encabezado es la etiqueta de git. Traducción de `CHANGELOG.md`; si difieren, manda el inglés.
 
+## owl1-3.1.1130_owl2-3.1.1130_owl3-3.1.1130 (2027-01-01)
+
+- Importar: lo que la base de datos rechaza ya no para el resto. Cada fila entra por su cuenta; la que falla se dice, se deshace y no se cuenta.
+- Importar: las listas de agentes, proveedores y direcciones web dicen qué campos no conocen, y los agentes toman del fichero toda su configuración, no solo el nombre. Un agente conserva sus proveedores si el fichero no los trae.
+- Quién lo ha hecho: los años llegan hasta el actual, en vez de pararse en 2026.
+
+## owl1-3.1.1129_owl2-3.1.1129_owl3-3.1.1129 (2026-12-31)
+
+- Historial: el último paso del turno es su subtotal. Sus tokens, su Cost (con la marca Σ) y su Cost (USD) enseñan la suma de los pasos del turno.
+- Historial: el total de encima de la lista cuenta cada turno una vez, sea cual sea el filtro. Con solo «Turn completed» en la lista suma los subtotales; con los pasos y el subtotal juntos no los suma dos veces.
+
 ## owl1-3.1.1128_owl2-3.1.1128_owl3-3.1.1128 (2026-12-30)
 
 - Interno: la hora se pide como Python recomienda ahora; así una versión futura de Python que retire la forma antigua no rompe el módulo.
