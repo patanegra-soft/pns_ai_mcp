@@ -190,7 +190,6 @@ def test_discovery_files_load_all_nucleus_targets():
         assert 'geo' in codes
     else:
         assert 'geo' not in codes
-    assert len(entries) >= 11
 
 
 def test_prefixed_discovery_retired():

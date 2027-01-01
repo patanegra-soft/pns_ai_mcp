@@ -11,6 +11,8 @@ from odoo.exceptions import UserError
 
 from ..utils import mcp_ui
 from ..utils.compat import binary_bytes
+from ..utils.config_backup import AGENT_IMPORT_SKIP, AGENT_KEY_ALIASES
+from ..utils.portable_io import import_vals_from_dict
 
 _logger = logging.getLogger(__name__)
 
@@ -52,8 +54,12 @@ class ImportAgentsWizard(models.TransientModel):
         skipped_names = []
         missing_providers = set()
         errors = []
+        warnings = list(extract_warnings)
 
         for agent_data in json_data:
+            if not isinstance(agent_data, dict):
+                errors.append(_("Non-object entry skipped."))
+                continue
             code = (agent_data.get('code') or '').strip()
             if not code:
                 errors.append(_("Entry without 'code' field skipped."))
@@ -67,28 +73,33 @@ class ImportAgentsWizard(models.TransientModel):
                     skipped_names.append(code)
                     continue
 
-                vals = {
-                    'name': agent_data.get('name') or code,
-                    'code': code,
-                    'sequence': agent_data.get('sequence', 10),
-                    'description': agent_data.get('description', ''),
-                    'active': agent_data.get('active', True),
-                }
+                vals, warns = import_vals_from_dict(
+                    Agent, agent_data,
+                    skip_fields=AGENT_IMPORT_SKIP,
+                    key_aliases=AGENT_KEY_ALIASES,
+                )
+                warnings.extend('%s: %s' % (code, w) for w in warns)
 
+                with self.env.cr.savepoint():
+                    if existing:
+                        existing.write(vals)
+                        agent_rec = existing
+                        if 'failovers' in agent_data:
+                            Assignment.with_context(active_test=False).search(
+                                [('agent_id', '=', agent_rec.id)]
+                            ).unlink()
+                    else:
+                        agent_rec = Agent.create(dict(
+                            vals, code=code, name=vals.get('name') or code,
+                        ))
                 if existing:
-                    existing.write(vals)
-                    agent_rec = existing
                     updated_count += 1
                     updated_names.append(code)
-                    Assignment.with_context(active_test=False).search(
-                        [('agent_id', '=', agent_rec.id)]
-                    ).unlink()
                 else:
-                    agent_rec = Agent.create(vals)
                     imported_count += 1
                     created_names.append(code)
 
-                for failover_entry in agent_data.get('failovers', []):
+                for failover_entry in agent_data.get('failovers') or []:
                     provider_name = failover_entry.get('provider')
                     provider = Provider.with_context(active_test=False).search(
                         [('name', '=', provider_name)], limit=1
@@ -96,12 +107,17 @@ class ImportAgentsWizard(models.TransientModel):
                     if not provider:
                         missing_providers.add(provider_name or '?')
                         continue
-                    Assignment.create({
-                        'agent_id': agent_rec.id,
-                        'provider_id': provider.id,
-                        'priority': failover_entry.get('priority', 0),
-                        'active': failover_entry.get('active', True),
-                    })
+                    link, warns = import_vals_from_dict(
+                        Assignment, failover_entry, skip_fields={'provider'},
+                    )
+                    warnings.extend('%s, %s: %s' % (code, provider_name, w) for w in warns)
+                    try:
+                        with self.env.cr.savepoint():
+                            Assignment.create(dict(
+                                link, agent_id=agent_rec.id, provider_id=provider.id,
+                            ))
+                    except Exception as e:
+                        errors.append('%s, %s: %s' % (code, provider_name, e))
 
             except Exception as e:
                 error_msg = "%s: %s" % (code or _('No code'), str(e))
@@ -114,6 +130,7 @@ class ImportAgentsWizard(models.TransientModel):
             updated=updated_count,
             skipped=skipped_count,
             errors=errors,
+            warnings=warnings,
             created_names=created_names,
             updated_names=updated_names,
             skipped_names=skipped_names,

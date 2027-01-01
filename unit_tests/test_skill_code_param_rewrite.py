@@ -4,6 +4,8 @@
 """Rewrite Code so it reads param_schema keys — AST + NameError gate."""
 from __future__ import annotations
 
+from datetime import date
+
 from _load_addon import load_module
 
 sr = load_module('skill_runtime', 'utils', 'skill_runtime.py')
@@ -140,7 +142,7 @@ def test_bind_gives_params_a_place_in_query_and_title():
         'from datetime import date\n'
         'end = date.today()\n'
         'start = end + relativedelta(months=-12)\n'
-        'year_from = date(2026, 1, 1)\n'
+        f'year_from = date({date.today().year}, 1, 1)\n'
         "result = {'data': []}\n"
         '\n_page_template = "<html>huge</html>"\n'
         '_page_title = "Informe 12 meses"\n'

@@ -168,7 +168,7 @@ def test_log_labels_are_unique_english():
         assert 'name="cost_display"' in views
         assert 'string="Cost (USD)"' in views
         tree = views.split('id="view_ai_log_tree"', 1)[1].split('id="action_ai_log"', 1)[0]
-        assert tree.find('name="cost_display"') < tree.find('name="cost_usd"')
+        assert tree.find('name="cost_display"') < tree.find('name="shown_cost_usd"')
         assert 'name="user_prompt" string="User Prompt" readonly="1" optional="show"' in tree
         assert tree.find('name="user_prompt"') < tree.find('name="prompt_data_compressed"')
         form = views.split('id="view_ai_log_form"', 1)[1]

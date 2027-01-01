@@ -73,7 +73,7 @@ def test_ai_log_has_cost_usd_field():
     src = (_ROOT / 'common' / 'models' / 'ai_log.py').read_text(encoding='utf-8')
     assert 'cost_usd = fields.Float' in src
     assert 'cost_display = fields.Char' in src
-    assert 'def _compute_cost_display' in src
+    assert 'def _compute_shown_spend' in src
     assert 'format_cost_label' in src
     assert 'usage=None' in src
 

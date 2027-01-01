@@ -4173,8 +4173,8 @@ msgstr "Cost"
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,help:pns_ai_mcp.field_ai_log__cost_display
-msgid "Provider cost in the configured display currency."
-msgstr "Provider cost in the configured display currency."
+msgid "Cost in the configured display currency. The closing row of a turn shows the total of the turn (Σ)."
+msgstr "Cost in the configured display currency. The closing row of a turn shows the total of the turn (Σ)."
 
 #. module: pns_ai_mcp
 #: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_provider_usage_day__request_count
@@ -14650,3 +14650,41 @@ msgstr "Marca de los parámetros del skill cuando se aprendió la frase. Si camb
 #: model_terms:ir.ui.view,arch_db:pns_ai_mcp.view_ai_log_search
 msgid "Without protocol"
 msgstr "Without protocol"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_log__shown_prompt_tokens
+msgid "Shown prompt tokens"
+msgstr "Shown prompt tokens"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_log__shown_completion_tokens
+msgid "Shown completion tokens"
+msgstr "Shown completion tokens"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_log__shown_total_tokens
+msgid "Shown total tokens"
+msgstr "Shown total tokens"
+
+#. module: pns_ai_mcp
+#: model:ir.model.fields,field_description:pns_ai_mcp.field_ai_log__shown_cost_usd
+msgid "Shown cost (USD)"
+msgstr "Shown cost (USD)"
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/utils/config_backup.py:0
+msgid "Section '%s': what is not a record was skipped."
+msgstr "Sección '%s': lo que no es un registro se ha omitido."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/wizard/import_servers_wizard.py:0
+msgid "Unknown field '%s' skipped."
+msgstr "Campo desconocido '%s' omitido."
+
+#. module: pns_ai_mcp
+#. odoo-python
+#: code:addons/pns_ai_mcp/wizard/import_servers_wizard.py:0
+msgid "Invalid value for '%s' skipped."
+msgstr "Valor no válido para '%s' omitido."

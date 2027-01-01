@@ -43,9 +43,9 @@ def test_the_total_of_a_turn_with_rounds_names_no_provider():
     assert 'provider' not in call
 
 
-def test_the_list_banner_adds_every_row():
+def test_the_list_banner_counts_a_closed_turn_once():
     body = _body(_LOG, 'get_user_usage_summary')
-    assert 'read_sums(self, base,' in body and 'exclude' not in body
+    assert 'read_sums(self, base' in body and "('turn', 'not in', closed)" in body
     assert sum(r['cost_usd'] for r in TURN) == 3.0
 
 
@@ -72,6 +72,28 @@ def test_the_result_ends_with_the_total():
     assert _SPEND.with_total('Turn completed', '') == 'Turn completed'
 
 
+def test_the_subtotal_of_a_turn_is_every_row_of_it():
+    def row(turn, usd, state, tokens=0):
+        return {'turn': turn, 'cost_usd': usd, 'cost_state': state, 'total_tokens': tokens}
+    subs = _SPEND.turn_subtotals([
+        row('AAAAAA', 1.0, 'known', 10), row('AAAAAA', 0.0, False),
+        row('AAAAAA', 0.25, 'known', 4), row('BBBBBB', 0.0, 'unknown', 3),
+        row('BBBBBB', 2.0, 'known'), row('CCCCCC', 0.0, False),
+    ])
+    assert {t: (s['cost_usd'], s['cost_state'], s['total_tokens']) for t, s in subs.items()} == {
+        'AAAAAA': (1.25, 'known', 14), 'BBBBBB': (2.0, 'unknown', 3), 'CCCCCC': (0.0, False, 0),
+    }
+
+
+def test_the_list_and_the_form_show_the_subtotal():
+    for stack in ('owl1', 'owl2', 'owl3'):
+        path = addon_file('__init__.py').parents[2] / stack / 'pns_ai_mcp' / 'views' / 'ai_log_views.xml'
+        view = path.read_text(encoding='utf-8')
+        for name in ('prompt_tokens', 'completion_tokens', 'cost_usd'):
+            assert view.count('name="shown_%s"' % name) >= 1
+            assert 'name="%s"' % name not in view
+
+
 class _Cursor:
     def __init__(self, last, taken):
         self.row, self.queries = (last, taken), []
@@ -94,6 +116,6 @@ def test_the_list_does_not_add_the_column_up():
     for stack in ('owl1', 'owl2', 'owl3'):
         path = addon_file('__init__.py').parents[2] / stack / 'pns_ai_mcp' / 'views' / 'ai_log_views.xml'
         view = path.read_text(encoding='utf-8')
-        for column in re.findall(r'<field name="(?:cost_usd|prompt_tokens|completion_tokens)"[^>]*>', view):
+        for column in re.findall(r'<field name="(?:shown_)?(?:cost_usd|prompt_tokens|completion_tokens)"[^>]*>', view):
             assert 'sum=' not in column
         assert '<pivot' not in view and '<graph' not in view

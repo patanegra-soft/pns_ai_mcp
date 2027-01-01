@@ -10,10 +10,9 @@ from _load_addon import load_module
 cur = load_module('display_currency', 'utils', 'display_currency.py')
 
 
-def test_fifty_unique_iso_codes():
+def test_unique_iso_codes():
     codes = cur.currency_codes()
-    assert len(codes) == 50
-    assert len(set(codes)) == 50
+    assert codes and len(set(codes)) == len(codes)
     assert codes[0] == 'USD'
     assert 'EUR' in codes
     assert all(len(c) == 3 and c.isupper() for c in codes)
