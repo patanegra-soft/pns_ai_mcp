@@ -11,6 +11,7 @@ from odoo.exceptions import UserError
 
 from ..utils import mcp_ui
 from ..utils.compat import binary_bytes
+from ..utils.portable_io import import_vals_from_dict
 
 _logger = logging.getLogger(__name__)
 
@@ -74,6 +75,9 @@ class ImportWhitelistWizard(models.TransientModel):
         warnings = list(extract_warnings)
 
         for entry in data:
+            if not isinstance(entry, dict):
+                errors.append(_("Non-object entry skipped."))
+                continue
             domain = (entry.get('domain') or '').strip().lower()
             if not domain:
                 errors.append(_("Entry without 'domain' field skipped."))
@@ -87,6 +91,10 @@ class ImportWhitelistWizard(models.TransientModel):
                     skipped_names.append(domain)
                     continue
 
+                warnings.extend(
+                    '%s: %s' % (domain, w)
+                    for w in import_vals_from_dict(Whitelist, entry)[1]
+                )
                 vals = {'domain': domain}
                 for fld in ('active', 'notes'):
                     if fld in entry:
@@ -98,12 +106,15 @@ class ImportWhitelistWizard(models.TransientModel):
                     elif dt_fld in entry:
                         vals[dt_fld] = False
 
+                with self.env.cr.savepoint():
+                    if existing:
+                        existing.write(vals)
+                    else:
+                        Whitelist.create(vals)
                 if existing:
-                    existing.write(vals)
                     updated += 1
                     updated_names.append(domain)
                 else:
-                    Whitelist.create(vals)
                     created += 1
                     created_names.append(domain)
             except Exception as e:

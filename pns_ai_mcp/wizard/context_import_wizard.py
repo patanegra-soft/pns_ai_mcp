@@ -101,10 +101,11 @@ class ContextImportWizard(models.TransientModel):
                         try:
                             content = zf.read(file_info.filename).decode('utf-8')
                             zip_path = file_info.filename.replace('\\', '/')
-                            result = self.env['ai.context'].import_context_file(
-                                file_info.filename, content, zip_path=zip_path,
-                                replace_existing=self.replace_existing,
-                            )
+                            with self.env.cr.savepoint():
+                                result = self.env['ai.context'].import_context_file(
+                                    file_info.filename, content, zip_path=zip_path,
+                                    replace_existing=self.replace_existing,
+                                )
                             if result['action'] == 'imported':
                                 imported_count += 1
                             elif result['action'] == 'updated':
