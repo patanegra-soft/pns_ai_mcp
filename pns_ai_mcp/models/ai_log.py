@@ -11,8 +11,8 @@ from ..utils.import_export_guard import ensure_ai_admin
 from ..utils.mcp_correlation import QUESTION_SYSTEM_STEPS, is_protocol
 from ..utils.portable_io import export_record_dict
 from ..utils.turn_spend import (
-    ROUND, SPEND, TOTAL_MARK, TURN_CLOSE, free_step, own_spend, turn_total,
-    with_total,
+    ROUND, SPEND, TOTAL_MARK, TURN_CLOSE, free_step, own_spend, turn_subtotals,
+    turn_total, with_total,
 )
 import json
 import re
@@ -330,9 +330,19 @@ class AILog(models.Model):
     )
     cost_display = fields.Char(
         string='Cost',
-        compute='_compute_cost_display',
-        help='Provider cost in the configured display currency.',
+        compute='_compute_shown_spend',
+        help='Cost in the configured display currency. The closing row of a '
+             'turn shows the total of the turn (Σ).',
     )
+
+    shown_prompt_tokens = fields.Integer(
+        string='Shown prompt tokens', compute='_compute_shown_spend')
+    shown_completion_tokens = fields.Integer(
+        string='Shown completion tokens', compute='_compute_shown_spend')
+    shown_total_tokens = fields.Integer(
+        string='Shown total tokens', compute='_compute_shown_spend')
+    shown_cost_usd = fields.Float(
+        string='Shown cost (USD)', digits=(16, 8), compute='_compute_shown_spend')
 
     # ── Display ──────────────────────────────────────────────────────
     display_name = fields.Char(
@@ -343,18 +353,30 @@ class AILog(models.Model):
 
     # ── Computes ─────────────────────────────────────────────────────
 
-    @api.depends('cost_usd', 'cost_state')
-    def _compute_cost_display(self):
+    @api.depends('turn', 'endpoint', 'cost_state', *SPEND)
+    def _compute_shown_spend(self):
+        """What each row shows: its own spend, or the subtotal of the turn on
+        the row that closes it. The stored columns keep only their own."""
         from ..utils.usage_display import format_cost_label
+        turns = {rec.turn for rec in self if rec.turn and rec.endpoint == TURN_CLOSE}
+        # sudo: a step of the turn may be of another user; only its spend is read.
+        totals = turn_subtotals(self.sudo().search_read(
+            [('turn', 'in', list(turns))], ['turn', 'cost_state'] + list(SPEND),
+        )) if turns else {}
         for rec in self:
-            if rec.cost_usd or rec.cost_state == 'known':
-                label = format_cost_label(rec.env, rec.cost_usd)['label']
-                # Part of the turn has no price: at least this much.
-                rec.cost_display = (
-                    '≥ %s' % label if rec.cost_state == 'unknown' else label
+            subtotal = totals.get(rec.turn) if rec.endpoint == TURN_CLOSE else None
+            spend = subtotal or rec
+            for name in SPEND:
+                rec['shown_%s' % name] = spend[name]
+            usd, state = spend['cost_usd'], spend['cost_state']
+            if usd or state == 'known':
+                label = format_cost_label(rec.env, usd)['label']
+                # Part of it has no price: at least this much.
+                rec.cost_display = ('Σ ' if subtotal else '') + (
+                    '≥ %s' % label if state == 'unknown' else label
                 )
             else:
-                rec.cost_display = 'unknown' if rec.cost_state == 'unknown' else ''
+                rec.cost_display = 'unknown' if state == 'unknown' else ''
 
     @api.depends('user_id', 'timestamp', 'endpoint', 'access_mode')
     def _compute_display_name(self):
@@ -1108,8 +1130,9 @@ class AILog(models.Model):
         """Aggregate LLM spend for rows matching ``domain`` (Activity list filter).
 
         When ``domain`` is passed (from the list search model), totals reflect
-        the current filter plus ``ir.rule``. Every row keeps only its own
-        spend, so all of them add up — see ``docs/llm_usage_metering.md``.
+        the current filter plus ``ir.rule``. The row that closes a turn is its
+        subtotal: when it is in the filter the turn counts once, whole, and its
+        steps are not added again; see ``docs/llm_usage_metering.md``.
 
         Legacy callers without ``domain`` keep the old 30-day / own-user window.
         """
@@ -1132,7 +1155,15 @@ class AILog(models.Model):
                 ('primitive', '=', 'llm'),
                 ('timestamp', '>=', since),
             ]
-        sums = read_sums(self, base, ['total_tokens', 'cost_usd'])
+        names = ['total_tokens', 'cost_usd']
+        closed = list(set(self.search(
+            base + [('endpoint', '=', TURN_CLOSE), ('turn', '!=', False)],
+        ).mapped('turn')))
+        sums = read_sums(self, base + [('turn', 'not in', closed)] if closed else base, names)
+        if closed:
+            # sudo: the same subtotal the closing row shows.
+            whole = read_sums(self.sudo(), [('turn', 'in', closed)], names)
+            sums = {name: sums[name] + whole[name] for name in names}
         total_tokens = int(sums['total_tokens'])
         cost_usd = float(sums['cost_usd'])
         usage = {}

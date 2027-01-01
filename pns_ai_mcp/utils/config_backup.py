@@ -40,7 +40,9 @@ Design notes
   (failover chain, context/skill links, scalar tuning).
 """
 
+import copy
 import logging
+from contextlib import contextmanager
 
 from odoo import _
 
@@ -71,10 +73,12 @@ MODULE = 'pns_ai_mcp'
 ICP_PREFIX = 'pns_ai_mcp.'
 ICP_SKILLS_SLASH_HIDDEN = 'pns_ai_mcp.skills_slash_hidden'
 
-_AGENT_IMPORT_SKIP = {
+AGENT_IMPORT_SKIP = {
     'id', 'code', 'origin', 'module_name',
     'cached_content', 'cache_locale', 'cache_updated', 'cache_context_signature',
+    'context_codes', 'skill_codes', 'failovers',
 }
+AGENT_KEY_ALIASES = {'max_agent_turns': 'max_agent_rounds'}
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -101,6 +105,36 @@ def _mark(sec, kind, name=None):
     sec[kind] += 1
     if name:
         sec.setdefault(kind + '_names', []).append(name)
+
+
+def _rows(data, section, report):
+    """The rows of a section. What is not a row is said and left out."""
+    rows = data.get(section) or []
+    found = [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+    if not isinstance(rows, list) or len(found) != len(rows):
+        said = _("Section '%s': what is not a record was skipped.") % section
+        if said not in report['warnings']:
+            report['warnings'].append(said)
+    return found
+
+
+@contextmanager
+def _own_row(env, report, sec, label):
+    """One row on its own: if it fails it is said, undone and not counted.
+
+    The savepoint matters: after a database error nothing else could be
+    written, so one bad row would take the good ones with it.
+    """
+    before = copy.deepcopy(sec)
+    try:
+        with env.cr.savepoint():
+            yield
+    except Exception as e:
+        if sec is not None:
+            sec.clear()
+            sec.update(before)
+        report['errors'].append('%s: %s' % (label, e))
+        _logger.warning('config_backup: %s: %s', label, e)
 
 
 def _should_write(sec, exists, replace_existing, name, dry_run):
@@ -322,45 +356,45 @@ def import_config(env, data, replace_existing=True, dry_run=False):
     replace = bool(replace_existing)
     dry = bool(dry_run)
     _import_providers(
-        env, data.get('providers') or [], report,
+        env, _rows(data, 'providers', report), report,
         replace_existing=replace, dry_run=dry,
     )
     _import_provider_roles(
-        env, data.get('provider_roles') or [], report,
+        env, _rows(data, 'provider_roles', report), report,
         replace_existing=replace, dry_run=dry,
     )
     _import_contexts(
-        env, data.get('contexts') or [], report,
+        env, _rows(data, 'contexts', report), report,
         replace_existing=replace, dry_run=dry,
     )
     _import_skills(
-        env, data.get('skills') or [], report,
+        env, _rows(data, 'skills', report), report,
         replace_existing=replace, dry_run=dry,
     )
     _import_servers(
-        env, data.get('mcp_servers') or [], report,
+        env, _rows(data, 'mcp_servers', report), report,
         replace_existing=replace, dry_run=dry,
     )
     _import_whitelist(
-        env, data.get('url_whitelists') or [], report,
+        env, _rows(data, 'url_whitelists', report), report,
         replace_existing=replace, dry_run=dry,
     )
     _import_users(
-        env, data.get('mcp_users') or [], report,
+        env, _rows(data, 'mcp_users', report), report,
         replace_existing=replace, dry_run=dry,
     )
     _import_agents_scalar(
-        env, data.get('agents') or [], report,
+        env, _rows(data, 'agents', report), report,
         replace_existing=replace, dry_run=dry,
     )
 
     # ── Pass 2: relations (nothing to count; skip on preview) ───────────────
     if not dry:
         _wire_agent_relations(
-            env, data.get('agents') or [], report, replace_existing=replace,
+            env, _rows(data, 'agents', report), report, replace_existing=replace,
         )
         _wire_skill_relations(
-            env, data.get('skills') or [], report, replace_existing=replace,
+            env, _rows(data, 'skills', report), report, replace_existing=replace,
         )
     _import_settings(
         env, data.get('settings') or {}, report,
@@ -384,31 +418,31 @@ def import_partial(env, data, replace_existing=True):
 
     if 'providers' in data:
         _import_providers(
-            env, data['providers'] or [], report, replace_existing=replace_existing,
+            env, _rows(data, 'providers', report), report, replace_existing=replace_existing,
         )
     if 'provider_roles' in data:
         _import_provider_roles(
-            env, data['provider_roles'] or [], report,
+            env, _rows(data, 'provider_roles', report), report,
             replace_existing=replace_existing,
         )
     if 'contexts' in data:
         _import_contexts(
-            env, data['contexts'] or [], report, replace_existing=replace_existing,
+            env, _rows(data, 'contexts', report), report, replace_existing=replace_existing,
         )
     if 'mcp_servers' in data:
         _import_servers(
-            env, data['mcp_servers'] or [], report, replace_existing=replace_existing,
+            env, _rows(data, 'mcp_servers', report), report, replace_existing=replace_existing,
         )
     if 'url_whitelists' in data:
         _import_whitelist(
-            env, data['url_whitelists'] or [], report, replace_existing=replace_existing,
+            env, _rows(data, 'url_whitelists', report), report, replace_existing=replace_existing,
         )
     if 'mcp_users' in data:
         _import_users(
-            env, data['mcp_users'] or [], report, replace_existing=replace_existing,
+            env, _rows(data, 'mcp_users', report), report, replace_existing=replace_existing,
         )
     if 'agents' in data:
-        rows = data['agents'] or []
+        rows = _rows(data, 'agents', report)
         _import_agents_scalar(
             env, rows, report, replace_existing=replace_existing,
         )
@@ -416,7 +450,7 @@ def import_partial(env, data, replace_existing=True):
             env, rows, report, replace_existing=replace_existing,
         )
     if 'skills' in data:
-        rows = data['skills'] or []
+        rows = _rows(data, 'skills', report)
         _import_skills(env, rows, report, replace_existing=replace_existing)
         if replace_existing:
             _wire_skill_relations(env, rows, report)
@@ -491,11 +525,11 @@ def _import_providers(env, rows, report, replace_existing=True, dry_run=False):
     Model = env['ai.provider.model'].sudo()
     sec = report['sections'].setdefault('providers', _section())
     for row in rows:
-        name = (row.get('name') or '').strip()
+        name = str(row.get('name') or '').strip()
         if not name:
             report['errors'].append(_("Provider without 'name' skipped."))
             continue
-        try:
+        with _own_row(env, report, sec, 'provider %s' % name):
             vals, warns = import_vals_from_dict(
                 Provider, row,
                 skip_fields={
@@ -518,36 +552,34 @@ def _import_providers(env, rows, report, replace_existing=True, dry_run=False):
                 provider = existing
             else:
                 provider = Provider.create(vals)
-            # The catalogue (prices, context, the other slugs) is fetched
-            # again from the provider. The file only names the chosen model.
-            sel = (row.get('selected_model') or '').strip()
-            if isinstance(sel, str) and sel:
-                target = provider.available_model_ids.filtered(
-                    lambda x: x.name == sel,
-                )
-                if not target:
-                    target = Model.create({
-                        'name': sel,
-                        'provider_id': provider.id,
-                    })
-                provider.model_id = target[0].id
-        except Exception as e:
-            report['errors'].append("provider %s: %s" % (name, e))
-            _logger.exception("config_backup import provider %s", name)
+            with _own_row(env, report, None, 'provider %s, model' % name):
+                # The catalogue (prices, context, the other slugs) is fetched
+                # again from the provider. The file only names the chosen model.
+                sel = str(row.get('selected_model') or '').strip()
+                if sel:
+                    target = provider.available_model_ids.filtered(
+                        lambda x: x.name == sel,
+                    )
+                    if not target:
+                        target = Model.create({
+                            'name': sel,
+                            'provider_id': provider.id,
+                        })
+                    provider.model_id = target[0].id
 
 
 def _import_contexts(env, rows, report, replace_existing=True, dry_run=False):
     Ctx = env['ai.context'].sudo().with_context(active_test=False)
     sec = report['sections'].setdefault('contexts', _section())
     for row in rows:
-        code = (row.get('code') or '').strip()
+        code = str(row.get('code') or '').strip()
         if not code:
             report['errors'].append(_("Context without 'code' skipped."))
             continue
         if (row.get('context_type') or '') == 'core':
             _mark(sec, 'skipped', code)  # module-owned, never overwritten
             continue
-        try:
+        with _own_row(env, report, sec, 'context %s' % code):
             vals, warns = import_vals_from_dict(Ctx, row, skip_fields={'id'})
             report['warnings'].extend('context %s: %s' % (code, w) for w in warns)
             existing = Ctx.search([('code', '=', code)], limit=1)
@@ -559,22 +591,20 @@ def _import_contexts(env, rows, report, replace_existing=True, dry_run=False):
                 existing.write(vals)
             else:
                 Ctx.create(vals)
-        except Exception as e:
-            report['errors'].append("context %s: %s" % (code, e))
 
 
 def _import_skills(env, rows, report, replace_existing=True, dry_run=False):
     Skill = env['ai.skill'].sudo().with_context(active_test=False)
     sec = report['sections'].setdefault('skills', _section())
     for row in rows:
-        code = (row.get('code') or '').strip()
+        code = str(row.get('code') or '').strip()
         if not code:
             report['errors'].append(_("Skill without 'code' skipped."))
             continue
         if row.get('is_system'):
             _mark(sec, 'skipped', code)  # module-owned
             continue
-        try:
+        with _own_row(env, report, sec, 'skill %s' % code):
             vals, warns = import_vals_from_dict(
                 Skill, row,
                 skip_fields={'id', 'show_in_slash', 'agent_codes', 'context_codes'},
@@ -590,19 +620,17 @@ def _import_skills(env, rows, report, replace_existing=True, dry_run=False):
                 existing._apply_slash_hidden_from_icp()
             else:
                 Skill.create(vals)
-        except Exception as e:
-            report['errors'].append("skill %s: %s" % (code, e))
 
 
 def _import_servers(env, rows, report, replace_existing=True, dry_run=False):
     Srv = env['ai.api.server'].sudo().with_context(active_test=False)
     sec = report['sections'].setdefault('mcp_servers', _section())
     for row in rows:
-        code = (row.get('code') or '').strip()
+        code = str(row.get('code') or '').strip()
         if not code:
             report['errors'].append(_("MCP server without 'code' skipped."))
             continue
-        try:
+        with _own_row(env, report, sec, 'server %s' % code):
             vals, warns = import_vals_from_dict(Srv, row, skip_fields={'id'})
             report['warnings'].extend('server %s: %s' % (code, w) for w in warns)
             existing = Srv.search([('code', '=', code)], limit=1)
@@ -614,8 +642,6 @@ def _import_servers(env, rows, report, replace_existing=True, dry_run=False):
                 existing.write(existing._keep_secrets_on_import(vals))
             else:
                 Srv.create(vals)
-        except Exception as e:
-            report['errors'].append("server %s: %s" % (code, e))
 
 
 def _import_provider_roles(env, rows, report, replace_existing=True, dry_run=False):
@@ -633,7 +659,7 @@ def _import_provider_roles(env, rows, report, replace_existing=True, dry_run=Fal
         if not code:
             report['errors'].append(_("Role without 'code' skipped."))
             continue
-        try:
+        with _own_row(env, report, sec, 'role %s' % code):
             role = Role.search([('code', '=', code)], limit=1)
             if not role:
                 report['warnings'].append(
@@ -654,8 +680,6 @@ def _import_provider_roles(env, rows, report, replace_existing=True, dry_run=Fal
                 role.write(vals)
             if isinstance(row.get('providers'), list):
                 _set_role_holders(env, role, row['providers'], report)
-        except Exception as e:
-            report['errors'].append("role %s: %s" % (code, e))
 
 
 def _set_role_holders(env, role, names, report):
@@ -690,11 +714,11 @@ def _import_whitelist(env, rows, report, replace_existing=True, dry_run=False):
     W = env['ai.url.whitelist'].sudo().with_context(active_test=False)
     sec = report['sections'].setdefault('url_whitelists', _section())
     for row in rows:
-        domain = (row.get('domain') or '').strip().lower()
+        domain = str(row.get('domain') or '').strip().lower()
         if not domain:
             report['errors'].append(_("Whitelist entry without 'domain' skipped."))
             continue
-        try:
+        with _own_row(env, report, sec, 'whitelist %s' % domain):
             vals, warns = import_vals_from_dict(W, row, skip_fields={'id'})
             report['warnings'].extend('whitelist %s: %s' % (domain, w) for w in warns)
             vals['domain'] = domain
@@ -710,8 +734,6 @@ def _import_whitelist(env, rows, report, replace_existing=True, dry_run=False):
                 existing.write(vals)
             else:
                 W.create(vals)
-        except Exception as e:
-            report['errors'].append("whitelist %s: %s" % (domain, e))
 
 
 def _import_users(env, rows, report, replace_existing=True, dry_run=False):
@@ -723,11 +745,11 @@ def _import_users(env, rows, report, replace_existing=True, dry_run=False):
     Users = env['res.users'].sudo()
     sec = report['sections'].setdefault('mcp_users', _section())
     for row in rows:
-        login = (row.get('login') or '').strip() if isinstance(row, dict) else ''
+        login = str(row.get('login') or '').strip() if isinstance(row, dict) else ''
         if not login:
             report['errors'].append(_("MCP user without 'login' skipped."))
             continue
-        try:
+        with _own_row(env, report, sec, 'user %s' % login):
             user = Users.search([('login', '=', login)], limit=1)
             if not user:
                 report['warnings'].append(
@@ -754,19 +776,17 @@ def _import_users(env, rows, report, replace_existing=True, dry_run=False):
             else:
                 vals['user_id'] = user.id
                 McpUser.create(vals)
-        except Exception as e:
-            report['errors'].append("user %s: %s" % (login, e))
 
 
 def _import_agents_scalar(env, rows, report, replace_existing=True, dry_run=False):
     Agent = env['ai.agent'].sudo().with_context(active_test=False)
     sec = report['sections'].setdefault('agents', _section())
     for row in rows:
-        code = (row.get('code') or '').strip()
+        code = str(row.get('code') or '').strip()
         if not code:
             report['errors'].append(_("Agent without 'code' skipped."))
             continue
-        try:
+        with _own_row(env, report, sec, 'agent %s' % code):
             existing = Agent.search([('code', '=', code)], limit=1)
             if not existing:
                 # Agents are module-owned; they reappear on (re)install. We do
@@ -780,16 +800,12 @@ def _import_agents_scalar(env, rows, report, replace_existing=True, dry_run=Fals
                 continue
             vals, warns = import_vals_from_dict(
                 Agent, row,
-                skip_fields=_AGENT_IMPORT_SKIP | {
-                    'context_codes', 'skill_codes', 'failovers',
-                },
-                key_aliases={'max_agent_turns': 'max_agent_rounds'},
+                skip_fields=AGENT_IMPORT_SKIP,
+                key_aliases=AGENT_KEY_ALIASES,
             )
             report['warnings'].extend('agent %s: %s' % (code, w) for w in warns)
             if vals:
                 existing.write(vals)
-        except Exception as e:
-            report['errors'].append("agent %s: %s" % (code, e))
 
 
 def _wire_agent_relations(env, rows, report, replace_existing=True):
@@ -799,13 +815,13 @@ def _wire_agent_relations(env, rows, report, replace_existing=True):
     Skill = env['ai.skill'].sudo().with_context(active_test=False)
     Link = env['ai.agent.provider'].sudo().with_context(active_test=False)
     for row in rows:
-        code = (row.get('code') or '').strip()
+        code = str(row.get('code') or '').strip()
         agent = Agent.search([('code', '=', code)], limit=1) if code else None
         if not agent:
             continue
         if not replace_existing:
             continue
-        try:
+        with _own_row(env, report, None, 'agent %s relations' % code):
             write_vals = {}
             ctx_codes = row.get('context_codes')
             if ctx_codes is not None:
@@ -834,20 +850,19 @@ def _wire_agent_relations(env, rows, report, replace_existing=True):
                             _("agent %s: provider '%s' not found for failover.")
                             % (code, pname or '?'))
                         continue
-                    Link.create({
-                        'agent_id': agent.id,
-                        'provider_id': provider.id,
-                        'priority': fo.get('priority', 0),
-                        'active': fo.get('active', True),
-                        'llm_idle_timeout': fo.get('llm_idle_timeout', 45),
-                        'llm_round_timeout': fo.get(
-                            'llm_round_timeout',
-                            fo.get('llm_turn_timeout', 120),
-                        ),
-                        'skip_sync_fallback': fo.get('skip_sync_fallback', False),
-                    })
-        except Exception as e:
-            report['errors'].append("agent %s relations: %s" % (code, e))
+                    with _own_row(env, report, None, 'agent %s, %s' % (code, pname)):
+                        Link.create({
+                            'agent_id': agent.id,
+                            'provider_id': provider.id,
+                            'priority': fo.get('priority', 0),
+                            'active': fo.get('active', True),
+                            'llm_idle_timeout': fo.get('llm_idle_timeout', 45),
+                            'llm_round_timeout': fo.get(
+                                'llm_round_timeout',
+                                fo.get('llm_turn_timeout', 120),
+                            ),
+                            'skip_sync_fallback': fo.get('skip_sync_fallback', False),
+                        })
 
 
 def _wire_skill_relations(env, rows, report, replace_existing=True):
@@ -857,13 +872,13 @@ def _wire_skill_relations(env, rows, report, replace_existing=True):
     Agent = env['ai.agent'].sudo().with_context(active_test=False)
     Ctx = env['ai.context'].sudo().with_context(active_test=False)
     for row in rows:
-        code = (row.get('code') or '').strip()
+        code = str(row.get('code') or '').strip()
         if not code or row.get('is_system'):
             continue
         skill = Skill.search([('code', '=', code)], limit=1)
         if not skill:
             continue
-        try:
+        with _own_row(env, report, None, 'skill %s relations' % code):
             write_vals = {}
             ctx_codes = row.get('context_codes')
             if ctx_codes is not None:
@@ -875,8 +890,6 @@ def _wire_skill_relations(env, rows, report, replace_existing=True):
                 write_vals['agent_ids'] = [(6, 0, agents.ids)]
             if write_vals:
                 skill.write(write_vals)
-        except Exception as e:
-            report['errors'].append("skill %s relations: %s" % (code, e))
 
 
 def _import_settings(env, settings, report, replace_existing=True, dry_run=False):

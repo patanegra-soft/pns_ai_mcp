@@ -266,10 +266,11 @@ class AIContextZip(models.Model):
                             stats['skipped_manifest'] += 1
                             continue
                     zip_path = file_info.filename.replace('\\', '/')
-                    result = self.import_context_file(
-                        file_info.filename, content, zip_path=zip_path,
-                        replace_existing=replace_existing, force_agent=force_agent,
-                    )
+                    with self.env.cr.savepoint():
+                        result = self.import_context_file(
+                            file_info.filename, content, zip_path=zip_path,
+                            replace_existing=replace_existing, force_agent=force_agent,
+                        )
                     self._tally_import_result(stats, result)
                 except Exception as exc:
                     stats['errors'].append('%s: %s' % (file_info.filename, exc))
