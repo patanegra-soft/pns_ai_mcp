@@ -50,3 +50,4 @@ from . import test_statement_timeouts
 from . import test_key_list
 from . import test_plan_names_access
 from . import test_mcp_client_stamp
+from . import test_import_goes_on

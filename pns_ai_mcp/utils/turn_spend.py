@@ -34,6 +34,21 @@ def turn_total(own, rows):
     return {name: (own.get(name) or 0) + (rows.get(name) or 0) for name in SPEND}
 
 
+def turn_subtotals(rows):
+    """``{turn: spend and cost_state}``, given every row of each turn.
+
+    One step without a price makes the whole turn ``unknown``.
+    """
+    out = {}
+    for row in rows:
+        sub = out.setdefault(row['turn'], dict.fromkeys(SPEND, 0))
+        for name in SPEND:
+            sub[name] += row.get(name) or 0
+        states = (sub.get('cost_state'), row.get('cost_state'))
+        sub['cost_state'] = next((s for s in ('unknown', 'known') if s in states), False)
+    return out
+
+
 def with_total(summary, label):
     """The result of the closing row, ending with the total of the turn."""
     return '%s%s%s' % (summary or '', TOTAL_MARK, label) if label else summary

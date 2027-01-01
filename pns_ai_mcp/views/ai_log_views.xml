@@ -75,10 +75,10 @@
                 <field name="endpoint" string="Endpoint" readonly="1" optional="show"/>
                 <field name="model_name" string="LLM model" readonly="1" optional="show"/>
                 <field name="provider_id" string="Provider" readonly="1" optional="hide"/>
-                <field name="prompt_tokens" string="Tok.Prompt" readonly="1" optional="show"/>
-                <field name="completion_tokens" string="Tok.Compl" readonly="1" optional="show"/>
+                <field name="shown_prompt_tokens" string="Tok.Prompt" readonly="1" optional="show"/>
+                <field name="shown_completion_tokens" string="Tok.Compl" readonly="1" optional="show"/>
                 <field name="cost_display" string="Cost" readonly="1" optional="show" width="60px"/>
-                <field name="cost_usd" string="Cost (USD)" readonly="1" optional="hide"/>
+                <field name="shown_cost_usd" string="Cost (USD)" readonly="1" optional="hide"/>
                 <field name="request_size_bytes" readonly="1" optional="show" width="56px"/>
                 <field name="response_size_bytes" readonly="1" optional="show" width="56px"/>
                 <field name="user_prompt" string="User Prompt" readonly="1" optional="show"/>
@@ -163,11 +163,10 @@
                         <group>
                             <field name="request_size_bytes" readonly="1"/>
                             <field name="response_size_bytes" readonly="1"/>
-                            <field name="prompt_tokens" readonly="1"/>
-                            <field name="completion_tokens" readonly="1"/>
-                            <field name="total_tokens" readonly="1"/>
+                            <field name="shown_prompt_tokens" string="Prompt Tokens" readonly="1"/>
+                            <field name="shown_completion_tokens" string="Completion Tokens" readonly="1"/>
+                            <field name="shown_total_tokens" string="Total Tokens" readonly="1"/>
                             <field name="cost_display" readonly="1"/>
-                            <field name="cost_usd" invisible="1"/>
                             <field name="cost_state" invisible="1"/>
                             <field name="result_summary" readonly="1" nolabel="1" placeholder="Result summary..."/>
                         </group>
