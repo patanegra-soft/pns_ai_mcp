@@ -250,18 +250,21 @@ class AISkillZip(models.Model):
                         ('code', '=', command or code),
                         ('command', '=', command or code),
                     ], limit=1)
-                    if existing:
-                        if replace_existing:
-                            # Slash visibility lives in ICP, not in the ZIP.
-                            existing.write(values)
-                            existing._apply_slash_hidden_from_icp()
-                            stats['updated'] += 1
-                        else:
-                            stats['skipped'] += 1
-                    else:
-                        values['code'] = code
-                        self.create(values)
-                        stats['created'] += 1
+                    if existing and not replace_existing:
+                        stats['skipped'] += 1
+                        continue
+                    try:
+                        with self.env.cr.savepoint():
+                            if existing:
+                                # Slash visibility lives in ICP, not in the ZIP.
+                                existing.write(values)
+                                existing._apply_slash_hidden_from_icp()
+                            else:
+                                self.create(values)
+                    except Exception as exc:
+                        stats['errors'].append('%s: %s' % (code, exc))
+                        continue
+                    stats['updated' if existing else 'created'] += 1
         except KeyError:
             raise UserError(_('Invalid ZIP: manifest.json not found.'))
         except (zipfile.BadZipFile, ValueError) as exc:

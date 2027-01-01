@@ -102,12 +102,15 @@ class ImportExternalServersWizard(models.TransientModel):
                 if not vals.get('name'):
                     vals['name'] = entry.get('name') or code
 
+                with self.env.cr.savepoint():
+                    if existing:
+                        existing.write(existing._keep_secrets_on_import(vals))
+                    else:
+                        Server.create(vals)
                 if existing:
-                    existing.write(existing._keep_secrets_on_import(vals))
                     updated += 1
                     updated_names.append(code)
                 else:
-                    Server.create(vals)
                     created += 1
                     created_names.append(code)
             except Exception as e:
