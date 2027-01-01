@@ -54,6 +54,9 @@ class ImportUsersWizard(models.TransientModel):
         res_users_model = self.env['res.users']
 
         for user_data in json_data:
+            if not isinstance(user_data, dict):
+                other_errors.append(_("Non-object entry skipped."))
+                continue
             login = ''
             try:
                 login = (user_data.get('login') or '').strip()
@@ -98,13 +101,15 @@ class ImportUsersWizard(models.TransientModel):
                 if existing:
                     if self.replace_existing:
                         try:
-                            existing.sudo().write(vals)
+                            with self.env.cr.savepoint():
+                                existing.sudo().write(vals)
                         except Exception as we:
                             # If full write fails, try field by field
                             _logger.warning("MCP import: full write failed for %s: %s, trying field-by-field", login, we)
                             for k, v in vals.items():
                                 try:
-                                    existing.sudo().write({k: v})
+                                    with self.env.cr.savepoint():
+                                        existing.sudo().write({k: v})
                                 except Exception as fe:
                                     other_errors.append("%s: field '%s' failed: %s" % (login, k, fe))
                         updated_count += 1
@@ -117,7 +122,8 @@ class ImportUsersWizard(models.TransientModel):
                             if k.startswith('mcp_api_key')
                         }
                         try:
-                            existing.sudo().write(key_vals)
+                            with self.env.cr.savepoint():
+                                existing.sudo().write(key_vals)
                         except Exception as we:
                             other_errors.append("%s: API key write failed: %s" % (login, we))
                         updated_count += 1
@@ -128,14 +134,16 @@ class ImportUsersWizard(models.TransientModel):
                         skipped_names.append(login)
                 else:
                     try:
-                        user_model.sudo().create(vals)
+                        with self.env.cr.savepoint():
+                            user_model.sudo().create(vals)
                     except Exception as ce:
                         # If create fails, try without optional fields
                         _logger.warning("MCP import: create failed for %s: %s, retrying minimal", login, ce)
                         minimal = {k: v for k, v in vals.items()
                                    if k in ('user_id', 'mcp_api_key_hash', 'mcp_api_key_state', 'mcp_api_key_generated_date')}
                         try:
-                            user_model.sudo().create(minimal)
+                            with self.env.cr.savepoint():
+                                user_model.sudo().create(minimal)
                         except Exception as ce2:
                             other_errors.append("%s: create failed: %s" % (login, ce2))
                             continue
